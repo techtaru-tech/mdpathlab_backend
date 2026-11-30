@@ -12,7 +12,13 @@ export class PartnerApiError extends Error {
 
 export type PartnerType = "DOCTOR" | "CLINIC";
 export type PartnerStatus = "DRAFT" | "PENDING" | "APPROVED" | "REJECTED" | "SUSPENDED";
-export type PartnerSummary = { id: string; type: PartnerType; phone: string; status: PartnerStatus; displayName: string | null };
+export type PartnerSummary = {
+  id: string;
+  type: PartnerType;
+  phone: string;
+  status: PartnerStatus;
+  displayName: string | null;
+};
 
 const TOKEN_KEY = "mdpathlabs_partner_token";
 const PARTNER_KEY = "mdpathlabs_partner";
@@ -53,7 +59,8 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     // Expired or removed session: clear it and go to the portal login (only when a token was actually sent).
     if (res.status === 401 && token && typeof window !== "undefined") {
       partnerSession.clear();
-      if (!window.location.pathname.startsWith("/partner/login")) window.location.href = "/partner/login";
+      if (!window.location.pathname.startsWith("/partner/login"))
+        window.location.href = "/partner/login";
     }
     const message = body?.message ?? "Something went wrong — please try again";
     throw new PartnerApiError(Array.isArray(message) ? message[0] : message, res.status);
@@ -72,8 +79,20 @@ export type DocumentKind =
   | "AUTHORIZATION_LETTER"
   | "OTHER";
 
-export type Requirement = { documentKind: DocumentKind; level: "MANDATORY" | "OPTIONAL"; label: string };
-export type PartnerDocument = { id: string; kind: DocumentKind; label: string; fileUrl: string; mimeType: string; sizeBytes: number; uploadedAt: string };
+export type Requirement = {
+  documentKind: DocumentKind;
+  level: "MANDATORY" | "OPTIONAL";
+  label: string;
+};
+export type PartnerDocument = {
+  id: string;
+  kind: DocumentKind;
+  label: string;
+  fileUrl: string;
+  mimeType: string;
+  sizeBytes: number;
+  uploadedAt: string;
+};
 
 export type DoctorProfile = {
   fullName: string;
@@ -86,7 +105,12 @@ export type DoctorProfile = {
   pincode: string;
 };
 
-export type ClinicTypeOption = { code: string; label: string; registrationNumberRequired: boolean; registrationNumberLabel: string | null };
+export type ClinicTypeOption = {
+  code: string;
+  label: string;
+  registrationNumberRequired: boolean;
+  registrationNumberLabel: string | null;
+};
 
 export type ClinicProfile = {
   clinicName: string;
@@ -165,10 +189,13 @@ export const partnerApi = {
   availability: () => request<{ enabled: boolean }>("/partners/availability"),
 
   requestOtp: (phone: string) =>
-    request<{ message: string; expiresInSeconds: number; devCode?: string }>("/auth/partner/otp/request", {
-      method: "POST",
-      body: JSON.stringify({ phone }),
-    }),
+    request<{ message: string; expiresInSeconds: number; devCode?: string }>(
+      "/auth/partner/otp/request",
+      {
+        method: "POST",
+        body: JSON.stringify({ phone }),
+      },
+    ),
   verifyOtp: (phone: string, code: string, type: PartnerType, termsAccepted: boolean) =>
     request<{ accessToken: string; partner: PartnerSummary }>("/auth/partner/otp/verify", {
       method: "POST",
@@ -179,19 +206,32 @@ export const partnerApi = {
   me: () => request<PartnerMe>("/partner/me"),
   clinicTypes: () => request<ClinicTypeOption[]>("/partner/clinic-types"),
   requirements: (clinicTypeCode?: string) =>
-    request<Requirement[]>(`/partner/requirements${clinicTypeCode ? `?clinicTypeCode=${encodeURIComponent(clinicTypeCode)}` : ""}`),
+    request<Requirement[]>(
+      `/partner/requirements${clinicTypeCode ? `?clinicTypeCode=${encodeURIComponent(clinicTypeCode)}` : ""}`,
+    ),
   saveDoctor: (input: DoctorApplicationInput) =>
-    request<PartnerMe>("/partner/application/doctor", { method: "PUT", body: JSON.stringify(input) }),
+    request<PartnerMe>("/partner/application/doctor", {
+      method: "PUT",
+      body: JSON.stringify(input),
+    }),
   saveClinic: (input: ClinicApplicationInput) =>
-    request<PartnerMe>("/partner/application/clinic", { method: "PUT", body: JSON.stringify(input) }),
+    request<PartnerMe>("/partner/application/clinic", {
+      method: "PUT",
+      body: JSON.stringify(input),
+    }),
   uploadDocument: (kind: DocumentKind, file: File) => {
     const form = new FormData();
     form.append("kind", kind);
     form.append("file", file);
     return request<PartnerMe>("/partner/application/documents", { method: "POST", body: form });
   },
-  removeDocument: (id: string) => request<PartnerMe>(`/partner/application/documents/${id}`, { method: "DELETE" }),
-  submit: () => request<PartnerMe>("/partner/application/submit", { method: "POST", body: JSON.stringify({ declarationAccepted: true }) }),
+  removeDocument: (id: string) =>
+    request<PartnerMe>(`/partner/application/documents/${id}`, { method: "DELETE" }),
+  submit: () =>
+    request<PartnerMe>("/partner/application/submit", {
+      method: "POST",
+      body: JSON.stringify({ declarationAccepted: true }),
+    }),
 
   searchClinics: (q: string, city?: string) => {
     const params = new URLSearchParams({ q });
@@ -200,13 +240,25 @@ export const partnerApi = {
   },
   affiliations: () => request<Affiliation[]>("/partner/affiliations"),
   requestAffiliation: (clinicPartnerId: string) =>
-    request<Affiliation[]>("/partner/affiliations", { method: "POST", body: JSON.stringify({ clinicPartnerId }) }),
+    request<Affiliation[]>("/partner/affiliations", {
+      method: "POST",
+      body: JSON.stringify({ clinicPartnerId }),
+    }),
   acceptAffiliation: (id: string, note?: string) =>
-    request<Affiliation[]>(`/partner/affiliations/${id}/accept`, { method: "POST", body: JSON.stringify(note ? { note } : {}) }),
+    request<Affiliation[]>(`/partner/affiliations/${id}/accept`, {
+      method: "POST",
+      body: JSON.stringify(note ? { note } : {}),
+    }),
   rejectAffiliation: (id: string, note?: string) =>
-    request<Affiliation[]>(`/partner/affiliations/${id}/reject`, { method: "POST", body: JSON.stringify(note ? { note } : {}) }),
+    request<Affiliation[]>(`/partner/affiliations/${id}/reject`, {
+      method: "POST",
+      body: JSON.stringify(note ? { note } : {}),
+    }),
   endAffiliation: (id: string, note?: string) =>
-    request<Affiliation[]>(`/partner/affiliations/${id}/end`, { method: "POST", body: JSON.stringify(note ? { note } : {}) }),
+    request<Affiliation[]>(`/partner/affiliations/${id}/end`, {
+      method: "POST",
+      body: JSON.stringify(note ? { note } : {}),
+    }),
 };
 
 export type ReferralKit = {
@@ -215,7 +267,8 @@ export type ReferralKit = {
   link: string;
   qrLink: string;
   qrPngDataUrl: string;
-  counts: { referredPatients: number; attributedBookings: number };
+  // attributedBookings: bookings still standing; cancelledBookings: cancelled ones (older API builds: absent).
+  counts: { referredPatients: number; attributedBookings: number; cancelledBookings?: number };
 };
 
 // ---------------------------------------------------------------- booking for a patient
@@ -266,6 +319,8 @@ export type PartnerBookingQuote = {
 export type PartnerBookingRow = {
   id: string;
   orderNumber: string;
+  /** BOOKED_BY_YOU: the partner booked it with the patient's OTP; YOUR_PATIENT: a referred patient booked it themselves. */
+  source: "BOOKED_BY_YOU" | "YOUR_PATIENT";
   status: string;
   paymentStatus: string;
   total: number;
@@ -273,23 +328,51 @@ export type PartnerBookingRow = {
   slotLabel: string | null;
   collectionType: "HOME" | "CENTER";
   createdAt: string;
+  /** When it was cancelled (status CANCELLED only). */
+  cancelledAt: string | null;
+  /** Empty / null for a referred patient's own booking — the partner never sees who or which tests. */
   tests: string[];
-  patient: { name: string | null; phone: string };
+  patient: { name: string | null; phone: string } | null;
 };
 
 export const partnerBookingsApi = {
   list: () => request<PartnerBookingRow[]>("/partner/bookings"),
-  sendOtp: (phone: string) => request<{ message: string; expiresInSeconds: number; devCode?: string }>("/partner/bookings/patient/otp", { method: "POST", body: JSON.stringify({ phone }) }),
+  sendOtp: (phone: string) =>
+    request<{ message: string; expiresInSeconds: number; devCode?: string }>(
+      "/partner/bookings/patient/otp",
+      { method: "POST", body: JSON.stringify({ phone }) },
+    ),
   verify: (phone: string, otp: string, name?: string) =>
-    request<PartnerVerifiedPatient>("/partner/bookings/patient/verify", { method: "POST", body: JSON.stringify({ phone, otp, ...(name ? { name } : {}) }) }),
-  addAddress: (patientToken: string, address: Record<string, string>) =>
-    request<{ address: PartnerPatientAddress; addresses: PartnerPatientAddress[] }>("/partner/bookings/patient/addresses", {
+    request<PartnerVerifiedPatient>("/partner/bookings/patient/verify", {
       method: "POST",
-      body: JSON.stringify({ patientToken, ...address }),
+      body: JSON.stringify({ phone, otp, ...(name ? { name } : {}) }),
     }),
-  quote: (input: PartnerBookingInput) => request<PartnerBookingQuote>("/partner/bookings/quote", { method: "POST", body: JSON.stringify(input) }),
-  create: (input: PartnerBookingInput & { slotId: string; scheduledDate: string; patientConsent: true; printedReportTermsAccepted?: boolean; note?: string }) =>
-    request<{ id: string; orderNumber: string; total: number; scheduledDate: string }>("/partner/bookings", { method: "POST", body: JSON.stringify(input) }),
+  addAddress: (patientToken: string, address: Record<string, string>) =>
+    request<{ address: PartnerPatientAddress; addresses: PartnerPatientAddress[] }>(
+      "/partner/bookings/patient/addresses",
+      {
+        method: "POST",
+        body: JSON.stringify({ patientToken, ...address }),
+      },
+    ),
+  quote: (input: PartnerBookingInput) =>
+    request<PartnerBookingQuote>("/partner/bookings/quote", {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
+  create: (
+    input: PartnerBookingInput & {
+      slotId: string;
+      scheduledDate: string;
+      patientConsent: true;
+      printedReportTermsAccepted?: boolean;
+      note?: string;
+    },
+  ) =>
+    request<{ id: string; orderNumber: string; total: number; scheduledDate: string }>(
+      "/partner/bookings",
+      { method: "POST", body: JSON.stringify(input) },
+    ),
 };
 
 export const BOOKING_STATUS_LABELS: Record<string, string> = {
@@ -308,7 +391,8 @@ export const partnerReferralApi = {
 
 // ---------------------------------------------------------------- earnings & withdrawals (amounts in paise)
 
-export type CommissionEntryType = "EARNING" | "REVERSAL" | "WITHDRAWAL" | "WITHDRAWAL_RETURNED" | "ADJUSTMENT";
+export type CommissionEntryType =
+  "EARNING" | "REVERSAL" | "WITHDRAWAL" | "WITHDRAWAL_RETURNED" | "ADJUSTMENT";
 export type WithdrawalStatus = "REQUESTED" | "APPROVED" | "PAID" | "REJECTED" | "CANCELLED";
 
 export type PartnerWithdrawal = {
@@ -326,8 +410,16 @@ export type PartnerWithdrawal = {
 
 export type CommissionCategory = "ROUTINE" | "SPECIAL" | "PACKAGE";
 export const COMMISSION_CATEGORIES: CommissionCategory[] = ["ROUTINE", "SPECIAL", "PACKAGE"];
-export const COMMISSION_CATEGORY_LABELS: Record<CommissionCategory, string> = { ROUTINE: "Routine tests", SPECIAL: "Special tests", PACKAGE: "Packages" };
-export const COMMISSION_CATEGORY_SHORT: Record<CommissionCategory, string> = { ROUTINE: "Routine", SPECIAL: "Special", PACKAGE: "Package" };
+export const COMMISSION_CATEGORY_LABELS: Record<CommissionCategory, string> = {
+  ROUTINE: "Routine tests",
+  SPECIAL: "Special tests",
+  PACKAGE: "Packages",
+};
+export const COMMISSION_CATEGORY_SHORT: Record<CommissionCategory, string> = {
+  ROUTINE: "Routine",
+  SPECIAL: "Special",
+  PACKAGE: "Package",
+};
 
 export type MouSignatureStatus = "AWAITING_SIGNATURE" | "SIGNED_UPLOADED" | "VERIFIED" | "REJECTED";
 
@@ -358,12 +450,19 @@ export type PartnerMou = {
   withdrawnAt: string | null;
 };
 
-export type PartnerMouSummary = { current: PartnerMou | null; upcoming: PartnerMou | null; pending: PartnerMou | null; history: PartnerMou[] };
+export type PartnerMouSummary = {
+  current: PartnerMou | null;
+  upcoming: PartnerMou | null;
+  pending: PartnerMou | null;
+  history: PartnerMou[];
+};
 
 /** Fetches a file with the partner's login and saves it (the MOU PDF). */
 async function downloadWithAuth(path: string, filename: string) {
   const token = partnerSession.getToken();
-  const res = await fetch(`${API_URL}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  const res = await fetch(`${API_URL}${path}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
   if (!res.ok) {
     const body = await res.json().catch(() => null);
     throw new PartnerApiError(body?.message ?? "Couldn't download the file", res.status);
@@ -385,25 +484,72 @@ export function saveBlob(blob: Blob, filename: string) {
 export type EntryCategoryAmount = { category: CommissionCategory; amountPaise: number };
 
 export type CommissionStatement = {
-  partner: { id: string; type: PartnerType; displayName: string | null; referralCode: string | null };
+  partner: {
+    id: string;
+    type: PartnerType;
+    displayName: string | null;
+    referralCode: string | null;
+  };
   month: string;
   from: string;
   to: string;
   openingBalancePaise: number;
   closingBalancePaise: number;
-  totals: { earnedPaise: number; reversedPaise: number; adjustmentsPaise: number; withdrawnPaise: number; bookings: number };
+  totals: {
+    earnedPaise: number;
+    reversedPaise: number;
+    adjustmentsPaise: number;
+    withdrawnPaise: number;
+    bookings: number;
+  };
   categoryTotals: Record<CommissionCategory, number>;
-  entries: { id: string; type: CommissionEntryType; amountPaise: number; createdAt: string; orderNumber: string | null; categories: EntryCategoryAmount[]; note: string | null }[];
+  entries: {
+    id: string;
+    type: CommissionEntryType;
+    amountPaise: number;
+    createdAt: string;
+    orderNumber: string | null;
+    categories: EntryCategoryAmount[];
+    note: string | null;
+  }[];
 };
 
 export type PartnerEarnings = {
-  programme: { enabled: boolean; ratePercent: number; holdDays: number; minWithdrawalRupees: number; tdsPercent: number };
-  totals: { earnedPaise: number; reversedPaise: number; adjustmentsPaise: number; pendingPaise: number; balancePaise: number; availablePaise: number; paidOutPaise: number };
+  programme: {
+    enabled: boolean;
+    ratePercent: number;
+    holdDays: number;
+    minWithdrawalRupees: number;
+    tdsPercent: number;
+  };
+  totals: {
+    earnedPaise: number;
+    reversedPaise: number;
+    adjustmentsPaise: number;
+    pendingPaise: number;
+    balancePaise: number;
+    availablePaise: number;
+    paidOutPaise: number;
+  };
   maxWithdrawalRupees: number;
   canWithdraw: boolean;
   withdrawBlockedReason: string | null;
-  bankAccount: { accountHolderName: string; accountLast4: string; ifsc: string; updatedAt: string } | null;
-  entries: { id: string; type: CommissionEntryType; amountPaise: number; availableAt: string; createdAt: string; orderNumber: string | null; categories: EntryCategoryAmount[]; note: string | null }[];
+  bankAccount: {
+    accountHolderName: string;
+    accountLast4: string;
+    ifsc: string;
+    updatedAt: string;
+  } | null;
+  entries: {
+    id: string;
+    type: CommissionEntryType;
+    amountPaise: number;
+    availableAt: string;
+    createdAt: string;
+    orderNumber: string | null;
+    categories: EntryCategoryAmount[];
+    note: string | null;
+  }[];
   withdrawals: PartnerWithdrawal[];
   /** Net commission per category (after reversals). */
   categoryTotals: Record<CommissionCategory, number>;
@@ -414,18 +560,39 @@ export type PartnerEarnings = {
 export const partnerEarningsApi = {
   get: () => request<PartnerEarnings>("/partner/earnings"),
   saveBankAccount: (input: { accountHolderName: string; accountNumber: string; ifsc: string }) =>
-    request<PartnerEarnings>("/partner/earnings/bank-account", { method: "PUT", body: JSON.stringify(input) }),
-  withdraw: (amountRupees: number) => request<PartnerEarnings>("/partner/earnings/withdrawals", { method: "POST", body: JSON.stringify({ amountRupees }) }),
-  cancelWithdrawal: (id: string) => request<PartnerEarnings>(`/partner/earnings/withdrawals/${id}/cancel`, { method: "POST" }),
-  statement: (month: string) => request<CommissionStatement>(`/partner/earnings/statement?month=${encodeURIComponent(month)}`),
+    request<PartnerEarnings>("/partner/earnings/bank-account", {
+      method: "PUT",
+      body: JSON.stringify(input),
+    }),
+  withdraw: (amountRupees: number) =>
+    request<PartnerEarnings>("/partner/earnings/withdrawals", {
+      method: "POST",
+      body: JSON.stringify({ amountRupees }),
+    }),
+  cancelWithdrawal: (id: string) =>
+    request<PartnerEarnings>(`/partner/earnings/withdrawals/${id}/cancel`, { method: "POST" }),
+  statement: (month: string) =>
+    request<CommissionStatement>(`/partner/earnings/statement?month=${encodeURIComponent(month)}`),
   mous: () => request<PartnerMouSummary>("/partner/earnings/mous"),
-  sendMouOtp: (mouId: string) => request<{ message: string; expiresInSeconds: number; devCode?: string }>(`/partner/earnings/mous/${mouId}/accept/otp`, { method: "POST" }),
-  acceptMou: (mouId: string, otp: string) => request<PartnerMouSummary>(`/partner/earnings/mous/${mouId}/accept`, { method: "POST", body: JSON.stringify({ otp }) }),
-  downloadMou: (m: PartnerMou) => downloadWithAuth(`/partner/earnings/mous/${m.id}/document`, `${m.mouNumber ?? "MOU"}.pdf`),
+  sendMouOtp: (mouId: string) =>
+    request<{ message: string; expiresInSeconds: number; devCode?: string }>(
+      `/partner/earnings/mous/${mouId}/accept/otp`,
+      { method: "POST" },
+    ),
+  acceptMou: (mouId: string, otp: string) =>
+    request<PartnerMouSummary>(`/partner/earnings/mous/${mouId}/accept`, {
+      method: "POST",
+      body: JSON.stringify({ otp }),
+    }),
+  downloadMou: (m: PartnerMou) =>
+    downloadWithAuth(`/partner/earnings/mous/${m.id}/document`, `${m.mouNumber ?? "MOU"}.pdf`),
   uploadSignedMou: (mouId: string, file: File) => {
     const form = new FormData();
     form.append("file", file);
-    return request<PartnerMouSummary>(`/partner/earnings/mous/${mouId}/signed`, { method: "POST", body: form });
+    return request<PartnerMouSummary>(`/partner/earnings/mous/${mouId}/signed`, {
+      method: "POST",
+      body: form,
+    });
   },
 };
 
@@ -439,7 +606,10 @@ export function recentMonths(count = 12): { value: string; label: string }[] {
   const [y, m] = currentIstMonth().split("-").map(Number) as [number, number];
   return Array.from({ length: count }, (_, i) => {
     const d = new Date(Date.UTC(y, m - 1 - i, 1));
-    return { value: d.toISOString().slice(0, 7), label: d.toLocaleDateString("en-IN", { month: "long", year: "numeric", timeZone: "UTC" }) };
+    return {
+      value: d.toISOString().slice(0, 7),
+      label: d.toLocaleDateString("en-IN", { month: "long", year: "numeric", timeZone: "UTC" }),
+    };
   });
 }
 
@@ -449,7 +619,9 @@ export function downloadCsv(filename: string, rows: (string | number | null | un
     const s = v === null || v === undefined ? "" : String(v);
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  const blob = new Blob(["\ufeff" + rows.map((r) => r.map(esc).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const blob = new Blob(["\ufeff" + rows.map((r) => r.map(esc).join(",")).join("\r\n")], {
+    type: "text/csv;charset=utf-8",
+  });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -485,7 +657,10 @@ export const WITHDRAWAL_STATUS_LABELS: Record<WithdrawalStatus, string> = {
   CANCELLED: "Cancelled",
 };
 
-export const WITHDRAWAL_STATUS_TONES: Record<WithdrawalStatus, "warning" | "primary" | "success" | "danger" | "neutral"> = {
+export const WITHDRAWAL_STATUS_TONES: Record<
+  WithdrawalStatus,
+  "warning" | "primary" | "success" | "danger" | "neutral"
+> = {
   REQUESTED: "warning",
   APPROVED: "primary",
   PAID: "success",
@@ -501,7 +676,10 @@ export const PARTNER_STATUS_LABELS: Record<PartnerStatus, string> = {
   SUSPENDED: "Suspended",
 };
 
-export const PARTNER_STATUS_TONES: Record<PartnerStatus, "neutral" | "warning" | "success" | "danger"> = {
+export const PARTNER_STATUS_TONES: Record<
+  PartnerStatus,
+  "neutral" | "warning" | "success" | "danger"
+> = {
   DRAFT: "neutral",
   PENDING: "warning",
   APPROVED: "success",

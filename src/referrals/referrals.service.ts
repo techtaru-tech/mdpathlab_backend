@@ -167,9 +167,11 @@ export class ReferralsService {
     const code = await this.ensureActiveCode(partnerId);
     const link = referralLink(this.appUrl, code.code, 'LINK');
     const qrLink = referralLink(this.appUrl, code.code, 'QR');
-    const [referredPatients, attributedBookings] = await Promise.all([
+    // Bookings count only while they stand; cancelled ones are counted separately so the dashboard can say so.
+    const [referredPatients, attributedBookings, cancelledBookings] = await Promise.all([
       this.prisma.patientReferral.count({ where: { partnerId, status: { not: 'REVOKED' } } }),
-      this.prisma.orderReferralAttribution.count({ where: { partnerId, referralStatusAtBooking: { not: 'REVOKED' } } }),
+      this.prisma.orderReferralAttribution.count({ where: { partnerId, referralStatusAtBooking: { not: 'REVOKED' }, order: { status: { not: 'CANCELLED' } } } }),
+      this.prisma.orderReferralAttribution.count({ where: { partnerId, referralStatusAtBooking: { not: 'REVOKED' }, order: { status: 'CANCELLED' } } }),
     ]);
     return {
       code: code.code,
@@ -177,7 +179,7 @@ export class ReferralsService {
       link,
       qrLink,
       qrPngDataUrl: await toDataURL(qrLink, { errorCorrectionLevel: 'M', margin: 1, width: 320 }),
-      counts: { referredPatients, attributedBookings },
+      counts: { referredPatients, attributedBookings, cancelledBookings },
     };
   }
 

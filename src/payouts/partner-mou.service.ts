@@ -493,7 +493,7 @@ export class PartnerMouService {
   async dashboardExtras(partnerId: string) {
     const [rows, referredBookings, earningBookings, mous] = await Promise.all([
       this.prisma.commissionEntry.findMany({ where: { partnerId, type: { in: ['EARNING', 'REVERSAL'] } }, select: { breakdown: true } }),
-      this.prisma.orderReferralAttribution.count({ where: { partnerId } }),
+      this.prisma.orderReferralAttribution.count({ where: { partnerId, order: { status: { not: 'CANCELLED' } } } }),
       this.prisma.commissionEntry.count({ where: { partnerId, type: 'EARNING' } }),
       this.prisma.partnerCommissionMou.findMany({ where: { partnerId } }),
     ]);

@@ -197,13 +197,19 @@ export class PartnerBookingsService {
     return { id: order.id, orderNumber: order.orderNumber, total: order.total, scheduledDate: order.scheduledDate };
   }
 
-  /** Bookings this partner made — status only; reports stay with the patient. */
+  /**
+   * Every booking linked to this partner — ones they made for a patient, and ones their referred patients made
+   * themselves — with the live status, so a cancelled booking shows as cancelled (and when). Status only; reports stay
+   * with the patient. For a referred patient's own booking only the booking number, date, amount and status are shown,
+   * never who the patient is or which tests they took (same rule as the earnings page).
+   */
   async list(partnerId: string) {
     const rows = await this.prisma.orderReferralAttribution.findMany({
-      where: { partnerId, bookedByPartner: true },
+      where: { partnerId },
       orderBy: { orderCreatedAt: 'desc' },
       take: 100,
       select: {
+        bookedByPartner: true,
         order: {
           select: {
             id: true,
@@ -217,13 +223,15 @@ export class PartnerBookingsService {
             slot: { select: { label: true } },
             items: { select: { itemName: true } },
             user: { select: { name: true, phone: true } },
+            statusLogs: { where: { status: 'CANCELLED' }, orderBy: { createdAt: 'desc' }, take: 1, select: { createdAt: true } },
           },
         },
       },
     });
-    return rows.map(({ order: o }) => ({
+    return rows.map(({ bookedByPartner, order: o }) => ({
       id: o.id,
       orderNumber: o.orderNumber,
+      source: bookedByPartner ? ('BOOKED_BY_YOU' as const) : ('YOUR_PATIENT' as const),
       status: o.status,
       paymentStatus: o.paymentStatus,
       total: o.total,
@@ -231,8 +239,9 @@ export class PartnerBookingsService {
       slotLabel: o.slot?.label ?? null,
       collectionType: o.collectionType,
       createdAt: o.createdAt,
-      tests: o.items.map((i) => i.itemName),
-      patient: { name: o.user.name, phone: masked(o.user.phone) },
+      cancelledAt: o.status === 'CANCELLED' ? (o.statusLogs[0]?.createdAt ?? null) : null,
+      tests: bookedByPartner ? o.items.map((i) => i.itemName) : [],
+      patient: bookedByPartner ? { name: o.user.name, phone: masked(o.user.phone) } : null,
     }));
   }
 }
