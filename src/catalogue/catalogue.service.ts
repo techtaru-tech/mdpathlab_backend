@@ -229,7 +229,8 @@ export class CatalogueService {
     return [
       ...parameters.filter((p) => this.isAvailableInCity('PARAMETER', p.id, cityPrices)).map((p) => normalizeParameter(p, cityPrices)),
       ...profiles.filter((p) => this.isAvailableInCity('PROFILE', p.id, cityPrices)).map((p) => normalizeProfile(p, cityPrices)),
-    ].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+      // Newest first, so a test admin just added shows at the top of the website / app lists.
+    ].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
   }
 
   async getTest(slug: string, cityId?: string) {
@@ -268,7 +269,7 @@ export class CatalogueService {
   async listRadiology(cityId?: string) {
     if (await this.isCityClosed(cityId)) return [];
     const [rows, cityPrices] = await Promise.all([
-      this.prisma.radiologyTest.findMany({ where: { status: 'ACTIVE' }, include: { category: true }, orderBy: { createdAt: 'asc' } }),
+      this.prisma.radiologyTest.findMany({ where: { status: 'ACTIVE' }, include: { category: true }, orderBy: { createdAt: 'desc' } }), // newest first
       this.loadCityPrices(cityId, 'RADIOLOGY'),
     ]);
     return rows.map((r) => normalizeRadiology(r, cityPrices));
@@ -385,7 +386,8 @@ export class CatalogueService {
     const [packages, cityPrices] = await Promise.all([
       this.prisma.package.findMany({
         where: { status: 'ACTIVE' },
-        orderBy: { createdAt: 'asc' },
+        // Newest first, so a package admin just added shows at the top.
+        orderBy: { createdAt: 'desc' },
         include: { category: true, items: PACKAGE_ITEMS },
       }),
       this.loadCityPrices(cityId, 'PACKAGE'),
