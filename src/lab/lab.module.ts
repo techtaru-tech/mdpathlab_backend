@@ -18,10 +18,14 @@ import { LabServiceAreasController } from './lab-service-areas.controller.js';
 import { LabReportsController } from './lab-reports.controller.js';
 import { ReportReleaseModule } from '../reports/report-release.service.js';
 import { SlotsModule } from '../slots/slots.module.js';
+import { AuthModule } from '../auth/auth.module.js';
+import { OrdersModule } from '../orders/orders.module.js';
+import { LabBookingsController } from './lab-bookings.controller.js';
+import { LabBookingsService } from './lab-bookings.service.js';
 
 @Module({
-  imports: [LabAuthModule, ReportReleaseModule, NotificationsModule, PhlebotomistSchedulingModule, MailModule, SmsModule, WalletModule, CareersModule, SlotsModule],
-  controllers: [LabOrdersController, LabPhlebotomistsController, LabResultsController, LabReportsController, LabCatalogueController, LabPrescriptionsController, LabServiceAreasController, LabCareersController],
-  providers: [LabOrdersService, LabResultsService],
+  imports: [LabAuthModule, ReportReleaseModule, NotificationsModule, PhlebotomistSchedulingModule, MailModule, SmsModule, WalletModule, CareersModule, SlotsModule, AuthModule, OrdersModule],
+  controllers: [LabOrdersController, LabPhlebotomistsController, LabResultsController, LabReportsController, LabCatalogueController, LabPrescriptionsController, LabServiceAreasController, LabCareersController, LabBookingsController],
+  providers: [LabOrdersService, LabResultsService, LabBookingsService],
 })
 export class LabModule {}

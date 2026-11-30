@@ -1,25 +1,53 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { CalendarCheck } from "lucide-react";
+import { CalendarCheck, CheckCircle2, Plus } from "lucide-react";
+import { BookForPatient } from "@/components/booking/BookForPatient";
+import { ActionButton } from "@/components/ui-kit/ActionButton";
 import { LabLayout } from "@/components/lab/LabLayout";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { AdminPagination, usePagedList } from "@/components/admin/AdminPagination";
-import { TableEmptyState, TableLoadingState, TableShell, Td, Th } from "@/components/admin/AdminTable";
-import { LabApiError, labOrdersApi, labPhlebotomistsApi, type LabOrder, type LabPhlebotomist } from "@/lib/lab-api";
+import {
+  TableEmptyState,
+  TableLoadingState,
+  TableShell,
+  Td,
+  Th,
+} from "@/components/admin/AdminTable";
+import {
+  LabApiError,
+  labBookingsApi,
+  labCatalogueApi,
+  labOrdersApi,
+  labPhlebotomistsApi,
+  type LabOrder,
+  type LabPhlebotomist,
+} from "@/lib/lab-api";
 import { ORDER_STATUS_META } from "@/lib/orderStatus";
 import { assignmentAttention } from "@/lib/assignmentAttention";
 
 export const Route = createFileRoute("/lab/bookings/")({
-  head: () => ({ meta: [{ title: "Bookings — Lab Dashboard" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({
+    meta: [{ title: "Bookings — Lab Dashboard" }, { name: "robots", content: "noindex" }],
+  }),
   component: LabBookingsPage,
 });
 
 const PAGE_SIZE = 15;
-const STATUS_OPTIONS = ["CONFIRMED", "PHLEBOTOMIST_ASSIGNED", "SAMPLE_COLLECTED", "IN_LAB", "CANCELLED"] as const;
+const STATUS_OPTIONS = [
+  "CONFIRMED",
+  "PHLEBOTOMIST_ASSIGNED",
+  "SAMPLE_COLLECTED",
+  "IN_LAB",
+  "CANCELLED",
+] as const;
 
 function formatDate(iso: string | null) {
   if (!iso) return "—";
-  return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  return new Date(iso).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 }
 
 function LabBookingsPage() {
@@ -29,10 +57,26 @@ function LabBookingsPage() {
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [rowError, setRowError] = useState<{ id: string; message: string } | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [created, setCreated] = useState<{ orderNumber: string; total: number } | null>(null);
+  // Only the tests this lab offers can be booked here.
+  const [offered, setOffered] = useState<Set<string> | undefined>(undefined);
+
+  function openCreate() {
+    setCreated(null);
+    setCreating(true);
+    labCatalogueApi
+      .get()
+      .then((c) => setOffered(new Set(c.selected.map((i) => `${i.itemType}:${i.itemId}`))))
+      .catch(() => setOffered(undefined));
+  }
 
   function load(status?: string) {
     setLoading(true);
-    labOrdersApi.list(status).then(setOrders).finally(() => setLoading(false));
+    labOrdersApi
+      .list(status)
+      .then(setOrders)
+      .finally(() => setLoading(false));
   }
 
   useEffect(() => {
@@ -47,7 +91,10 @@ function LabBookingsPage() {
       const updated = await labOrdersApi.updateStatus(order.id, { status });
       setOrders((prev) => prev.map((o) => (o.id === order.id ? updated : o)));
     } catch (err) {
-      setRowError({ id: order.id, message: err instanceof LabApiError ? err.message : "Couldn't update status" });
+      setRowError({
+        id: order.id,
+        message: err instanceof LabApiError ? err.message : "Couldn't update status",
+      });
     } finally {
       setSavingId(null);
     }
@@ -68,12 +115,19 @@ function LabBookingsPage() {
         // 409 = no conflict, but travel time couldn't be verified. Never auto-approved — only with
         // an explicit confirmation, which the backend records on the booking's status log.
         if (!(err instanceof LabApiError) || err.status !== 409) throw err;
-        if (!window.confirm(`${err.message}\n\nAssign anyway after checking the route yourself?`)) return;
-        updated = await labOrdersApi.updateStatus(order.id, { ...dto, confirmUnverifiedTravel: true });
+        if (!window.confirm(`${err.message}\n\nAssign anyway after checking the route yourself?`))
+          return;
+        updated = await labOrdersApi.updateStatus(order.id, {
+          ...dto,
+          confirmUnverifiedTravel: true,
+        });
       }
       setOrders((prev) => prev.map((o) => (o.id === order.id ? updated : o)));
     } catch (err) {
-      setRowError({ id: order.id, message: err instanceof LabApiError ? err.message : "Couldn't assign phlebotomist" });
+      setRowError({
+        id: order.id,
+        message: err instanceof LabApiError ? err.message : "Couldn't assign phlebotomist",
+      });
     } finally {
       setSavingId(null);
     }
@@ -87,24 +141,67 @@ function LabBookingsPage() {
         title="Bookings"
         description={`${orders.length} booking${orders.length === 1 ? "" : "s"} assigned to your lab`}
         actions={
-          <select
-            value={statusFilter}
-            onChange={(e) => {
-              setStatusFilter(e.target.value);
-              load(e.target.value || undefined);
-            }}
-            className="h-11 rounded-xl border border-border bg-card px-3 text-sm font-semibold shadow-sm focus:outline-none"
-          >
-            <option value="">All statuses</option>
-            <option value="CONFIRMED">Confirmed</option>
-            <option value="PHLEBOTOMIST_ASSIGNED">Phlebotomist assigned</option>
-            <option value="SAMPLE_COLLECTED">Sample collected</option>
-            <option value="IN_LAB">In lab</option>
-            <option value="REPORT_READY">Report ready</option>
-            <option value="CANCELLED">Cancelled</option>
-          </select>
+          <div className="flex flex-wrap items-center gap-2">
+            {!creating ? (
+              <ActionButton variant="navy" onClick={openCreate}>
+                <Plus className="h-4 w-4" /> Create booking
+              </ActionButton>
+            ) : null}
+            <select
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
+                load(e.target.value || undefined);
+              }}
+              className="h-11 rounded-xl border border-border bg-card px-3 text-sm font-semibold shadow-sm focus:outline-none"
+            >
+              <option value="">All statuses</option>
+              <option value="CONFIRMED">Confirmed</option>
+              <option value="PHLEBOTOMIST_ASSIGNED">Phlebotomist assigned</option>
+              <option value="SAMPLE_COLLECTED">Sample collected</option>
+              <option value="IN_LAB">In lab</option>
+              <option value="REPORT_READY">Report ready</option>
+              <option value="CANCELLED">Cancelled</option>
+            </select>
+          </div>
         }
       />
+
+      {created ? (
+        <div className="mt-6 flex items-start gap-3 rounded-2xl border border-success/30 bg-success/10 p-5">
+          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success" />
+          <div>
+            <p className="font-extrabold">Booking {created.orderNumber} created</p>
+            <p className="text-sm text-muted-foreground">
+              The patient pays ₹{created.total.toLocaleString("en-IN")} at sample collection and has
+              been sent the booking details. It is in the list below.
+            </p>
+          </div>
+        </div>
+      ) : null}
+
+      {creating ? (
+        <div className="mt-6">
+          <h2 className="mb-1 text-lg font-extrabold">Create a booking</h2>
+          <p className="mb-4 max-w-2xl text-sm text-muted-foreground">
+            For a patient at your lab or on the phone. An OTP goes to the patient&apos;s mobile —
+            they read it out, which confirms they agreed. The booking comes to your lab and the
+            patient pays at sample collection.
+          </p>
+          <BookForPatient
+            api={labBookingsApi}
+            errorText={(err, fallback) => (err instanceof LabApiError ? err.message : fallback)}
+            consentLabel="The patient asked us to book these tests for them."
+            allowedItems={offered}
+            onCancel={() => setCreating(false)}
+            onBooked={(r) => {
+              setCreating(false);
+              setCreated(r);
+              load(statusFilter || undefined);
+            }}
+          />
+        </div>
+      ) : null}
 
       <div className="mt-6">
         <TableShell>
@@ -127,7 +224,11 @@ function LabBookingsPage() {
               paged.map((o) => (
                 <tr key={o.id} className="transition-colors hover:bg-muted/40">
                   <Td className="whitespace-nowrap font-semibold">
-                    <Link to="/lab/bookings/$orderId" params={{ orderId: o.id }} className="text-primary hover:underline">
+                    <Link
+                      to="/lab/bookings/$orderId"
+                      params={{ orderId: o.id }}
+                      className="text-primary hover:underline"
+                    >
                       {o.orderNumber}
                     </Link>
                   </Td>
@@ -143,8 +244,15 @@ function LabBookingsPage() {
                       <select
                         value={o.phlebotomist?.id ?? ""}
                         onChange={(e) => handlePhlebotomistChange(o, e.target.value)}
-                        disabled={savingId === o.id || (o.status !== "CONFIRMED" && o.status !== "PHLEBOTOMIST_ASSIGNED")}
-                        title={o.status !== "CONFIRMED" && o.status !== "PHLEBOTOMIST_ASSIGNED" ? "The phlebotomist can only be changed before the sample is collected" : undefined}
+                        disabled={
+                          savingId === o.id ||
+                          (o.status !== "CONFIRMED" && o.status !== "PHLEBOTOMIST_ASSIGNED")
+                        }
+                        title={
+                          o.status !== "CONFIRMED" && o.status !== "PHLEBOTOMIST_ASSIGNED"
+                            ? "The phlebotomist can only be changed before the sample is collected"
+                            : undefined
+                        }
                         className="h-9 rounded-lg border border-border bg-muted px-2 text-xs font-semibold focus:outline-none disabled:opacity-60"
                       >
                         <option value="">Unassigned</option>
@@ -160,7 +268,13 @@ function LabBookingsPage() {
                     {(() => {
                       const attention = assignmentAttention(o);
                       return attention ? (
-                        <p className={"mt-1 max-w-56 truncate text-[11px] font-bold " + (attention.tone === "danger" ? "text-destructive" : "text-warning")} title={attention.label}>
+                        <p
+                          className={
+                            "mt-1 max-w-56 truncate text-[11px] font-bold " +
+                            (attention.tone === "danger" ? "text-destructive" : "text-warning")
+                          }
+                          title={attention.label}
+                        >
                           {attention.label}
                         </p>
                       ) : null;
@@ -173,7 +287,9 @@ function LabBookingsPage() {
                     <select
                       value={o.status}
                       onChange={(e) => handleStatusChange(o, e.target.value)}
-                      disabled={savingId === o.id || o.status === "CANCELLED" || o.status === "REPORT_READY"}
+                      disabled={
+                        savingId === o.id || o.status === "CANCELLED" || o.status === "REPORT_READY"
+                      }
                       className="h-9 rounded-lg border border-border bg-muted px-2 text-xs font-semibold focus:outline-none disabled:opacity-60"
                     >
                       {o.status === "PENDING_PAYMENT" || o.status === "REPORT_READY" ? (
@@ -185,7 +301,11 @@ function LabBookingsPage() {
                         </option>
                       ))}
                     </select>
-                    {rowError?.id === o.id ? <p className="mt-1 text-[11px] font-semibold text-destructive">{rowError.message}</p> : null}
+                    {rowError?.id === o.id ? (
+                      <p className="mt-1 text-[11px] font-semibold text-destructive">
+                        {rowError.message}
+                      </p>
+                    ) : null}
                   </Td>
                 </tr>
               ))
@@ -194,7 +314,15 @@ function LabBookingsPage() {
         </TableShell>
       </div>
 
-      {!loading ? <AdminPagination page={page} pageCount={pageCount} pageSize={PAGE_SIZE} total={total} onPageChange={setPage} /> : null}
+      {!loading ? (
+        <AdminPagination
+          page={page}
+          pageCount={pageCount}
+          pageSize={PAGE_SIZE}
+          total={total}
+          onPageChange={setPage}
+        />
+      ) : null}
     </LabLayout>
   );
 }

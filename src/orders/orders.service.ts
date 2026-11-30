@@ -183,7 +183,8 @@ export class OrdersService {
     useWallet: boolean | undefined,
     cityId: string | undefined,
     prescriptionId: string | undefined,
-    extras: { printedReport?: boolean | undefined } = {},
+    // labId: a lab booking for a patient from its own portal — the booking goes to that lab, never re-routed.
+    extras: { printedReport?: boolean | undefined; labId?: string | undefined } = {},
   ) {
     if (rawItems.length === 0) {
       throw new BadRequestException('Your cart is empty');
@@ -261,7 +262,19 @@ export class OrdersService {
     // available here" capture on the frontend).
     let labId: string | null = null;
     let matchedLabName: string | null = null;
-    if (continuedPrescription) {
+    if (extras.labId) {
+      // The lab books for itself: it must offer every item, and (home collection) cover the address's pincode.
+      const lab = await this.prisma.lab.findUnique({ where: { id: extras.labId }, include: { catalogueItems: true } });
+      if (!lab || lab.status !== 'ACTIVE') throw new BadRequestException('Lab not found');
+      const offered = new Set(lab.catalogueItems.map((ci) => `${ci.itemType}:${ci.itemId}`));
+      const missing = resolvedItems.filter(({ cartItem }) => !offered.has(`${cartItem.itemType}:${cartItem.itemId}`)).map((r) => r.catalogueItem.name);
+      if (missing.length) throw new BadRequestException(`Your lab does not offer ${missing.join(', ')} — add it under Catalogue first`);
+      if (address && !lab.servicePincodes.includes(address.pincode)) {
+        throw new BadRequestException(`Pincode ${address.pincode} is not in your lab's service area — add it under Service areas, or choose a centre visit`);
+      }
+      labId = lab.id;
+      matchedLabName = lab.name;
+    } else if (continuedPrescription) {
       labId = continuedPrescription.labId;
       matchedLabName = (await this.prisma.lab.findUnique({ where: { id: labId! }, select: { name: true } }))?.name ?? null;
     } else if ((collectionType === 'HOME' || isRadiologyOnly) && address) {

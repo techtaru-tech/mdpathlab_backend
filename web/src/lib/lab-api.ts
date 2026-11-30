@@ -1,6 +1,7 @@
 import type { PhlebotomistRatings } from "@/components/admin/PhlebotomistRatings";
 import { handleUnauthorized } from "@/lib/unauthorized";
 import type { CareersManagerApi, JobApplication, ManagedJobOpening } from "@/lib/api";
+import type { BookForPatientApi } from "@/components/booking/BookForPatient";
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3001";
 
 export class LabApiError extends Error {
@@ -13,7 +14,10 @@ export class LabApiError extends Error {
 
 function labAuthed(options?: RequestInit): RequestInit {
   const token = labSession.getToken();
-  return { ...options, headers: { ...options?.headers, ...(token ? { Authorization: `Bearer ${token}` } : {}) } };
+  return {
+    ...options,
+    headers: { ...options?.headers, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+  };
 }
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
@@ -23,7 +27,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   });
   const body = await res.json().catch(() => null);
   if (!res.ok) {
-  if (res.status === 401) handleUnauthorized("lab", options, () => labSession.clear());
+    if (res.status === 401) handleUnauthorized("lab", options, () => labSession.clear());
     const message = body?.message ?? "Something went wrong — please try again";
     throw new LabApiError(Array.isArray(message) ? message[0] : message, res.status);
   }
@@ -55,21 +59,42 @@ export const labSession = {
   },
 };
 
-export type LabMe = { id: string; email: string; name: string; servicePincodes: string[]; address: string | null; lat: number | null; lng: number | null };
+export type LabMe = {
+  id: string;
+  email: string;
+  name: string;
+  servicePincodes: string[];
+  address: string | null;
+  lat: number | null;
+  lng: number | null;
+};
 
 export const labAuthApi = {
   login: (email: string, password: string) =>
-    request<{ accessToken: string; lab: LabProfile }>("/lab/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
+    request<{ accessToken: string; lab: LabProfile }>("/lab/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    }),
   me: () => request<LabMe>("/lab/auth/me", labAuthed()),
   // The lab's map pin (both null removes it) — the additional collection charge is measured from it.
   setLocation: (lat: number | null, lng: number | null) =>
-    request<LabMe>("/lab/auth/me/location", labAuthed({ method: "PATCH", body: JSON.stringify({ lat, lng }) })),
+    request<LabMe>(
+      "/lab/auth/me/location",
+      labAuthed({ method: "PATCH", body: JSON.stringify({ lat, lng }) }),
+    ),
 };
 
 export type LabOrder = {
   id: string;
   orderNumber: string;
-  status: "PENDING_PAYMENT" | "CONFIRMED" | "PHLEBOTOMIST_ASSIGNED" | "SAMPLE_COLLECTED" | "IN_LAB" | "REPORT_READY" | "CANCELLED";
+  status:
+    | "PENDING_PAYMENT"
+    | "CONFIRMED"
+    | "PHLEBOTOMIST_ASSIGNED"
+    | "SAMPLE_COLLECTED"
+    | "IN_LAB"
+    | "REPORT_READY"
+    | "CANCELLED";
   paymentMethod: "ONLINE" | "COD";
   collectionType: "HOME" | "CENTER";
   collectionCenterId: string | null;
@@ -86,7 +111,11 @@ export type LabOrder = {
   slot: { label: string } | null;
   address: { line1: string; city: string; pincode: string } | null;
   statusLogs: { status: string; note: string | null; createdAt: string }[];
-  phlebotomist: { id: string; status: "ACTIVE" | "INACTIVE" | "ON_LEAVE"; user: { name: string | null; phone: string } } | null;
+  phlebotomist: {
+    id: string;
+    status: "ACTIVE" | "INACTIVE" | "ON_LEAVE";
+    user: { name: string | null; phone: string };
+  } | null;
   reports: LabReport[];
   assignmentRejectedReason: string | null;
   handedOverAt: string | null;
@@ -111,18 +140,33 @@ export type AvailablePhlebotomist = {
 };
 
 export const labOrdersApi = {
-  list: (status?: string) => request<LabOrder[]>(`/lab/orders${status ? `?status=${status}` : ""}`, labAuthed()),
+  list: (status?: string) =>
+    request<LabOrder[]>(`/lab/orders${status ? `?status=${status}` : ""}`, labAuthed()),
   get: (id: string) => request<LabOrder>(`/lab/orders/${id}`, labAuthed()),
-  receiveSample: (id: string) => request<LabOrder>(`/lab/orders/${id}/receive-sample`, labAuthed({ method: "PATCH" })),
-  availablePhlebotomists: (id: string) => request<AvailablePhlebotomist[]>(`/lab/orders/${id}/available-phlebotomists`, labAuthed()),
-  updateStatus: (id: string, dto: { status: string; note?: string; phlebotomistId?: string; confirmUnverifiedTravel?: boolean }) =>
-    request<LabOrder>(`/lab/orders/${id}/status`, labAuthed({ method: "PATCH", body: JSON.stringify(dto) })),
+  receiveSample: (id: string) =>
+    request<LabOrder>(`/lab/orders/${id}/receive-sample`, labAuthed({ method: "PATCH" })),
+  availablePhlebotomists: (id: string) =>
+    request<AvailablePhlebotomist[]>(`/lab/orders/${id}/available-phlebotomists`, labAuthed()),
+  updateStatus: (
+    id: string,
+    dto: {
+      status: string;
+      note?: string;
+      phlebotomistId?: string;
+      confirmUnverifiedTravel?: boolean;
+    },
+  ) =>
+    request<LabOrder>(
+      `/lab/orders/${id}/status`,
+      labAuthed({ method: "PATCH", body: JSON.stringify(dto) }),
+    ),
   // Brings a cancelled booking back for a new date and slot; `reactivation` says what happened to the money.
   reactivate: (id: string, dto: { scheduledDate: string; slotId: string; note?: string }) =>
-    request<LabOrder & { reactivation?: { walletDebited: number; movedToCollection: number; switchedToCod: boolean } }>(
-      `/lab/orders/${id}/reactivate`,
-      labAuthed({ method: "POST", body: JSON.stringify(dto) }),
-    ),
+    request<
+      LabOrder & {
+        reactivation?: { walletDebited: number; movedToCollection: number; switchedToCod: boolean };
+      }
+    >(`/lab/orders/${id}/reactivate`, labAuthed({ method: "POST", body: JSON.stringify(dto) })),
 };
 
 export type LabPhlebotomist = {
@@ -138,13 +182,30 @@ export type LabPhlebotomist = {
 
 export const labPhlebotomistsApi = {
   list: () => request<LabPhlebotomist[]>("/lab/phlebotomists", labAuthed()),
-  ratings: (id: string) => request<PhlebotomistRatings>(`/lab/phlebotomists/${id}/ratings`, labAuthed()),
+  ratings: (id: string) =>
+    request<PhlebotomistRatings>(`/lab/phlebotomists/${id}/ratings`, labAuthed()),
   create: (dto: { phone: string; name: string; vehicleType?: string; vehicleNumber?: string }) =>
-    request<LabPhlebotomist>("/lab/phlebotomists", labAuthed({ method: "POST", body: JSON.stringify(dto) })),
-  update: (id: string, dto: { name?: string; phone?: string; status?: string; vehicleType?: string; vehicleNumber?: string }) =>
-    request<LabPhlebotomist>(`/lab/phlebotomists/${id}`, labAuthed({ method: "PATCH", body: JSON.stringify(dto) })),
+    request<LabPhlebotomist>(
+      "/lab/phlebotomists",
+      labAuthed({ method: "POST", body: JSON.stringify(dto) }),
+    ),
+  update: (
+    id: string,
+    dto: {
+      name?: string;
+      phone?: string;
+      status?: string;
+      vehicleType?: string;
+      vehicleNumber?: string;
+    },
+  ) =>
+    request<LabPhlebotomist>(
+      `/lab/phlebotomists/${id}`,
+      labAuthed({ method: "PATCH", body: JSON.stringify(dto) }),
+    ),
   // Refused (400 with a message) while they still have bookings or home visits in hand.
-  remove: (id: string) => request<{ deleted: true }>(`/lab/phlebotomists/${id}`, labAuthed({ method: "DELETE" })),
+  remove: (id: string) =>
+    request<{ deleted: true }>(`/lab/phlebotomists/${id}`, labAuthed({ method: "DELETE" })),
   // Downloads the Excel file (.xlsx) the server builds — name from the server, e.g. phlebotomists-<lab>-<date>.xlsx.
   exportExcel: async () => {
     const res = await fetch(`${API_URL}/lab/phlebotomists/export`, labAuthed());
@@ -153,7 +214,9 @@ export const labPhlebotomistsApi = {
       throw new LabApiError("Couldn't download the Excel file — please try again", res.status);
     }
     const blob = await res.blob();
-    const name = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? "phlebotomists.xlsx";
+    const name =
+      /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ??
+      "phlebotomists.xlsx";
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -165,39 +228,102 @@ export const labPhlebotomistsApi = {
   },
 };
 
-export type LabReport = { id: string; fileUrl: string | null; status: "PENDING" | "UPLOADED" | "APPROVED"; uploadedBy: string | null; approvedAt: string | null; createdAt: string };
+export type LabReport = {
+  id: string;
+  fileUrl: string | null;
+  status: "PENDING" | "UPLOADED" | "APPROVED";
+  uploadedBy: string | null;
+  approvedAt: string | null;
+  createdAt: string;
+};
 
 export const labReportsApi = {
   // Multipart: no JSON content type, the browser sets the boundary.
   upload: async (orderId: string, file: File): Promise<LabReport[]> => {
     const form = new FormData();
     form.append("file", file);
-    const res = await fetch(`${API_URL}/lab/orders/${orderId}/reports`, labAuthed({ method: "POST", body: form }));
+    const res = await fetch(
+      `${API_URL}/lab/orders/${orderId}/reports`,
+      labAuthed({ method: "POST", body: form }),
+    );
     const body = await res.json().catch(() => null);
     if (!res.ok) {
       if (res.status === 401) handleUnauthorized("lab", undefined, () => labSession.clear());
-      const message = res.status === 413 ? "The file is larger than 15 MB" : (body?.message ?? "Couldn't upload the report — please try again");
+      const message =
+        res.status === 413
+          ? "The file is larger than 15 MB"
+          : (body?.message ?? "Couldn't upload the report — please try again");
       throw new LabApiError(Array.isArray(message) ? message[0] : message, res.status);
     }
     return body as LabReport[];
   },
-  remove: (orderId: string, reportId: string) => request<LabReport[]>(`/lab/orders/${orderId}/reports/${reportId}`, labAuthed({ method: "DELETE" })),
+  remove: (orderId: string, reportId: string) =>
+    request<LabReport[]>(
+      `/lab/orders/${orderId}/reports/${reportId}`,
+      labAuthed({ method: "DELETE" }),
+    ),
 };
 
-export type LabResultRow ={ parameterId: string; name: string; value: string | null; unit: string | null; enteredAt: string | null };
+export type LabResultRow = {
+  parameterId: string;
+  name: string;
+  value: string | null;
+  unit: string | null;
+  enteredAt: string | null;
+};
 
 export const labResultsApi = {
   list: (orderId: string) => request<LabResultRow[]>(`/lab/orders/${orderId}/results`, labAuthed()),
   upsert: (orderId: string, dto: { parameterId: string; value: string; unit?: string }) =>
-    request<LabResultRow>(`/lab/orders/${orderId}/results`, labAuthed({ method: "POST", body: JSON.stringify(dto) })),
+    request<LabResultRow>(
+      `/lab/orders/${orderId}/results`,
+      labAuthed({ method: "POST", body: JSON.stringify(dto) }),
+    ),
 };
 
-export type LabCatalogueItem = { itemType: "PARAMETER" | "PROFILE" | "PACKAGE" | "RADIOLOGY"; itemId: string; name?: string };
+export type LabCatalogueItem = {
+  itemType: "PARAMETER" | "PROFILE" | "PACKAGE" | "RADIOLOGY";
+  itemId: string;
+  name?: string;
+};
+
+/** Bookings > "Create booking": the lab books for a patient (patient OTP, pay at collection) — same shapes as the partner portal. */
+export const labBookingsApi: BookForPatientApi = {
+  sendOtp: (phone) =>
+    request(
+      "/lab/bookings/patient/otp",
+      labAuthed({ method: "POST", body: JSON.stringify({ phone }) }),
+    ),
+  verify: (phone, otp, name) =>
+    request(
+      "/lab/bookings/patient/verify",
+      labAuthed({
+        method: "POST",
+        body: JSON.stringify({ phone, otp, ...(name ? { name } : {}) }),
+      }),
+    ),
+  addAddress: (patientToken, address) =>
+    request(
+      "/lab/bookings/patient/addresses",
+      labAuthed({ method: "POST", body: JSON.stringify({ patientToken, ...address }) }),
+    ),
+  quote: (input) =>
+    request("/lab/bookings/quote", labAuthed({ method: "POST", body: JSON.stringify(input) })),
+  create: (input) =>
+    request("/lab/bookings", labAuthed({ method: "POST", body: JSON.stringify(input) })),
+};
 
 export const labCatalogueApi = {
-  get: () => request<{ available: LabCatalogueItem[]; selected: LabCatalogueItem[] }>("/lab/catalogue", labAuthed()),
+  get: () =>
+    request<{ available: LabCatalogueItem[]; selected: LabCatalogueItem[] }>(
+      "/lab/catalogue",
+      labAuthed(),
+    ),
   set: (items: { itemType: "PARAMETER" | "PROFILE" | "PACKAGE" | "RADIOLOGY"; itemId: string }[]) =>
-    request<LabCatalogueItem[]>("/lab/catalogue", labAuthed({ method: "PATCH", body: JSON.stringify({ items }) })),
+    request<LabCatalogueItem[]>(
+      "/lab/catalogue",
+      labAuthed({ method: "PATCH", body: JSON.stringify({ items }) }),
+    ),
 };
 
 export type LabPrescriptionStage =
@@ -257,11 +383,26 @@ export type LabSearchableCatalogueItem = {
 export const labPrescriptionsApi = {
   list: () => request<LabPrescription[]>("/lab/prescriptions", labAuthed()),
   get: (id: string) => request<LabPrescription>(`/lab/prescriptions/${id}`, labAuthed()),
-  searchableCatalogue: () => request<LabSearchableCatalogueItem[]>("/lab/prescriptions/catalogue/searchable", labAuthed()),
-  recommend: (id: string, items: { itemType: "PARAMETER" | "PROFILE" | "PACKAGE"; itemId: string; available?: boolean; unavailableNote?: string }[]) =>
-    request<LabPrescription>(`/lab/prescriptions/${id}/recommended-tests`, labAuthed({ method: "PUT", body: JSON.stringify({ items }) })),
+  searchableCatalogue: () =>
+    request<LabSearchableCatalogueItem[]>("/lab/prescriptions/catalogue/searchable", labAuthed()),
+  recommend: (
+    id: string,
+    items: {
+      itemType: "PARAMETER" | "PROFILE" | "PACKAGE";
+      itemId: string;
+      available?: boolean;
+      unavailableNote?: string;
+    }[],
+  ) =>
+    request<LabPrescription>(
+      `/lab/prescriptions/${id}/recommended-tests`,
+      labAuthed({ method: "PUT", body: JSON.stringify({ items }) }),
+    ),
   requestClarification: (id: string, note: string) =>
-    request<LabPrescription>(`/lab/prescriptions/${id}/action-required`, labAuthed({ method: "PATCH", body: JSON.stringify({ note }) })),
+    request<LabPrescription>(
+      `/lab/prescriptions/${id}/action-required`,
+      labAuthed({ method: "PATCH", body: JSON.stringify({ note }) }),
+    ),
 };
 
 export type LabServiceAreaRequest = {
@@ -274,9 +415,16 @@ export type LabServiceAreaRequest = {
 };
 
 export const labServiceAreasApi = {
-  get: () => request<{ servicePincodes: string[]; requests: LabServiceAreaRequest[] }>("/lab/service-areas", labAuthed()),
+  get: () =>
+    request<{ servicePincodes: string[]; requests: LabServiceAreaRequest[] }>(
+      "/lab/service-areas",
+      labAuthed(),
+    ),
   create: (dto: { pincode: string; note?: string }) =>
-    request<LabServiceAreaRequest>("/lab/service-areas", labAuthed({ method: "POST", body: JSON.stringify(dto) })),
+    request<LabServiceAreaRequest>(
+      "/lab/service-areas",
+      labAuthed({ method: "POST", body: JSON.stringify(dto) }),
+    ),
 };
 
 // ---------- Home visits routed to this lab ----------
@@ -285,21 +433,48 @@ import type { AdminHomeVisit as LabHomeVisitRow } from "@/lib/admin-api";
 
 export const labHomeVisitsApi = {
   list: (filters: { date?: string; status?: string } = {}) => {
-    const q = new URLSearchParams(Object.entries(filters).filter(([, v]) => v) as [string, string][]).toString();
+    const q = new URLSearchParams(
+      Object.entries(filters).filter(([, v]) => v) as [string, string][],
+    ).toString();
     return request<LabHomeVisitRow[]>(`/lab/home-visits${q ? `?${q}` : ""}`, labAuthed());
   },
   assign: (id: string, phlebotomistId: string) =>
-    request<LabHomeVisitRow>(`/lab/home-visits/${id}/assign`, labAuthed({ method: "PATCH", body: JSON.stringify({ phlebotomistId }) })),
-  setStatus: (id: string, status: "ON_THE_WAY" | "ARRIVED" | "NO_SHOW" | "CANCELLED", reason?: string) =>
-    request<LabHomeVisitRow>(`/lab/home-visits/${id}/status`, labAuthed({ method: "PATCH", body: JSON.stringify({ status, ...(reason ? { reason } : {}) }) })),
+    request<LabHomeVisitRow>(
+      `/lab/home-visits/${id}/assign`,
+      labAuthed({ method: "PATCH", body: JSON.stringify({ phlebotomistId }) }),
+    ),
+  setStatus: (
+    id: string,
+    status: "ON_THE_WAY" | "ARRIVED" | "NO_SHOW" | "CANCELLED",
+    reason?: string,
+  ) =>
+    request<LabHomeVisitRow>(
+      `/lab/home-visits/${id}/status`,
+      labAuthed({
+        method: "PATCH",
+        body: JSON.stringify({ status, ...(reason ? { reason } : {}) }),
+      }),
+    ),
 };
 
 export const labCareersApi: CareersManagerApi = {
   listJobs: () => request<ManagedJobOpening[]>("/lab/careers/jobs", labAuthed()),
-  createJob: (dto) => request<ManagedJobOpening>("/lab/careers/jobs", labAuthed({ method: "POST", body: JSON.stringify(dto) })),
-  updateJob: (id, dto) => request<ManagedJobOpening>(`/lab/careers/jobs/${id}`, labAuthed({ method: "PATCH", body: JSON.stringify(dto) })),
-  deleteJob: (id) => request<{ deleted: boolean }>(`/lab/careers/jobs/${id}`, labAuthed({ method: "DELETE" })),
+  createJob: (dto) =>
+    request<ManagedJobOpening>(
+      "/lab/careers/jobs",
+      labAuthed({ method: "POST", body: JSON.stringify(dto) }),
+    ),
+  updateJob: (id, dto) =>
+    request<ManagedJobOpening>(
+      `/lab/careers/jobs/${id}`,
+      labAuthed({ method: "PATCH", body: JSON.stringify(dto) }),
+    ),
+  deleteJob: (id) =>
+    request<{ deleted: boolean }>(`/lab/careers/jobs/${id}`, labAuthed({ method: "DELETE" })),
   listApplications: () => request<JobApplication[]>("/lab/careers/applications", labAuthed()),
   setApplicationStatus: (id, status) =>
-    request<JobApplication>(`/lab/careers/applications/${id}`, labAuthed({ method: "PATCH", body: JSON.stringify({ status }) })),
+    request<JobApplication>(
+      `/lab/careers/applications/${id}`,
+      labAuthed({ method: "PATCH", body: JSON.stringify({ status }) }),
+    ),
 };
