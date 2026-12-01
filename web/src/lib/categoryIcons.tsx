@@ -52,17 +52,23 @@ const COLOUR_ICON_SLUGS = new Set([
 ]);
 
 /**
- * A category's full-colour icon on a small white disc (so it reads on the dark menu bar as well as on white). A
- * category added later without its own artwork shows the line icon instead. Size it with className (e.g. h-6 w-6).
+ * A category's full-colour icon, no background. A faint light outline (drop-shadow) keeps the darker icons readable
+ * on the teal menu bar. A category added later without its own artwork shows the line icon (in the text colour).
+ * Size it with className (e.g. h-6 w-6).
  */
 export function CategoryIcon({ slug, className }: { slug: string; className?: string }) {
   const Fallback = iconForCategory(slug);
   return (
-    <span className={cn("grid shrink-0 place-items-center rounded-full bg-white shadow-sm ring-1 ring-black/5", className)}>
+    <span className={cn("grid shrink-0 place-items-center", className)}>
       {COLOUR_ICON_SLUGS.has(slug) ? (
-        <img src={`/icons/categories/${slug}.svg`} alt="" aria-hidden="true" className="h-[78%] w-[78%] object-contain" />
+        <img
+          src={`/icons/categories/${slug}.svg`}
+          alt=""
+          aria-hidden="true"
+          className="h-full w-full object-contain [filter:drop-shadow(0_0_0.6px_rgba(255,255,255,0.95))_drop-shadow(0_0_1.5px_rgba(255,255,255,0.45))]"
+        />
       ) : (
-        <Fallback className="h-[60%] w-[60%] text-primary" />
+        <Fallback className="h-[70%] w-[70%]" />
       )}
     </span>
   );
