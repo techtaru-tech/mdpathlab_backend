@@ -52,8 +52,8 @@ const COLOUR_ICON_SLUGS = new Set([
 ]);
 
 /**
- * A category's full-colour icon, no background. A faint light outline (drop-shadow) keeps the darker icons readable
- * on the teal menu bar. A category added later without its own artwork shows the line icon (in the text colour).
+ * A category's full-colour icon, no background and no outline. A category added later without its own artwork shows
+ * the line icon (in the text colour).
  * Size it with className (e.g. h-6 w-6).
  */
 export function CategoryIcon({ slug, className }: { slug: string; className?: string }) {
@@ -65,7 +65,7 @@ export function CategoryIcon({ slug, className }: { slug: string; className?: st
           src={`/icons/categories/${slug}.svg`}
           alt=""
           aria-hidden="true"
-          className="h-full w-full object-contain [filter:drop-shadow(0_0_0.6px_rgba(255,255,255,0.95))_drop-shadow(0_0_1.5px_rgba(255,255,255,0.45))]"
+          className="h-full w-full object-contain"
         />
       ) : (
         <Fallback className="h-[70%] w-[70%]" />
