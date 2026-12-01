@@ -1,14 +1,27 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { motion } from "motion/react";
-import { ArrowRight, Download, FileText, FileUp, Home, Search, Star, UploadCloud } from "lucide-react";
+import {
+  ArrowRight,
+  Download,
+  FileText,
+  FileUp,
+  Home,
+  Search,
+  Star,
+  UploadCloud,
+} from "lucide-react";
 import heroPathologist from "@/assets/hero-pathologist.jpg";
 import heroEssential from "@/assets/hero-essential.jpg";
 import heroAdvanced from "@/assets/hero-advanced.jpg";
-import heroWomens from "@/assets/hero-womens.jpg";
 import heroSenior from "@/assets/hero-senior.jpg";
 import { ActionButton } from "@/components/ui-kit/ActionButton";
-import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@/components/ui/carousel";
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  type CarouselApi,
+} from "@/components/ui/carousel";
 import {
   Dialog,
   DialogContent,
@@ -17,7 +30,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { packages, slugify } from "@/data/site";
+import type { Pkg } from "@/data/site";
 import { ApiError, prescriptionsApi } from "@/lib/api";
 import { useCategories } from "@/lib/categories";
 import { OPEN_PRESCRIPTION_UPLOAD_EVENT } from "@/components/sections/ServiceCategories";
@@ -25,13 +38,6 @@ import { useAuthed } from "@/lib/useAuthed";
 import { cn } from "@/lib/utils";
 
 const quickSearches = ["Full Body Checkup", "Thyroid", "Vitamin D", "CBC", "HbA1c"];
-
-const packageImages: Record<string, string> = {
-  "md-path-lab-essential-health-checkup": heroEssential,
-  "md-path-lab-advanced-full-body": heroAdvanced,
-  "md-path-lab-women-s-wellness": heroWomens,
-  "md-path-lab-senior-citizen-care": heroSenior,
-};
 
 type Slide = {
   id: string;
@@ -60,24 +66,60 @@ const brandSlide: Slide = {
   alt: "MD Path Lab pathologist standing in a NABL accredited diagnostic laboratory",
 };
 
-const packageSlides: Slide[] = packages.map((p) => {
-  const slug = slugify(p.name);
-  return {
-    id: slug,
+// The three most booked packages. Words are fixed here; price, MRP and parameter count come from the live catalogue
+// (the numbers below only show until it loads), so the banner always matches the package page.
+const packageSlides: Slide[] = [
+  {
+    id: "md-care-0-1-md-basic-care",
     kind: "package",
-    eyebrow: p.badge ?? "Package",
-    title: p.name.replace(/^MD Path Lab\s*/i, ""),
-    description: p.subtitle,
-    tests: p.parameters,
-    price: p.price,
-    mrp: p.mrp,
-    slug,
-    image: packageImages[slug]!,
-    alt: `${p.name} — home sample collection`,
-  };
-});
+    eyebrow: "Most booked · Yearly check",
+    title: "MD Care Basic",
+    description: "Your essential yearly check — sugar, thyroid, liver, kidney and cholesterol.",
+    tests: 63,
+    price: 799,
+    mrp: 2200,
+    slug: "md-care-0-1-md-basic-care",
+    image: heroEssential,
+    alt: "MD Care Basic full body checkup — home sample collection",
+  },
+  {
+    id: "md-care-01-md-advance-care",
+    kind: "package",
+    eyebrow: "Most booked · Sugar, iron & more",
+    title: "MD Care Advance",
+    description: "Basic Care plus HbA1c, iron, ESR and urine — catch diabetes and anaemia early.",
+    tests: 87,
+    price: 1499,
+    mrp: 3200,
+    slug: "md-care-01-md-advance-care",
+    image: heroAdvanced,
+    alt: "MD Care Advance full body checkup — home sample collection",
+  },
+  {
+    id: "md-care-02-md-complete-care",
+    kind: "package",
+    eyebrow: "Most booked · Complete check",
+    title: "MD Care Complete",
+    description: "Advance Care plus Vitamin D, B12 and Testosterone — your complete health picture.",
+    tests: 90,
+    price: 2499,
+    mrp: 7200,
+    slug: "md-care-02-md-complete-care",
+    image: heroSenior,
+    alt: "MD Care Complete full body checkup — home sample collection",
+  },
+];
 
-const slides: Slide[] = [brandSlide, ...packageSlides];
+/** The slides with live prices (city-aware) where the catalogue has the package. */
+function withLivePrices(live: Pkg[] | undefined): Slide[] {
+  return [
+    brandSlide,
+    ...packageSlides.map((slide) => {
+      const p = live?.find((x) => x.slug === slide.slug);
+      return p ? { ...slide, price: p.price, mrp: p.mrp, tests: p.parameters } : slide;
+    }),
+  ];
+}
 
 function SlidePanel({ slide }: { slide: Slide }) {
   const discount =
@@ -135,8 +177,12 @@ function SlidePanel({ slide }: { slide: Slide }) {
                 {slide.tests} parameters · at just
               </p>
               <p className="flex items-baseline gap-2">
-                <span className="text-3xl font-extrabold text-primary-foreground">₹{slide.price}</span>
-                <span className="text-sm text-primary-foreground/55 line-through">₹{slide.mrp}</span>
+                <span className="text-3xl font-extrabold text-primary-foreground">
+                  ₹{slide.price}
+                </span>
+                <span className="text-sm text-primary-foreground/55 line-through">
+                  ₹{slide.mrp}
+                </span>
                 {discount !== null ? (
                   <span className="text-xs font-bold text-primary-foreground">{discount}% off</span>
                 ) : null}
@@ -154,7 +200,8 @@ function SlidePanel({ slide }: { slide: Slide }) {
   );
 }
 
-export function Hero() {
+export function Hero({ packages }: { packages?: Pkg[] }) {
+  const slides = withLivePrices(packages);
   const [api, setApi] = useState<CarouselApi>();
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
@@ -190,7 +237,10 @@ export function Hero() {
     const trimmed = q.trim();
     if (!trimmed) return;
     const category = categories?.find((c) => c.name.toLowerCase() === trimmed.toLowerCase());
-    navigate({ to: "/tests", search: category ? { category: category.slug } : { search: trimmed } });
+    navigate({
+      to: "/tests",
+      search: category ? { category: category.slug } : { search: trimmed },
+    });
   }
 
   useEffect(() => {
@@ -304,10 +354,11 @@ export function Hero() {
             />
           ))}
         </div>
-
       </div>
 
-      <h1 className="sr-only">MD Path Lab — NABL accredited lab tests and full body checkups at home</h1>
+      <h1 className="sr-only">
+        MD Path Lab — NABL accredited lab tests and full body checkups at home
+      </h1>
 
       <Dialog
         open={uploadOpen}
@@ -344,7 +395,10 @@ export function Hero() {
           </label>
 
           <div>
-            <label htmlFor="prescription-pincode" className="mb-1.5 block text-xs font-bold text-foreground">
+            <label
+              htmlFor="prescription-pincode"
+              className="mb-1.5 block text-xs font-bold text-foreground"
+            >
               Your area pincode
             </label>
             <input
@@ -360,10 +414,14 @@ export function Hero() {
               }}
               className="h-11 w-full rounded-xl border border-border bg-card px-3.5 text-sm font-semibold placeholder:font-normal placeholder:text-muted-foreground focus:border-primary/40 focus:outline-none"
             />
-            <p className="mt-1.5 text-xs text-muted-foreground">So we can send it to the nearest lab that serves your area.</p>
+            <p className="mt-1.5 text-xs text-muted-foreground">
+              So we can send it to the nearest lab that serves your area.
+            </p>
           </div>
 
-          {uploadError ? <p className="text-sm font-medium text-destructive">{uploadError}</p> : null}
+          {uploadError ? (
+            <p className="text-sm font-medium text-destructive">{uploadError}</p>
+          ) : null}
 
           <DialogFooter>
             <ActionButton
@@ -380,7 +438,9 @@ export function Hero() {
                   setUploadOpen(false);
                   navigate({ to: "/book" });
                 } catch (err) {
-                  setUploadError(err instanceof ApiError ? err.message : "Upload failed — please try again");
+                  setUploadError(
+                    err instanceof ApiError ? err.message : "Upload failed — please try again",
+                  );
                 } finally {
                   setUploading(false);
                 }

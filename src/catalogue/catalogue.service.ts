@@ -392,9 +392,11 @@ export class CatalogueService {
       }),
       this.loadCityPrices(cityId, 'PACKAGE'),
     ]);
+    // Featured (the most booked, chosen by admin) lead, cheapest first; then everything else newest first.
     return packages
       .filter((pkg) => this.isAvailableInCity('PACKAGE', pkg.id, cityPrices))
-      .map((pkg) => withPackageCounts(this.applyPackagePrice(pkg, cityPrices)));
+      .map((pkg) => withPackageCounts(this.applyPackagePrice(pkg, cityPrices)))
+      .sort((x, y) => Number(y.isFeatured) - Number(x.isFeatured) || (x.isFeatured && y.isFeatured ? x.price - y.price : 0));
   }
 
   /**

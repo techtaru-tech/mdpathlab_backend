@@ -32,7 +32,9 @@ function PackageCard({ p }: { p: Pkg }) {
           <span
             className={cn(
               "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold tracking-wide uppercase",
-              p.featured ? "bg-secondary text-secondary-foreground" : "bg-primary-soft text-primary",
+              p.featured
+                ? "bg-secondary text-secondary-foreground"
+                : "bg-primary-soft text-primary",
             )}
           >
             {p.featured ? <Sparkles className="h-3 w-3" /> : null}
@@ -104,21 +106,33 @@ export function HealthPackages({ packages }: { packages: Pkg[] }) {
         <SectionHeading
           eyebrow={
             <>
-              <PackageCheck className="h-3.5 w-3.5" /> Full body health packages
+              <PackageCheck className="h-3.5 w-3.5" /> Most booked health packages
             </>
           }
-          title="Curated packages designed by our pathologists"
-          description="Each package is built around a life stage, reviewed quarterly by our medical board and includes a free tele-consultation to walk you through your results."
+          title="Our most booked full body checkups"
+          description="Chosen by thousands of families — complete health checks with free home sample collection and reports within 24 hours."
           align="center"
         />
 
-        <RevealGroup className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <RevealGroup
+          className={cn(
+            "mt-6 grid gap-4 md:grid-cols-2",
+            // As many columns as cards (up to 4), so three featured packages fill the row.
+            packages.length === 3 ? "xl:grid-cols-3" : "xl:grid-cols-4",
+          )}
+        >
           {packages.map((p) => (
             <RevealItem key={p.slug} className="h-full">
               <PackageCard p={p} />
             </RevealItem>
           ))}
         </RevealGroup>
+
+        <div className="mt-6 text-center">
+          <Link to="/packages" className="text-sm font-bold text-primary hover:underline">
+            View all health packages →
+          </Link>
+        </div>
       </div>
     </section>
   );

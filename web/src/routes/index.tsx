@@ -30,6 +30,14 @@ const description =
 const POPULAR_TESTS_LIMIT = 8;
 const HEALTH_PACKAGES_LIMIT = 4;
 
+/** The home page packages: the featured ones (admin marks the most booked) — or, if none are featured, the first few. */
+function homePackages<P extends { featured?: boolean }>(all: P[]): P[] {
+  const featured = all.filter((p) => p.featured);
+  return featured.length
+    ? featured.slice(0, HEALTH_PACKAGES_LIMIT)
+    : all.slice(0, HEALTH_PACKAGES_LIMIT);
+}
+
 export const Route = createFileRoute("/")({
   loader: async () => {
     const [tests, packages] = await Promise.all([
@@ -38,7 +46,7 @@ export const Route = createFileRoute("/")({
     ]);
     return {
       tests: tests.slice(0, POPULAR_TESTS_LIMIT),
-      packages: packages.slice(0, HEALTH_PACKAGES_LIMIT),
+      packages: homePackages(packages),
       totalTestsCount: tests.length,
     };
   },
@@ -66,12 +74,17 @@ function Index() {
   useEffect(() => {
     if (!city) return;
     let cancelled = false;
-    Promise.all([catalogueApi.listTests(city.id).catch(() => []), catalogueApi.listPackages(city.id).catch(() => [])]).then(
-      ([tests, packages]) => {
-        if (cancelled) return;
-        setData({ tests: tests.slice(0, POPULAR_TESTS_LIMIT), packages: packages.slice(0, HEALTH_PACKAGES_LIMIT), totalTestsCount: tests.length });
-      },
-    );
+    Promise.all([
+      catalogueApi.listTests(city.id).catch(() => []),
+      catalogueApi.listPackages(city.id).catch(() => []),
+    ]).then(([tests, packages]) => {
+      if (cancelled) return;
+      setData({
+        tests: tests.slice(0, POPULAR_TESTS_LIMIT),
+        packages: homePackages(packages),
+        totalTestsCount: tests.length,
+      });
+    });
     return () => {
       cancelled = true;
     };
@@ -80,7 +93,7 @@ function Index() {
   const { tests, packages, totalTestsCount } = data;
   return (
     <>
-      <Hero />
+      <Hero packages={packages} />
       <ServiceCategories />
       <PopularTests tests={tests} totalTestsCount={totalTestsCount} />
       <HealthPackages packages={packages} />
