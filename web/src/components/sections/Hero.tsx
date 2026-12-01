@@ -255,10 +255,10 @@ export function Hero({ packages }: { packages?: Pkg[] }) {
 
   useEffect(() => {
     if (!api || isPaused) return;
-    // Each slide stays 7 seconds, long enough to read the banner.
+    // Each slide stays 3 seconds.
     const interval = setInterval(() => {
       api.scrollNext();
-    }, 7000);
+    }, 3000);
     return () => clearInterval(interval);
   }, [api, isPaused]);
 
