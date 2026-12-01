@@ -274,7 +274,8 @@ export function Hero({ packages }: { packages?: Pkg[] }) {
           onMouseEnter={() => setIsPaused(true)}
           onMouseLeave={() => setIsPaused(false)}
         >
-          <Carousel opts={{ loop: true }} setApi={setApi} className="w-full">
+          {/* duration: a slower, smoother slide change (Embla's default is 25). */}
+          <Carousel opts={{ loop: true, duration: 45 }} setApi={setApi} className="w-full">
             <CarouselContent className="ml-0">
               {slides.map((slide) => (
                 <CarouselItem key={slide.id} className="basis-full pl-0">
