@@ -11,6 +11,7 @@ import {
   Wind,
   type LucideIcon,
 } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 // Icon per known category slug — shared between the header's mega-menu and the homepage's
 // "shop by health concern" section so the two never drift into different icon choices for the
@@ -30,6 +31,41 @@ export const CATEGORY_ICONS: Record<string, LucideIcon> = {
 
 export function iconForCategory(slug: string): LucideIcon {
   return CATEGORY_ICONS[slug] ?? Stethoscope;
+}
+
+// Full-colour icons (public/icons/categories/<slug>.svg — the category artwork without its tile background).
+const COLOUR_ICON_SLUGS = new Set([
+  "full-body-checkup",
+  "heart",
+  "cancer",
+  "thyroid",
+  "diabetes",
+  "pregnancy",
+  "allergy-intolerance",
+  "hormone",
+  "dna-test",
+  "kidney",
+  "liver",
+  "senior",
+  "vitamins",
+  "women",
+]);
+
+/**
+ * A category's full-colour icon on a small white disc (so it reads on the dark menu bar as well as on white). A
+ * category added later without its own artwork shows the line icon instead. Size it with className (e.g. h-6 w-6).
+ */
+export function CategoryIcon({ slug, className }: { slug: string; className?: string }) {
+  const Fallback = iconForCategory(slug);
+  return (
+    <span className={cn("grid shrink-0 place-items-center rounded-full bg-white shadow-sm ring-1 ring-black/5", className)}>
+      {COLOUR_ICON_SLUGS.has(slug) ? (
+        <img src={`/icons/categories/${slug}.svg`} alt="" aria-hidden="true" className="h-[78%] w-[78%] object-contain" />
+      ) : (
+        <Fallback className="h-[60%] w-[60%] text-primary" />
+      )}
+    </span>
+  );
 }
 
 // Exact order the client's reference navigation uses — shown in this order rather than plain
