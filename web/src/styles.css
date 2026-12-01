@@ -139,6 +139,41 @@
     border-color 0.35s ease;
 }
 
+/*
+ * Test and package cards: a teal-to-navy strip on top, a teal-tinted border and shadow, and a soft teal wash towards
+ * the price, so the cards stand out from the white page in the site's own colours.
+ */
+@utility catalogue-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  border: 1px solid color-mix(in oklab, var(--color-primary) 32%, var(--color-border));
+  background: linear-gradient(
+    180deg,
+    var(--color-card) 0%,
+    var(--color-card) 35%,
+    color-mix(in oklab, var(--color-primary-soft) 80%, var(--color-primary) 20%) 100%
+  );
+  box-shadow:
+    0 2px 4px oklch(0.44 0.05 220 / 0.06),
+    0 12px 28px oklch(0.534 0.072 223.9 / 0.16);
+  transition:
+    box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.35s ease;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 5px;
+    background: linear-gradient(90deg, var(--color-primary), var(--color-secondary));
+    pointer-events: none;
+  }
+  &:hover {
+    border-color: color-mix(in oklab, var(--color-primary) 55%, var(--color-border));
+  }
+}
+
 @utility lift-on-hover {
   transition:
     box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1),

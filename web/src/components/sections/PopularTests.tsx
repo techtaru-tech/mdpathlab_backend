@@ -29,7 +29,7 @@ export function PopularTests({ tests, totalTestsCount }: { tests: Test[]; totalT
         <RevealGroup className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {tests.map((t) => (
             <RevealItem key={t.slug}>
-              <article className="surface-card lift-on-hover group relative flex h-full flex-col p-6 hover:border-primary/25">
+              <article className="catalogue-card lift-on-hover group relative flex h-full flex-col p-6">
                 <Link
                   to="/tests/$slug"
                   params={{ slug: t.slug }}

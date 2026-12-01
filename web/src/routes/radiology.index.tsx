@@ -97,7 +97,7 @@ function RadiologyPage() {
                 <Link
                   to="/radiology/$slug"
                   params={{ slug: t.slug }}
-                  className="surface-card lift-on-hover group flex h-full flex-col p-6 hover:border-primary/25"
+                  className="catalogue-card lift-on-hover group flex h-full flex-col p-6"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">

@@ -15,7 +15,7 @@ function PackageCard({ p }: { p: Pkg }) {
   return (
     <article
       className={cn(
-        "surface-card lift-on-hover relative flex h-full flex-col overflow-hidden rounded-[var(--radius-lg)]",
+        "catalogue-card lift-on-hover relative flex h-full flex-col",
         p.featured && "ring-2 ring-primary/70",
       )}
     >

@@ -88,7 +88,7 @@ function PackagesPage() {
                     "lift-on-hover relative flex h-full flex-col overflow-hidden rounded-[var(--radius-lg)] p-7",
                     p.featured
                       ? "bg-primary text-primary-foreground shadow-[var(--shadow-lift)]"
-                      : "surface-card hover:border-primary/25",
+                      : "catalogue-card",
                   )}
                 >
                   <div className="flex items-center justify-between gap-3">
