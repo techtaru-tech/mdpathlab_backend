@@ -1,18 +1,13 @@
 import { motion } from "motion/react";
 import { Link } from "@tanstack/react-router";
-import {
-  Dna,
-  FileText,
-  FlaskConical,
-  HeartPulse,
-  Scan,
-} from "lucide-react";
 
 // Hero listens for this and opens its "Upload your prescription" dialog (or sends a logged-out
 // visitor to log in first), so this tile does exactly what the Hero's own button does.
 export const OPEN_PRESCRIPTION_UPLOAD_EVENT = "open-prescription-upload";
 
-type Tile = { icon: typeof Scan; label: string; offer: string } & (
+// icon: a 3D colour icon in public/icons/services (Microsoft Fluent Emoji, MIT — see the LICENSE there).
+// tint: the tile's pastel background.
+type Tile = { icon: string; tint: string; label: string; offer: string } & (
   | { kind: "tests"; category?: string }
   | { kind: "packages" }
   | { kind: "radiology" }
@@ -20,11 +15,11 @@ type Tile = { icon: typeof Scan; label: string; offer: string } & (
 );
 
 const categories: Tile[] = [
-  { icon: FlaskConical, label: "Blood Tests", offer: "Up to 79% off", kind: "tests" },
-  { icon: Scan, label: "X-Ray, Scans & MRI", offer: "Up to 70% off", kind: "radiology" },
-  { icon: HeartPulse, label: "Full Body Checkup", offer: "Flat 65% off", kind: "packages" },
-  { icon: Dna, label: "DNA & Genomics", offer: "Up to 70% off", kind: "tests", category: "dna-test" },
-  { icon: FileText, label: "Upload Prescription", offer: "Free review", kind: "upload" },
+  { icon: "/icons/services/blood-tests.png", tint: "bg-[#D4F4F8]", label: "Blood Tests", offer: "Up to 79% off", kind: "tests" },
+  { icon: "/icons/services/radiology.png", tint: "bg-[#FDE4EE]", label: "X-Ray, Scans & MRI", offer: "Up to 70% off", kind: "radiology" },
+  { icon: "/icons/services/full-body.png", tint: "bg-[#E2EEFE]", label: "Full Body Checkup", offer: "Flat 65% off", kind: "packages" },
+  { icon: "/icons/services/dna.png", tint: "bg-[#ECE6FC]", label: "DNA & Genomics", offer: "Up to 70% off", kind: "tests", category: "dna-test" },
+  { icon: "/icons/services/prescription.png", tint: "bg-[#FDE9DF]", label: "Upload Prescription", offer: "Free review", kind: "upload" },
 ];
 
 const tileClass = "group flex flex-col items-center text-center";
@@ -32,9 +27,19 @@ const tileClass = "group flex flex-col items-center text-center";
 function TileBody({ c }: { c: Tile }) {
   return (
     <>
-      <span className="flex w-full flex-col items-center rounded-2xl bg-primary-soft px-3 pt-6 pb-3 transition-all group-hover:-translate-y-1 group-hover:shadow-[var(--shadow-card)]">
-        <c.icon className="h-9 w-9 text-primary" />
-        <span className="mt-5 w-full rounded-md bg-card/80 py-1 text-[11px] font-bold text-primary">{c.offer}</span>
+      <span
+        className={`flex w-full flex-col items-center rounded-2xl px-3 pt-4 pb-3 shadow-[var(--shadow-soft)] transition-all group-hover:-translate-y-1 group-hover:shadow-[var(--shadow-card)] ${c.tint}`}
+      >
+        <img
+          src={c.icon}
+          alt=""
+          aria-hidden="true"
+          width={256}
+          height={256}
+          loading="lazy"
+          className="h-16 w-16 object-contain drop-shadow-[0_6px_8px_rgba(0,0,0,0.12)] transition-transform duration-300 group-hover:scale-110 sm:h-20 sm:w-20"
+        />
+        <span className="mt-3 w-full rounded-full bg-white/85 py-1 text-[11px] font-bold text-primary">{c.offer}</span>
       </span>
       <span className="mt-2.5 text-sm leading-snug font-bold text-foreground/90">{c.label}</span>
     </>
