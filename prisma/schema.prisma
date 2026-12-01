@@ -563,6 +563,10 @@ model CollectionCenter {
   lat     Float?
   lng     Float?
   status  CatalogueStatus @default(ACTIVE)
+  // Set for a partner lab's own walk-in centre (kept in step with the lab by LabCentresSync): a centre-visit
+  // booking there goes to that lab. Null for a centre admin added by hand.
+  labId   String?         @unique
+  lab     Lab?            @relation(fields: [labId], references: [id], onDelete: SetNull)
 
   orders            Order[]
   availabilityRules SlotAvailability[]
@@ -651,6 +655,7 @@ model Lab {
 
   serviceAreaRequests LabServiceAreaRequest[]
   jobOpenings         JobOpening[]
+  collectionCentre    CollectionCenter?
 
   @@map("labs")
 }

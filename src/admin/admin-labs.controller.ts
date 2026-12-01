@@ -4,6 +4,7 @@ import * as bcrypt from 'bcryptjs';
 import { AdminAuthGuard } from './admin-auth.guard.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { PincodeNotifyService } from '../pincode-notify/pincode-notify.service.js';
+import { LabCentresSync } from '../collection-centers/lab-centres.js';
 import { CreateLabDto, SetLabCatalogueDto, UpdateLabDto } from './dto/upsert-lab.dto.js';
 
 @Controller('admin/labs')
@@ -13,6 +14,7 @@ export class AdminLabsController {
     private readonly prisma: PrismaService,
     private readonly pincodeNotify: PincodeNotifyService,
     private readonly labDashboard: AdminLabDashboardService,
+    private readonly labCentres: LabCentresSync,
   ) {}
 
   @Get()
@@ -68,6 +70,8 @@ export class AdminLabsController {
     for (const pincode of dto.servicePincodes ?? []) {
       await this.pincodeNotify.notifyPendingForPincode(pincode);
     }
+    // The lab is also a walk-in "MD Path Lab Collection Centre" for customers.
+    await this.labCentres.sync(lab.id);
 
     const { passwordHash: _passwordHash, ...rest } = lab;
     return rest;
@@ -101,6 +105,8 @@ export class AdminLabsController {
     for (const pincode of newlyAdded) {
       await this.pincodeNotify.notifyPendingForPincode(pincode);
     }
+    // Its walk-in centre follows the new address, map pin and status.
+    await this.labCentres.sync(lab.id);
 
     const { passwordHash: _passwordHash, ...rest } = lab;
     return rest;

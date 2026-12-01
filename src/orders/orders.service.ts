@@ -4,6 +4,7 @@ import { BadRequestException, ConflictException, ForbiddenException, HttpExcepti
 import type { Prisma } from '@prisma/client';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { LAB_CENTRE_NAME } from '../collection-centers/lab-centres.js';
 import { CatalogueService } from '../catalogue/catalogue.service.js';
 import { CouponsService } from '../coupons/coupons.service.js';
 import { SlotsService } from '../slots/slots.service.js';
@@ -277,6 +278,22 @@ export class OrdersService {
     } else if (continuedPrescription) {
       labId = continuedPrescription.labId;
       matchedLabName = (await this.prisma.lab.findUnique({ where: { id: labId! }, select: { name: true } }))?.name ?? null;
+    } else if (collectionType === 'CENTER' && collectionCenterId && !isRadiologyOnly) {
+      // A partner lab's own walk-in centre ("MD Path Lab Collection Centre"): the booking goes to that lab, which
+      // must do every test in it. A centre admin added by hand has no lab and works as before.
+      const centre = await this.prisma.collectionCenter.findUnique({
+        where: { id: collectionCenterId },
+        select: { status: true, lab: { select: { id: true, name: true, status: true, catalogueItems: { select: { itemType: true, itemId: true } } } } },
+      });
+      if (!centre || centre.status !== 'ACTIVE') throw new BadRequestException('This collection centre is not available — please choose another');
+      if (centre.lab) {
+        if (centre.lab.status !== 'ACTIVE') throw new BadRequestException('This collection centre is not available — please choose another');
+        const offered = new Set(centre.lab.catalogueItems.map((ci) => `${ci.itemType}:${ci.itemId}`));
+        const missing = resolvedItems.filter(({ cartItem }) => !offered.has(`${cartItem.itemType}:${cartItem.itemId}`)).map((r) => r.catalogueItem.name);
+        if (missing.length) throw new BadRequestException(`This centre does not do ${missing.join(', ')} — please choose another centre`);
+        labId = centre.lab.id;
+        matchedLabName = centre.lab.name;
+      }
     } else if ((collectionType === 'HOME' || isRadiologyOnly) && address) {
       const matchedLab = await this.labs.findMatchingLab(
         address.pincode,
@@ -318,7 +335,8 @@ export class OrdersService {
           calculable: true,
           distanceKm: labDistanceKm,
           withinRange: true,
-          nearestCentreName: matchedLabName,
+          // Customers see MD Path Lab, never the partner lab's own name.
+          nearestCentreName: matchedLabName ? LAB_CENTRE_NAME : null,
         }
       : collectionType === 'HOME'
         ? await this.computeHomeCollectionFee(address)

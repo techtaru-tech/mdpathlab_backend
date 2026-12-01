@@ -56,6 +56,7 @@ import { CouponsModule } from '../coupons/coupons.module.js';
 import { AdminBookingsService } from './admin-bookings.service.js';
 import { AdminProfileService } from './admin-profile.service.js';
 import { AdminLabDashboardService } from './admin-lab-dashboard.service.js';
+import { CollectionCentersModule } from '../collection-centers/collection-centers.module.js';
 
 @Module({
   imports: [
@@ -77,6 +78,7 @@ import { AdminLabDashboardService } from './admin-lab-dashboard.service.js';
     NotificationsModule,
     WalletModule,
     PincodeNotifyModule,
+    CollectionCentersModule,
     HomeVisitsModule,
     MailModule,
     PhlebotomistSchedulingModule,

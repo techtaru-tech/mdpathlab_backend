@@ -243,8 +243,21 @@ export type CollectionCentre = {
   lng: number | null;
 };
 
+/** A centre for a centre-visit booking: a partner lab shown as "MD Path Lab Collection Centre". */
+export type NearbyCentre = CollectionCentre & { distanceKm: number | null; inYourArea: boolean };
+
 export const collectionCentresApi = {
   list: () => request<CollectionCentre[]>("/collection-centers"),
+  /** Centres that do every test in the cart, nearest to the pincode (and map pin, if known) first. */
+  nearby: (q: { pincode?: string; lat?: number | null; lng?: number | null; items: { itemType: string; itemId: string }[] }) => {
+    const params = new URLSearchParams({ items: q.items.map((i) => `${i.itemType}:${i.itemId}`).join(",") });
+    if (q.pincode) params.set("pincode", q.pincode);
+    if (q.lat != null && q.lng != null) {
+      params.set("lat", String(q.lat));
+      params.set("lng", String(q.lng));
+    }
+    return request<NearbyCentre[]>(`/collection-centers?${params.toString()}`);
+  },
 };
 
 export type Coupon = {

@@ -32,7 +32,7 @@ import {
   walletApi,
   type Address,
   type CartItem,
-  type CollectionCentre,
+  type NearbyCentre,
   type FamilyMember,
   type NewAddressInput,
   type OrderQuote,
@@ -77,7 +77,11 @@ function CheckoutPage() {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [familyMembers, setFamilyMembers] = useState<FamilyMember[]>([]);
   const [addresses, setAddresses] = useState<Address[]>([]);
-  const [centres, setCentres] = useState<CollectionCentre[]>([]);
+  // Centre visit: partner labs shown as "MD Path Lab Collection Centre" that do every test in the cart, nearest to
+  // the pincode first.
+  const [centres, setCentres] = useState<NearbyCentre[]>([]);
+  const [centrePincode, setCentrePincode] = useState("");
+  const [centresLoading, setCentresLoading] = useState(false);
   const [slots, setSlots] = useState<Slot[]>([]);
 
   const [collectionType, setCollectionType] = useState<"HOME" | "CENTER">("HOME");
@@ -132,16 +136,16 @@ function CheckoutPage() {
 
   function loadAll() {
     setLoading(true);
-    Promise.all([cartApi.list(), patientsApi.listFamilyMembers(), patientsApi.listAddresses(), collectionCentresApi.list()])
-      .then(([cart, fam, addr, centreList]) => {
+    Promise.all([cartApi.list(), patientsApi.listFamilyMembers(), patientsApi.listAddresses()])
+      .then(([cart, fam, addr]) => {
         setCartItems(cart.items);
         setFamilyMembers(fam);
         setAddresses(addr);
-        setCentres(centreList);
         const defaultAddress = addr.find((a) => a.isDefault) ?? addr[0];
         if (defaultAddress) setAddressId(defaultAddress.id);
         else if (addr.length === 0) setShowAddAddress(true);
-        if (centreList.length > 0) setCollectionCenterId(centreList[0]!.id);
+        // Centre visit starts from where the patient lives; they can type another pincode.
+        if (defaultAddress?.pincode) setCentrePincode((p) => p || defaultAddress.pincode);
       })
       .catch((err) => setLoadError(err instanceof ApiError ? err.message : "Couldn't load your checkout"))
       .finally(() => setLoading(false));
@@ -218,6 +222,45 @@ function CheckoutPage() {
   useEffect(() => {
     if (isRadiologyOnly && collectionType !== "HOME") setCollectionType("HOME");
   }, [isRadiologyOnly, collectionType]);
+
+  // Centre visit: the centres near the pincode that do every test in the cart — refetched when either changes, and the
+  // nearest one is selected.
+  const centreItemsKey = cartItems.map((i) => `${i.itemType}:${i.itemId}`).join(",");
+  useEffect(() => {
+    if (!isAuthed || collectionType !== "CENTER" || !centreItemsKey) return;
+    const pincode = /^[1-9]\d{5}$/.test(centrePincode) ? centrePincode : undefined;
+    if (centrePincode && !pincode) return; // still typing
+    const pinned = addresses.find((a) => a.pincode === pincode && a.lat != null && a.lng != null);
+    let cancelled = false;
+    setCentresLoading(true);
+    const t = setTimeout(() => {
+      collectionCentresApi
+        .nearby({
+          items: centreItemsKey.split(",").map((k) => {
+            const [itemType, itemId] = k.split(":");
+            return { itemType: itemType!, itemId: itemId! };
+          }),
+          ...(pincode ? { pincode } : {}),
+          ...(pinned ? { lat: pinned.lat, lng: pinned.lng } : {}),
+        })
+        .then((list) => {
+          if (cancelled) return;
+          setCentres(list);
+          // A new pincode (or cart) picks the nearest centre; the patient can still choose another below.
+          setCollectionCenterId(list[0]?.id ?? "");
+        })
+        .catch(() => {
+          if (!cancelled) setCentres([]);
+        })
+        .finally(() => {
+          if (!cancelled) setCentresLoading(false);
+        });
+    }, 300);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [isAuthed, collectionType, centreItemsKey, centrePincode, addresses]);
 
   // Re-price whenever anything that affects the total changes — this is the ONLY place price
   // math happens on the frontend; everything else reads `quote`, so the summary and the amount
@@ -923,12 +966,32 @@ function CheckoutPage() {
               </div>
             ) : (
               <div className="surface-card p-7">
-                <h2 className="text-sm font-extrabold tracking-wide text-muted-foreground uppercase">Choose a collection centre</h2>
-                {centres.length === 0 ? (
-                  <p className="mt-3 text-sm text-muted-foreground">No collection centres are available right now — please choose home collection instead.</p>
+                <div className="flex flex-wrap items-end justify-between gap-3">
+                  <div>
+                    <h2 className="text-sm font-extrabold tracking-wide text-muted-foreground uppercase">Choose a collection centre</h2>
+                    <p className="mt-1 text-xs text-muted-foreground">MD Path Lab centres that do all the tests in your cart, nearest first.</p>
+                  </div>
+                  <label className="text-xs font-bold text-muted-foreground">
+                    Your area pincode
+                    <input
+                      value={centrePincode}
+                      onChange={(e) => setCentrePincode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                      inputMode="numeric"
+                      placeholder="e.g. 208012"
+                      className="mt-1 block h-10 w-36 rounded-lg border border-border bg-muted px-3 text-sm font-semibold focus:outline-none"
+                    />
+                  </label>
+                </div>
+                {centresLoading && centres.length === 0 ? (
+                  <p className="mt-4 text-sm text-muted-foreground">Finding centres near you…</p>
+                ) : centres.length === 0 ? (
+                  <p className="mt-4 rounded-xl bg-warning/10 px-4 py-3 text-sm font-semibold text-warning">
+                    No MD Path Lab collection centre does all the tests in your cart{centrePincode ? ` near ${centrePincode}` : ""} yet — please choose home
+                    collection, or remove a test from the cart.
+                  </p>
                 ) : (
                   <div className="mt-4 grid gap-2 sm:grid-cols-2">
-                    {centres.map((c) => (
+                    {centres.map((c, i) => (
                       <button
                         key={c.id}
                         type="button"
@@ -938,8 +1001,15 @@ function CheckoutPage() {
                           collectionCenterId === c.id ? "border-primary bg-primary-soft text-primary" : "border-border text-muted-foreground hover:border-primary/30",
                         )}
                       >
-                        <span className="flex items-center gap-1.5 text-sm font-bold text-foreground">
-                          <Building2 className="h-3.5 w-3.5 shrink-0" /> {c.name}
+                        <span className="flex items-start justify-between gap-2">
+                          <span className="flex items-center gap-1.5 text-sm font-bold text-foreground">
+                            <Building2 className="h-3.5 w-3.5 shrink-0" /> {c.name}
+                          </span>
+                          {c.inYourArea || c.distanceKm != null || i === 0 ? (
+                            <span className="shrink-0 rounded-full bg-success/10 px-2 py-0.5 text-[10px] font-bold text-success">
+                              {c.distanceKm != null ? `${c.distanceKm} km` : c.inYourArea ? "In your area" : "Nearest"}
+                            </span>
+                          ) : null}
                         </span>
                         <span className="mt-1 flex items-start gap-1.5">
                           <MapPin className="mt-0.5 h-3 w-3 shrink-0" /> {c.address}

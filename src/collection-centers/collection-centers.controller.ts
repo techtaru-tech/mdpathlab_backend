@@ -1,12 +1,18 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { haversineKm } from '../common/distance.js';
+import { LabCentresSync } from './lab-centres.js';
+
+const ITEM = /^(PARAMETER|PROFILE|PACKAGE|RADIOLOGY):[A-Za-z0-9_-]{1,40}$/;
 
 // Public, read-only view of the same CollectionCenter rows the admin module manages —
 // deliberately no separate model/table, just a patient-facing projection of real data.
 @Controller('collection-centers')
 export class CollectionCentersController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly labCentres: LabCentresSync,
+  ) {}
 
   // `lat`/`lng` are optional — when given (the app already resolves the user's position via its
   // own Google Maps integration, see CUSTOMER_APP_BACKEND_REQUIREMENTS_MAPPING.md §2), each
@@ -14,8 +20,27 @@ export class CollectionCentersController {
   // OrdersService already uses for the home-collection fee, so the two can never disagree — and
   // the list is sorted nearest-first. With no lat/lng, `distanceKm` is null and the order is
   // alphabetical, same as before.
+  //
+  // Booking mode — `items` (the cart, "PACKAGE:id,PROFILE:id") and/or `pincode`: only partner labs' centres
+  // ("MD Path Lab Collection Centre") that do every test in the cart, nearest to that pincode / pin first, each with
+  // distanceKm and inYourArea.
   @Get()
-  async list(@Query('lat') latRaw?: string, @Query('lng') lngRaw?: string) {
+  async list(@Query('lat') latRaw?: string, @Query('lng') lngRaw?: string, @Query('pincode') pincodeRaw?: string, @Query('items') itemsRaw?: string) {
+    if (itemsRaw !== undefined || pincodeRaw !== undefined) {
+      const pincode = pincodeRaw && /^[1-9]\d{5}$/.test(pincodeRaw.trim()) ? pincodeRaw.trim() : null;
+      const items = (itemsRaw ?? '')
+        .split(',')
+        .map((s) => s.trim())
+        .filter((s) => ITEM.test(s))
+        .slice(0, 50)
+        .map((s) => {
+          const [itemType, itemId] = s.split(':') as [string, string];
+          return { itemType, itemId };
+        });
+      const lat = latRaw !== undefined ? Number(latRaw) : NaN;
+      const lng = lngRaw !== undefined ? Number(lngRaw) : NaN;
+      return this.labCentres.nearby({ pincode, items, lat: Number.isFinite(lat) ? lat : null, lng: Number.isFinite(lng) ? lng : null });
+    }
     const centres = await this.prisma.collectionCenter.findMany({
       where: { status: 'ACTIVE' },
       select: { id: true, name: true, address: true, phone: true, lat: true, lng: true },
