@@ -336,12 +336,14 @@ function FullBodyCheckupPanel({ category, onNavigate }: { category: ApiCategory;
               <div>
                 <div className="flex items-center justify-between">
                   <p className="text-sm font-extrabold">Most Bought Packages</p>
+                  {/* A solid button, not a text link, so it stands out in the panel. */}
                   <Link
                     to="/packages"
                     onClick={onNavigate}
-                    className="text-[11px] font-bold text-primary hover:underline"
+                    className="inline-flex items-center gap-1 rounded-full bg-primary px-3.5 py-1.5 text-xs font-bold text-primary-foreground shadow-[var(--shadow-soft)] ring-2 ring-primary/20 transition-all hover:-translate-y-0.5 hover:bg-primary-deep hover:shadow-[var(--shadow-lift)]"
                   >
-                    View all
+                    View all packages
+                    <ChevronRight className="h-3.5 w-3.5" />
                   </Link>
                 </div>
                 <div className="mt-1">
