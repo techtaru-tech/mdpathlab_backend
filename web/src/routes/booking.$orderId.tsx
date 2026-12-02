@@ -423,7 +423,7 @@ function BookingDetailPage() {
                   {order.reports.map((r) => (
                     <div key={r.id} className="flex items-center justify-between gap-3 rounded-lg bg-muted p-3">
                       <span className="flex items-center gap-2 text-sm font-bold">
-                        <FileCheck2 className="h-4 w-4 text-success" /> Report ready
+                        <FileCheck2 className="h-4 w-4 text-success" /> {r.title || "Report ready"}
                       </span>
                       <a
                         href={apiFileUrl(r.fileUrl)}

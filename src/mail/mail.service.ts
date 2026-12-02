@@ -279,19 +279,20 @@ export class MailService {
     return this.sendToUser(userId, 'prescription-question', (ctx) => prescriptionQuestionEmail({ ...ctx, ...d }));
   }
 
-  async reportReady(userId: string, d: { orderNumber: string; orderId: string; reportId?: string }) {
-    const attachment = d.reportId ? await this.lockedReportPdf(userId, d.reportId, d.orderNumber) : null;
+  async reportReady(userId: string, d: { orderNumber: string; orderId: string; reportId?: string; reportTitle?: string }) {
+    const attachment = d.reportId ? await this.lockedReportPdf(userId, d.reportId, d.orderNumber, d.reportTitle) : null;
     return this.sendToUser(
       userId,
       'report-ready',
-      (ctx) => reportReadyEmail({ ...ctx, orderNumber: d.orderNumber, orderId: d.orderId, attached: Boolean(attachment) }),
+      (ctx) =>
+        reportReadyEmail({ ...ctx, orderNumber: d.orderNumber, orderId: d.orderId, attached: Boolean(attachment), ...(d.reportTitle ? { reportTitle: d.reportTitle } : {}) }),
       d.orderId,
       false,
       attachment ? [attachment] : undefined,
     );
   }
 
-  private async lockedReportPdf(userId: string, reportId: string, orderNumber: string): Promise<Attachment | null> {
+  private async lockedReportPdf(userId: string, reportId: string, orderNumber: string, reportTitle?: string): Promise<Attachment | null> {
     try {
       const [user, report] = await Promise.all([
         this.prisma.user.findUnique({ where: { id: userId }, select: { phone: true } }),
@@ -310,7 +311,9 @@ export class MailService {
         this.logger.warn(`Report ${reportId} is ${locked.length} bytes — too large to attach, sending the link only`);
         return null;
       }
-      return { filename: `MDPathLabs-Report-${orderNumber}.pdf`, content: locked };
+      // A named report keeps its name in the file, e.g. "MDPathLabs-Vitamin-D-report-MDP-123.pdf".
+      const named = reportTitle ? `-${reportTitle.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '')}` : '-Report';
+      return { filename: `MDPathLabs${named || '-Report'}-${orderNumber}.pdf`, content: locked };
     } catch (err) {
       this.logger.warn(`Could not attach report ${reportId} (sending the link only): ${(err as Error).message}`);
       return null;

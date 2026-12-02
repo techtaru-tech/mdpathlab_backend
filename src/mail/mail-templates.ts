@@ -90,15 +90,20 @@ export function bookingConfirmedEmail(c: Common & { orderNumber: string; orderId
   return { subject, html, text };
 }
 
-export function reportReadyEmail(c: Common & { orderNumber: string; orderId: string; attached?: boolean }): RenderedEmail {
+export function reportReadyEmail(c: Common & { orderNumber: string; orderId: string; attached?: boolean; reportTitle?: string }): RenderedEmail {
   const url = `${c.appUrl}/booking/${c.orderId}`;
-  const subject = `Your report is ready — ${c.orderNumber}`;
+  // A named report (a booking's second report onwards) says which one it is.
+  const subject = c.reportTitle ? `${c.reportTitle} is ready — ${c.orderNumber}` : `Your report is ready — ${c.orderNumber}`;
   const html = layout({
     preheader: 'Your lab report is ready to view',
-    heading: 'Your report is ready',
+    heading: c.reportTitle ? `${c.reportTitle} is ready` : 'Your report is ready',
     bodyHtml:
       hello(c.name) +
-      p(`The report for your booking <strong>${escapeHtml(c.orderNumber)}</strong> is ready.`) +
+      p(
+        c.reportTitle
+          ? `Your report <strong>${escapeHtml(c.reportTitle)}</strong> for booking <strong>${escapeHtml(c.orderNumber)}</strong> is ready.`
+          : `The report for your booking <strong>${escapeHtml(c.orderNumber)}</strong> is ready.`,
+      ) +
       (c.attached
         ? p('Your report is attached to this email as a PDF. It is password-protected for your privacy: the password is the <strong>last 4 digits of the mobile number</strong> registered with your MD Path Labs account.') +
           p('You can also view and download it any time after logging in.')

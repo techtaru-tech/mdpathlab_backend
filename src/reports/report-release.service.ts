@@ -30,7 +30,9 @@ export class ReportReleaseService {
     // A cancelled order must stay cancelled — releasing a report against it would silently overwrite that back to
     // REPORT_READY with no warning.
     if (order.status === 'CANCELLED') throw new BadRequestException('This report belongs to a cancelled order and cannot be released');
-    const isUpdate = order.status === 'REPORT_READY';
+    // A named report is another report on the booking (e.g. a second test's), not a correction of the first.
+    const title = report.title?.trim() || null;
+    const isUpdate = order.status === 'REPORT_READY' && !title;
 
     const updated = await this.prisma.$transaction(async (tx) => {
       const updatedReport = await tx.report.update({ where: { id: reportId }, data: { status: 'APPROVED', approvedAt: new Date() } });
@@ -41,7 +43,13 @@ export class ReportReleaseService {
           statusLogs: {
             create: {
               status: 'REPORT_READY',
-              note: isUpdate ? 'Updated report released' : releasedBy === 'LAB' ? 'Report uploaded by the lab and released' : 'Report approved and released',
+              note: title
+                ? `Report "${title}" released`
+                : isUpdate
+                  ? 'Updated report released'
+                  : releasedBy === 'LAB'
+                    ? 'Report uploaded by the lab and released'
+                    : 'Report approved and released',
               changedBy: releasedBy,
             },
           },
@@ -51,13 +59,13 @@ export class ReportReleaseService {
     });
 
     await this.notifications.notifyUser(order.userId, {
-      title: isUpdate ? 'Your updated report is ready' : 'Your report is ready',
-      body: `Order ${order.orderNumber} — ${isUpdate ? 'an updated report has been released' : 'your report has been released'}`,
+      title: title ? `Your report is ready: ${title}` : isUpdate ? 'Your updated report is ready' : 'Your report is ready',
+      body: `Order ${order.orderNumber} — ${title ? `"${title}" has been released` : isUpdate ? 'an updated report has been released' : 'your report has been released'}`,
       // Still an ORDER_STATUS push (the booking timeline reads it); event + reportId let the app open the report itself.
       data: { type: 'ORDER_STATUS', event: 'REPORT', orderId: order.id, reportId, status: 'REPORT_READY' },
     });
     // Fire-and-forget: MailService never throws, and retries/SMTP slowness must not delay the response.
-    void this.mail.reportReady(order.userId, { orderNumber: order.orderNumber, orderId: order.id, reportId });
+    void this.mail.reportReady(order.userId, { orderNumber: order.orderNumber, orderId: order.id, reportId, ...(title ? { reportTitle: title } : {}) });
     void this.sms.orderSms(order.id, 'reportReady');
     return updated;
   }

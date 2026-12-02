@@ -1093,6 +1093,9 @@ model Report {
   orderId    String
   order      Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
   fileUrl    String?
+  // The name the patient sees (e.g. "Vitamin D report"). Asked when a booking gets a second report, so the
+  // patient can tell the reports apart; null for a booking's only report.
+  title      String?
   status     ReportStatus @default(PENDING)
   uploadedBy String?
   approvedAt DateTime?

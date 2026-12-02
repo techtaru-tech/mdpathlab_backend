@@ -966,7 +966,7 @@ function DashboardPage() {
                               <FileCheck2 className="h-5 w-5" />
                             </span>
                             <div className="min-w-0 flex-1">
-                              <p className="truncate text-sm font-bold">{o.items.map((i) => i.itemName).join(", ")}</p>
+                              <p className="truncate text-sm font-bold">{r.title || o.items.map((i) => i.itemName).join(", ")}</p>
                               <p className="text-xs text-muted-foreground">Ready · {formatDate(r.approvedAt)}</p>
                             </div>
                             <a

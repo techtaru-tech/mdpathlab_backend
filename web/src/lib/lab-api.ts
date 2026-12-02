@@ -231,6 +231,8 @@ export const labPhlebotomistsApi = {
 export type LabReport = {
   id: string;
   fileUrl: string | null;
+  /** The name the patient sees; set when the lab named it (required for a booking's second report onwards). */
+  title?: string | null;
   status: "PENDING" | "UPLOADED" | "APPROVED";
   uploadedBy: string | null;
   approvedAt: string | null;
@@ -239,8 +241,9 @@ export type LabReport = {
 
 export const labReportsApi = {
   // Multipart: no JSON content type, the browser sets the boundary.
-  upload: async (orderId: string, file: File): Promise<LabReport[]> => {
+  upload: async (orderId: string, file: File, title?: string): Promise<LabReport[]> => {
     const form = new FormData();
+    if (title?.trim()) form.append("title", title.trim());
     form.append("file", file);
     const res = await fetch(
       `${API_URL}/lab/orders/${orderId}/reports`,

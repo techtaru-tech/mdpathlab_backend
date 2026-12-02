@@ -2,7 +2,7 @@
 // Only released (APPROVED) reports ever reach these endpoints; fileUrl is signed on the way out by
 // SignUploadUrlsInterceptor (valid for an hour — the apps fetch a fresh one before each view/download).
 
-type ReportRow = { id: string; fileUrl: string | null; status: string; createdAt: Date; approvedAt: Date | null };
+type ReportRow = { id: string; fileUrl: string | null; status: string; createdAt: Date; approvedAt: Date | null; title?: string | null };
 type ItemRow = { itemName: string };
 
 /** "MDP-2026-ABC – CBC, Lipid Profile.pdf" (long test lists shortened). */
@@ -16,8 +16,13 @@ export function reportFileName(orderNumber: string, items: ItemRow[]): string {
 export function withReports<T extends { orderNumber: string; items: ItemRow[]; reports: ReportRow[] }>(order: T) {
   const reports = order.reports.map((r, i) => ({
     ...r,
-    // A corrected re-upload keeps the same base name with a number, so two files never look identical.
-    name: order.reports.length > 1 ? reportFileName(order.orderNumber, order.items).replace(/\.pdf$/, ` (${i + 1}).pdf`) : reportFileName(order.orderNumber, order.items),
+    // The lab's name for the report when it gave one ("MDP-… – Vitamin D report.pdf"); otherwise the tests, numbered
+    // when the booking has more than one report, so two files never look identical.
+    name: r.title
+      ? `${order.orderNumber} – ${r.title}.pdf`.replace(/[\\/:*?"<>|]/g, '-')
+      : order.reports.length > 1
+        ? reportFileName(order.orderNumber, order.items).replace(/\.pdf$/, ` (${i + 1}).pdf`)
+        : reportFileName(order.orderNumber, order.items),
     uploadedAt: r.createdAt,
     releasedAt: r.approvedAt,
   }));

@@ -249,6 +249,8 @@ export type AdminOrderStatus =
 export type AdminReport = {
   id: string;
   fileUrl: string;
+  /** The name the patient sees, when the lab named it. */
+  title?: string | null;
   status: "PENDING" | "UPLOADED" | "APPROVED";
   uploadedBy: string | null;
   approvedAt: string | null;

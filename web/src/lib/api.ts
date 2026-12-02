@@ -385,7 +385,8 @@ export type Order = {
   inLabAt?: string | null;
   reportReadyAt?: string | null;
   cancelledAt?: string | null;
-  reports: { id: string; fileUrl: string; status: string; approvedAt: string | null }[];
+  // title: the lab's name for the report (a booking's second report onwards); name: the file name to show.
+  reports: { id: string; fileUrl: string; status: string; approvedAt: string | null; title?: string | null; name?: string }[];
   review: { id: string; rating: number; comment: string | null; status: "PENDING" | "APPROVED" | "REJECTED" } | null;
   // The patient's rating of the phlebotomist who collected the sample (GET /orders/:id), and whether it can be given now.
   phlebotomistRating?: { rating: number; comment: string | null; createdAt: string } | null;

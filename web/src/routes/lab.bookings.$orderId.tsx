@@ -41,6 +41,11 @@ function formatDate(iso: string | null) {
 function ReportsCard({ order, onChanged }: { order: LabOrder; onChanged: (reports: LabReport[]) => void }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  // The report's name for the patient. Required once the booking has a report (e.g. this is a second test's report),
+  // so the patient can tell them apart.
+  const [title, setTitle] = useState("");
+  const titleRequired = order.reports.length > 0;
+  const titleMissing = titleRequired && title.trim().length < 2;
   const lab = useStoredAccount(() => labSession.getLab());
   const canUpload = order.status === "SAMPLE_COLLECTED" || order.status === "IN_LAB" || order.status === "REPORT_READY";
 
@@ -53,11 +58,20 @@ function ReportsCard({ order, onChanged }: { order: LabOrder; onChanged: (report
       setMessage({ ok: false, text: "The file is larger than 15 MB" });
       return;
     }
+    if (titleMissing) {
+      setMessage({ ok: false, text: "Give this report a name first (e.g. Vitamin D report)" });
+      return;
+    }
     setBusy(true);
     setMessage(null);
     try {
-      onChanged(await labReportsApi.upload(order.id, file));
-      setMessage({ ok: true, text: "Report uploaded and sent to the patient — they have been notified by SMS, email and the app." });
+      onChanged(await labReportsApi.upload(order.id, file, title));
+      const named = title.trim();
+      setTitle("");
+      setMessage({
+        ok: true,
+        text: `${named ? `"${named}"` : "Report"} uploaded and sent to the patient — they have been notified by SMS, email and the app.`,
+      });
     } catch (err) {
       setMessage({ ok: false, text: err instanceof LabApiError ? err.message : "Couldn't upload the report" });
     } finally {
@@ -95,10 +109,12 @@ function ReportsCard({ order, onChanged }: { order: LabOrder; onChanged: (report
                   <FileText className="h-4 w-4 shrink-0 text-primary" />
                   {r.fileUrl ? (
                     <a href={apiFileUrl(r.fileUrl)} target="_blank" rel="noreferrer" className="hover:underline">
-                      Report · {new Date(r.createdAt).toLocaleDateString("en-IN")}
+                      {r.title || "Report"} · {new Date(r.createdAt).toLocaleDateString("en-IN")}
                     </a>
                   ) : (
-                    <span>Report · {new Date(r.createdAt).toLocaleDateString("en-IN")}</span>
+                    <span>
+                      {r.title || "Report"} · {new Date(r.createdAt).toLocaleDateString("en-IN")}
+                    </span>
                   )}
                   <span className="text-xs font-normal text-muted-foreground">{mine ? "uploaded by your lab" : "added by MD Path Lab"}</span>
                 </span>
@@ -117,13 +133,32 @@ function ReportsCard({ order, onChanged }: { order: LabOrder; onChanged: (report
       ) : null}
 
       {canUpload ? (
+        <label className="mt-4 block text-xs font-bold text-muted-foreground">
+          {titleRequired ? "Report name * — the patient sees this name" : "Report name (optional)"}
+          <input
+            value={title}
+            onChange={(e) => setTitle(e.target.value.slice(0, 80))}
+            placeholder={titleRequired ? "e.g. Vitamin D report" : "e.g. Full body report"}
+            maxLength={80}
+            className="mt-1 h-10 w-full rounded-lg border border-border bg-muted px-3 text-sm font-semibold text-foreground focus:outline-none"
+          />
+          {titleRequired ? (
+            <span className="mt-1 block font-normal">
+              This booking already has a report. Name this one (e.g. the test it is for) so the patient can tell them apart.
+            </span>
+          ) : null}
+        </label>
+      ) : null}
+
+      {canUpload ? (
         <label
           className={
-            "mt-4 flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-primary/40 px-4 py-4 text-sm font-bold text-primary hover:bg-primary-soft" +
-            (busy ? " pointer-events-none opacity-60" : "")
+            "mt-3 flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-primary/40 px-4 py-4 text-sm font-bold text-primary hover:bg-primary-soft" +
+            (busy || titleMissing ? " pointer-events-none opacity-60" : "")
           }
         >
-          <Upload className="h-4 w-4" /> {busy ? "Uploading…" : order.reports.length ? "Upload another / corrected report (PDF)" : "Upload report (PDF)"}
+          <Upload className="h-4 w-4" />{" "}
+          {busy ? "Uploading…" : titleMissing ? "Enter the report name above to upload" : order.reports.length ? "Upload another report (PDF)" : "Upload report (PDF)"}
           <input
             type="file"
             accept="application/pdf"

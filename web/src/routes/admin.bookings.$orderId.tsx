@@ -514,7 +514,7 @@ function AdminBookingDetailPage() {
                   <div key={r.id} className="flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-xs font-semibold">
                     <FileText className="h-3.5 w-3.5 shrink-0 text-primary" />
                     <a href={apiFileUrl(r.fileUrl)} target="_blank" rel="noreferrer" className="hover:underline">
-                      Report · {new Date(r.createdAt).toLocaleDateString("en-IN")}
+                      {r.title || "Report"} · {new Date(r.createdAt).toLocaleDateString("en-IN")}
                     </a>
                     {r.uploadedBy?.endsWith(" (lab)") ? <span className="font-normal text-muted-foreground">from lab</span> : null}
                     {r.status === "APPROVED" ? (

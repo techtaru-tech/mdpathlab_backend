@@ -40,6 +40,9 @@ function setup(over: { phone?: string; fileUrl?: string | null; reportOwner?: st
   return new MailService({ get: (k: string, d?: unknown) => (SMTP as Record<string, string>)[k] ?? d } as never, prisma as never, jwt as never);
 }
 
+// Encrypting a PDF is slow when the whole suite runs at once (it timed out at jest's 5 s default during builds).
+jest.setTimeout(30_000);
+
 describe('report email attachment', () => {
   beforeAll(async () => {
     mkdirSync(DIR, { recursive: true });

@@ -2,7 +2,7 @@ import { randomUUID } from 'crypto';
 import { mkdirSync } from 'fs';
 import { open, unlink } from 'fs/promises';
 import { join } from 'path';
-import { BadRequestException, Controller, Delete, NotFoundException, Param, Post, Req, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, NotFoundException, Param, Post, Req, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Throttle } from '@nestjs/throttler';
 import { diskStorage } from 'multer';
@@ -10,6 +10,7 @@ import { LabAuthGuard } from '../lab-auth/lab-auth.guard.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { ReportReleaseService } from '../reports/report-release.service.js';
+import { cleanReportTitle } from '../reports/report-title.js';
 
 const REPORTS_DIR = join(process.cwd(), 'uploads', 'reports');
 // multer never creates its destination (see admin-settings.controller.ts for the incident this guards against).
@@ -73,7 +74,14 @@ export class LabReportsController {
       fileFilter: (_req, file, cb) => cb(null, file.mimetype === 'application/pdf'),
     }),
   )
-  async upload(@Req() req: LabRequest, @Param('orderId') orderId: string, @UploadedFile() file: Express.Multer.File | undefined) {
+  // `title` (form field): the report's name for the patient, e.g. "Vitamin D report". Required once the booking already
+  // has a report — e.g. one test's report came first and this is the next one — so the patient can tell them apart.
+  async upload(
+    @Req() req: LabRequest,
+    @Param('orderId') orderId: string,
+    @UploadedFile() file: Express.Multer.File | undefined,
+    @Body('title') titleRaw?: string,
+  ) {
     if (!file) throw new BadRequestException('Choose the report PDF to upload');
     let reportId: string;
     try {
@@ -82,9 +90,14 @@ export class LabReportsController {
       const order = await this.ownedOrder(req.lab.labId, orderId);
       if (order.status === 'CANCELLED') throw new BadRequestException('This booking is cancelled');
       if (!UPLOAD_STATUSES.includes(order.status)) throw new BadRequestException('A report can be uploaded once the sample has been collected');
+      const title = cleanReportTitle(titleRaw);
+      if (title && title.length < 2) throw new BadRequestException('Give the report a name of at least 2 characters');
+      if (!title && (await this.prisma.report.count({ where: { orderId } })) > 0) {
+        throw new BadRequestException('This booking already has a report — give this one a name (e.g. "Vitamin D report") so the patient can tell them apart');
+      }
       reportId = (
         await this.prisma.report.create({
-          data: { orderId, fileUrl: `/uploads/reports/${file.filename}`, status: 'UPLOADED', uploadedBy: `${req.lab.email}${LAB_SUFFIX}` },
+          data: { orderId, title, fileUrl: `/uploads/reports/${file.filename}`, status: 'UPLOADED', uploadedBy: `${req.lab.email}${LAB_SUFFIX}` },
         })
       ).id;
     } catch (err) {
