@@ -402,8 +402,9 @@ export const adminOrdersApi = {
 };
 
 export const adminReportsApi = {
-  async upload(orderId: string, file: File): Promise<AdminReport> {
+  async upload(orderId: string, file: File, title?: string): Promise<AdminReport> {
     const form = new FormData();
+    if (title?.trim()) form.append("title", title.trim());
     form.append("file", file);
     const token = adminSession.getToken();
     const res = await fetch(`${API_URL}/admin/orders/${orderId}/reports`, {

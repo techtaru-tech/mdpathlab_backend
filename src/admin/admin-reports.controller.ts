@@ -2,6 +2,7 @@ import { randomUUID } from 'crypto';
 import { extname, join } from 'path';
 import {
   BadRequestException,
+  Body,
   Controller,
   NotFoundException,
   Param,
@@ -16,6 +17,7 @@ import { diskStorage } from 'multer';
 import { AdminAuthGuard } from './admin-auth.guard.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ReportReleaseService } from '../reports/report-release.service.js';
+import { cleanReportTitle } from '../reports/report-title.js';
 import { ReportGeneratorService } from './report-generator.service.js';
 
 const storage = diskStorage({
@@ -49,16 +51,25 @@ export class AdminReportsController {
 
   @Post('orders/:id/reports')
   @UseInterceptors(FileInterceptor('file', { storage, limits: { fileSize: 15 * 1024 * 1024 } }))
-  async upload(@Req() req: any, @Param('id') orderId: string, @UploadedFile() file: Express.Multer.File) {
+  // `title` (form field): the report's name for the patient — required once the booking already has a report, the
+  // same rule as a lab's upload, so the patient can tell the reports apart.
+  async upload(@Req() req: any, @Param('id') orderId: string, @UploadedFile() file: Express.Multer.File, @Body('title') titleRaw?: string) {
     if (!file) throw new BadRequestException('No file uploaded');
     if (file.mimetype !== 'application/pdf') throw new BadRequestException('Reports must be a PDF');
 
     const order = await this.prisma.order.findUnique({ where: { id: orderId } });
     if (!order) throw new NotFoundException('Order not found');
 
+    const title = cleanReportTitle(titleRaw);
+    if (title && title.length < 2) throw new BadRequestException('Give the report a name of at least 2 characters');
+    if (!title && (await this.prisma.report.count({ where: { orderId } })) > 0) {
+      throw new BadRequestException('This booking already has a report — give this one a name (e.g. "Vitamin D report") so the patient can tell them apart');
+    }
+
     return this.prisma.report.create({
       data: {
         orderId,
+        title,
         fileUrl: `/uploads/reports/${file.filename}`,
         status: 'UPLOADED',
         uploadedBy: req.admin.email,

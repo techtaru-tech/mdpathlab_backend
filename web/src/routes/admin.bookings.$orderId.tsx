@@ -95,6 +95,8 @@ function AdminBookingDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [savingReport, setSavingReport] = useState(false);
+  // Name for the next uploaded report (required once the booking has one).
+  const [reportTitle, setReportTitle] = useState("");
   const [actionError, setActionError] = useState("");
   const [showCancelForm, setShowCancelForm] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
@@ -137,10 +139,16 @@ function AdminBookingDetailPage() {
 
   async function handleUploadReport(file: File) {
     if (!order) return;
+    // A booking's second report needs a name (same rule as the lab), so the patient can tell them apart.
+    if (order.reports.length > 0 && reportTitle.trim().length < 2) {
+      setActionError("This booking already has a report — enter a name for this one (e.g. Vitamin D report) before uploading");
+      return;
+    }
     setSavingReport(true);
     setActionError("");
     try {
-      const report = await adminReportsApi.upload(order.id, file);
+      const report = await adminReportsApi.upload(order.id, file, reportTitle);
+      setReportTitle("");
       setOrder((prev) => (prev ? { ...prev, reports: [...prev.reports, report] } : prev));
     } catch (err) {
       setActionError(err instanceof AdminApiError ? err.message : "Couldn't upload report");
@@ -540,6 +548,16 @@ function AdminBookingDetailPage() {
                 >
                   <FlaskConical className="h-3.5 w-3.5" /> {savingReport ? "Generating…" : "Generate report"}
                 </button>
+                <input
+                  value={reportTitle}
+                  onChange={(e) => setReportTitle(e.target.value.slice(0, 80))}
+                  maxLength={80}
+                  placeholder={order.reports.length > 0 ? "Report name * e.g. Vitamin D report" : "Report name (optional)"}
+                  aria-label="Report name"
+                  className={`h-9 w-60 rounded-lg border bg-muted px-3 text-xs font-semibold focus:outline-none ${
+                    order.reports.length > 0 && reportTitle.trim().length < 2 ? "border-warning" : "border-border"
+                  }`}
+                />
                 <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-border px-3 py-2 text-xs font-bold text-primary hover:bg-primary-soft">
                   <Upload className="h-3.5 w-3.5" /> Upload report (PDF)
                   <input
