@@ -34,6 +34,8 @@ export type AdminPartnerRow = {
   createdAt: string;
   doctorProfile: { city: string; specialization: string | null; medicalCouncil: string; registrationNumber: string } | null;
   clinicProfile: { city: string; clinicType: { label: string } } | null;
+  // The lab this doctor / clinic applied to (it manages them); null = admin.
+  lab: { id: string; name: string } | null;
 };
 
 export type AdminPartnerEvent = {
@@ -42,7 +44,7 @@ export type AdminPartnerEvent = {
   fromStatus: PartnerStatus | null;
   toStatus: PartnerStatus | null;
   reason: string | null;
-  actorType: "PARTNER" | "ADMIN" | "SYSTEM";
+  actorType: "PARTNER" | "ADMIN" | "SYSTEM" | "LAB";
   actorLabel: string | null;
   affiliationId: string | null;
   createdAt: string;
@@ -70,6 +72,7 @@ export type AdminPartnerDetail = {
   submittedAt: string | null;
   decidedAt: string | null;
   declarationAcceptedAt: string | null;
+  lab: { id: string; name: string } | null;
   doctorProfile:
     | ({
         fullName: string;
@@ -129,7 +132,7 @@ export type PartnerDecision = "approve" | "reject" | "suspend" | "reactivate";
 export type FeatureSwitches = { referralPartnersEnabled: boolean; referralsEnabled: boolean };
 
 export const adminPartnersApi = {
-  list: (params: { type?: PartnerType | undefined; status?: PartnerStatus | undefined; q?: string | undefined; page?: number; pageSize?: number }) => {
+  list: (params: { type?: PartnerType | undefined; status?: PartnerStatus | undefined; q?: string | undefined; labId?: string | undefined; page?: number; pageSize?: number }) => {
     const search = new URLSearchParams();
     for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== "") search.set(k, String(v));
     return request<{ items: AdminPartnerRow[]; total: number; page: number; pageSize: number }>(`/admin/partners?${search.toString()}`);
@@ -138,6 +141,9 @@ export const adminPartnersApi = {
   get: (id: string) => request<AdminPartnerDetail>(`/admin/partners/${id}`),
   decide: (id: string, decision: PartnerDecision, reason?: string) =>
     request<AdminPartnerDetail>(`/admin/partners/${id}/${decision}`, { method: "POST", body: JSON.stringify(reason ? { reason } : {}) }),
+
+  // Move the doctor / clinic to a lab (it then manages them), or back to admin with null.
+  setLab: (id: string, labId: string | null) => request<AdminPartnerDetail>(`/admin/partners/${id}/lab`, { method: "PATCH", body: JSON.stringify({ labId }) }),
 
   decideAffiliation: (id: string, decision: "approve" | "reject" | "end", reason: string) =>
     request<AdminAffiliation>(`/admin/affiliations/${id}/${decision}`, { method: "POST", body: JSON.stringify({ reason }) }),

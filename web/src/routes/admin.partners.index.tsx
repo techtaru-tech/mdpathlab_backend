@@ -8,6 +8,7 @@ import { AdminPagination } from "@/components/admin/AdminPagination";
 import { TableEmptyState, TableLoadingState, TableShell, Td, Th } from "@/components/admin/AdminTable";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { adminPartnersApi, type AdminPartnerRow } from "@/lib/admin-partners-api";
+import { adminLabsApi, type AdminLab } from "@/lib/admin-api";
 import { PARTNER_STATUS_LABELS, PARTNER_STATUS_TONES, type PartnerStatus, type PartnerType } from "@/lib/partner-api";
 import { cn } from "@/lib/utils";
 
@@ -40,6 +41,16 @@ function AdminPartnersPage() {
   const [pendingCount, setPendingCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  // "" = every lab; each doctor / clinic is managed by the lab they applied to.
+  const [labId, setLabId] = useState("");
+  const [labs, setLabs] = useState<AdminLab[]>([]);
+
+  useEffect(() => {
+    adminLabsApi
+      .list()
+      .then(setLabs)
+      .catch(() => setLabs([]));
+  }, []);
 
   useEffect(() => {
     adminPartnersApi
@@ -61,14 +72,14 @@ function AdminPartnersPage() {
     setLoading(true);
     setError("");
     adminPartnersApi
-      .list({ type: tab.type, status: tab.status, q: query || undefined, page, pageSize: PAGE_SIZE })
+      .list({ type: tab.type, status: tab.status, q: query || undefined, labId: labId || undefined, page, pageSize: PAGE_SIZE })
       .then((res) => {
         setRows(res.items);
         setTotal(res.total);
       })
       .catch((err) => setError(err instanceof Error ? err.message : "Couldn't load partners"))
       .finally(() => setLoading(false));
-  }, [tab, query, page]);
+  }, [tab, query, labId, page]);
 
   return (
     <AdminLayout activePath="/admin/partners">
@@ -87,6 +98,21 @@ function AdminPartnersPage() {
                 className="w-48 bg-transparent text-sm focus:outline-none sm:w-64"
               />
             </div>
+            <select
+              value={labId}
+              onChange={(e) => {
+                setLabId(e.target.value);
+                setPage(1);
+              }}
+              className="h-10 rounded-xl border border-border bg-card px-3 text-sm font-semibold shadow-sm focus:outline-none"
+            >
+              <option value="">All labs</option>
+              {labs.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.name.trim()}
+                </option>
+              ))}
+            </select>
             <Link to="/admin/partner-settings" className="flex items-center gap-1.5 rounded-xl border border-border bg-card px-3.5 py-2 text-sm font-semibold shadow-sm hover:bg-muted">
               <Settings2 className="h-4 w-4" /> Settings
             </Link>
@@ -124,6 +150,7 @@ function AdminPartnersPage() {
               <Th>Type</Th>
               <Th>Registration / establishment</Th>
               <Th>City</Th>
+              <Th>Lab</Th>
               <Th>Mobile</Th>
               <Th>Submitted</Th>
               <Th>Status</Th>
@@ -131,9 +158,9 @@ function AdminPartnersPage() {
           </thead>
           <tbody>
             {loading ? (
-              <TableLoadingState colSpan={7} />
+              <TableLoadingState colSpan={8} />
             ) : rows.length === 0 ? (
-              <TableEmptyState icon={Stethoscope} message="Nothing here yet." colSpan={7} />
+              <TableEmptyState icon={Stethoscope} message="Nothing here yet." colSpan={8} />
             ) : (
               rows.map((p) => (
                 <tr key={p.id} className="transition-colors hover:bg-muted/40">
@@ -147,6 +174,7 @@ function AdminPartnersPage() {
                     {p.doctorProfile ? `${p.doctorProfile.medicalCouncil} · ${p.doctorProfile.registrationNumber}` : (p.clinicProfile?.clinicType.label ?? "—")}
                   </Td>
                   <Td>{p.doctorProfile?.city ?? p.clinicProfile?.city ?? "—"}</Td>
+                  <Td className="whitespace-nowrap text-muted-foreground">{p.lab?.name.trim() ?? "Admin"}</Td>
                   <Td className="whitespace-nowrap">{p.phone}</Td>
                   <Td className="whitespace-nowrap text-muted-foreground">{formatDate(p.submittedAt)}</Td>
                   <Td>

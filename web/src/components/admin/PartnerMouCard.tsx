@@ -26,12 +26,15 @@ function StatusPill({ m, replaced }: { m: PartnerMou; replaced?: boolean }) {
   return <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-bold", STATUS_TONE[m.signatureStatus])}>{MOU_STATUS_LABELS[m.signatureStatus]}</span>;
 }
 
+/** The MOU calls — admin's, or a lab's for its own doctors / clinics. */
+export type MouApi = Pick<typeof adminPayoutsApi, "mous" | "createMou" | "withdrawMou" | "downloadMou" | "verifyMou" | "rejectMou">;
+
 /**
- * Admin → partner page: the partner's commission MOU. Saving the rates generates the MOU document; the partner
+ * Admin (or the partner's lab) → partner page: the partner's commission MOU. Saving the rates generates the MOU document; the partner
  * downloads it, signs and uploads it (or admin uploads a copy received on paper); admin verifies it — only then do
  * the rates apply. A verified MOU is never edited: a new MOU replaces it.
  */
-export function PartnerMouCard({ partnerId }: { partnerId: string }) {
+export function PartnerMouCard({ partnerId, api = adminPayoutsApi }: { partnerId: string; api?: MouApi }) {
   const [data, setData] = useState<PartnerMous | null>(null);
   const [form, setForm] = useState({ routine: "", special: "", pkg: "", effectiveFrom: todayIst(), note: "" });
   const [busy, setBusy] = useState(false);
@@ -39,7 +42,7 @@ export function PartnerMouCard({ partnerId }: { partnerId: string }) {
   const [confirm, confirmDialog] = useConfirm();
 
   useEffect(() => {
-    adminPayoutsApi
+    api
       .mous(partnerId)
       .then((d) => {
         setData(d);
@@ -93,7 +96,7 @@ export function PartnerMouCard({ partnerId }: { partnerId: string }) {
     setBusy(true);
     setMessage(null);
     try {
-      const r = await adminPayoutsApi.createMou(partnerId, {
+      const r = await api.createMou(partnerId, {
         routinePercent: Number(form.routine),
         specialPercent: Number(form.special),
         packagePercent: Number(form.pkg),
@@ -117,7 +120,7 @@ export function PartnerMouCard({ partnerId }: { partnerId: string }) {
       confirmLabel: "Withdraw",
       tone: "danger",
     });
-    if (ok) await act(() => adminPayoutsApi.withdrawMou(partnerId, m.id), "MOU withdrawn");
+    if (ok) await act(() => api.withdrawMou(partnerId, m.id), "MOU withdrawn");
   }
 
   async function verify(m: PartnerMou) {
@@ -126,7 +129,7 @@ export function PartnerMouCard({ partnerId }: { partnerId: string }) {
       description: `Check that the partner signed it (and the details match). ${rates(m)} will then apply to bookings from ${fmtDate(m.effectiveFrom > new Date().toISOString() ? m.effectiveFrom : new Date().toISOString())}.`,
       confirmLabel: "Verify — rates apply",
     });
-    if (ok) await act(() => adminPayoutsApi.verifyMou(partnerId, m.id), "MOU verified — the rates now apply and the partner has been told.");
+    if (ok) await act(() => api.verifyMou(partnerId, m.id), "MOU verified — the rates now apply and the partner has been told.");
   }
 
   if (!data) return message ? <p className="text-sm font-semibold text-destructive">{message.text}</p> : <div className="h-24 animate-pulse rounded-xl bg-muted" />;
@@ -155,7 +158,7 @@ export function PartnerMouCard({ partnerId }: { partnerId: string }) {
         </p>
       ) : null}
 
-      {data.pending ? <PendingMou partnerId={partnerId} mou={data.pending} onAct={act} onVerify={verify} onWithdraw={withdraw} /> : null}
+      {data.pending ? <PendingMou api={api} partnerId={partnerId} mou={data.pending} onAct={act} onVerify={verify} onWithdraw={withdraw} /> : null}
 
       <div className="rounded-xl border border-border p-4">
         <p className="text-sm font-bold">{data.current || data.pending ? "New MOU (change rates)" : "Create MOU"}</p>
@@ -210,7 +213,7 @@ export function PartnerMouCard({ partnerId }: { partnerId: string }) {
                   </div>
                 </div>
                 <div className="flex items-center gap-3 text-xs font-bold">
-                  <button type="button" onClick={() => adminPayoutsApi.downloadMou(partnerId, m).catch(() => {})} className="inline-flex items-center gap-1 text-foreground/80 hover:underline">
+                  <button type="button" onClick={() => api.downloadMou(partnerId, m).catch(() => {})} className="inline-flex items-center gap-1 text-foreground/80 hover:underline">
                     <Download className="h-3.5 w-3.5" /> MOU
                   </button>
                   {m.documentUrl ? (
@@ -229,12 +232,14 @@ export function PartnerMouCard({ partnerId }: { partnerId: string }) {
 }
 
 function PendingMou({
+  api,
   partnerId,
   mou,
   onAct,
   onVerify,
   onWithdraw,
 }: {
+  api: MouApi;
   partnerId: string;
   mou: PartnerMou;
   onAct: (fn: () => Promise<PartnerMous>, done: string) => Promise<void>;
@@ -261,7 +266,7 @@ function PendingMou({
       </p>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <ActionButton size="sm" variant="outline" onClick={() => adminPayoutsApi.downloadMou(partnerId, mou).catch(() => {})}>
+        <ActionButton size="sm" variant="outline" onClick={() => api.downloadMou(partnerId, mou).catch(() => {})}>
           <Download className="h-4 w-4" /> MOU PDF
         </ActionButton>
         {mou.documentUrl ? (
@@ -297,7 +302,7 @@ function PendingMou({
             variant="outline"
             disabled={reason.trim().length < 3}
             onClick={async () => {
-              await onAct(() => adminPayoutsApi.rejectMou(partnerId, mou.id, reason.trim()), "Sent back — the partner has been asked to upload again.");
+              await onAct(() => api.rejectMou(partnerId, mou.id, reason.trim()), "Sent back — the partner has been asked to upload again.");
               setRejecting(false);
               setReason("");
             }}

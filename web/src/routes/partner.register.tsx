@@ -12,6 +12,7 @@ import {
   partnerApi,
   type ClinicTypeOption,
   type DocumentKind,
+  type PartnerLabOption,
   type PartnerMe,
   type Requirement,
 } from "@/lib/partner-api";
@@ -71,8 +72,12 @@ function Application() {
         {hasDetails ? <Documents me={me} onChange={setMe} /> : <p className="text-sm text-muted-foreground">Save your details first — the documents you need depend on them.</p>}
       </Section>
 
+      <Section title="3. Lab">
+        <LabChoice me={me} onChange={setMe} />
+      </Section>
+
       {me.editable ? (
-        <Section title="3. Submit">
+        <Section title="4. Submit">
           <Submit me={me} hasDetails={hasDetails} onSubmitted={setMe} />
         </Section>
       ) : (
@@ -406,11 +411,79 @@ function Documents({ me, onChange }: { me: PartnerMe; onChange: (me: PartnerMe) 
   );
 }
 
+/** The lab the application goes to: that lab reviews it, sets the commission MOU and pays the withdrawals. */
+function LabChoice({ me, onChange }: { me: PartnerMe; onChange: (me: PartnerMe) => void }) {
+  const [labs, setLabs] = useState<PartnerLabOption[] | null>(null);
+  const [saving, setSaving] = useState<string | null>(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!me.editable) return;
+    partnerApi
+      .labs()
+      .then(setLabs)
+      .catch((err) => setError(errorText(err, "Couldn't load the labs")));
+  }, [me.editable]);
+
+  async function choose(labId: string) {
+    setSaving(labId);
+    setError("");
+    try {
+      onChange(await partnerApi.setLab(labId));
+    } catch (err) {
+      setError(errorText(err, "Couldn't save the lab"));
+    } finally {
+      setSaving(null);
+    }
+  }
+
+  if (!me.editable) {
+    return <p className="text-sm">{me.lab ? <>Sent to <b>{me.lab.name}</b> — they review your application and manage your commission.</> : <span className="text-muted-foreground">Reviewed by MD Path Lab.</span>}</p>;
+  }
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-muted-foreground">Choose the lab you want to work with. That lab reviews your application, sets your commission and pays your earnings.</p>
+      {labs === null ? (
+        error ? null : <p className="text-sm text-muted-foreground">Loading…</p>
+      ) : labs.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No lab to choose — MD Path Lab reviews your application.</p>
+      ) : (
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          {labs.map((l) => {
+            const chosen = me.lab?.id === l.id;
+            return (
+              <button
+                key={l.id}
+                type="button"
+                onClick={() => choose(l.id)}
+                disabled={saving !== null}
+                className={
+                  "rounded-xl border p-3.5 text-left transition-colors disabled:opacity-70 " +
+                  (chosen ? "border-primary bg-primary-soft ring-2 ring-primary/30" : "border-border bg-card hover:border-primary/50 hover:bg-muted/40")
+                }
+              >
+                <p className="flex items-center justify-between gap-2 text-sm font-extrabold">
+                  {l.name}
+                  {chosen ? <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-primary-foreground">Selected</span> : null}
+                  {saving === l.id ? <span className="text-xs font-semibold text-muted-foreground">Saving…</span> : null}
+                </p>
+                {l.address ? <p className="mt-1 text-xs text-muted-foreground">{l.address}</p> : null}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {error ? <p className="text-sm font-semibold text-destructive">{error}</p> : null}
+    </div>
+  );
+}
+
 function Submit({ me, hasDetails, onSubmitted }: { me: PartnerMe; hasDetails: boolean; onSubmitted: (me: PartnerMe) => void }) {
   const [declared, setDeclared] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const ready = hasDetails && me.missingDocuments.length === 0;
+  // The server also asks for a lab whenever there are labs to choose from.
 
   async function submit() {
     setSubmitting(true);

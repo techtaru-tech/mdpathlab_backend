@@ -57,7 +57,8 @@ export type AdminWithdrawalRow = {
   createdAt: string;
   decidedAt: string | null;
   paidAt: string | null;
-  partner: PartnerRef;
+  // The lab that manages (and pays) this doctor / clinic; null = admin.
+  partner: PartnerRef & { lab?: { id: string; name: string } | null };
 };
 
 export type AdminWithdrawalDetail = Omit<AdminWithdrawalRow, "partner"> & {

@@ -144,7 +144,11 @@ export type PartnerMe = {
   requirements: Requirement[];
   missingDocuments: string[];
   maxDocuments: number;
+  // The lab the application goes to (it reviews it and manages the partner afterwards).
+  lab: { id: string; name: string } | null;
 };
+
+export type PartnerLabOption = { id: string; name: string; address: string | null };
 
 export type DoctorApplicationInput = {
   fullName: string;
@@ -227,6 +231,8 @@ export const partnerApi = {
   },
   removeDocument: (id: string) =>
     request<PartnerMe>(`/partner/application/documents/${id}`, { method: "DELETE" }),
+  labs: () => request<PartnerLabOption[]>("/partner/labs"),
+  setLab: (labId: string) => request<PartnerMe>("/partner/application/lab", { method: "PUT", body: JSON.stringify({ labId }) }),
   submit: () =>
     request<PartnerMe>("/partner/application/submit", {
       method: "POST",

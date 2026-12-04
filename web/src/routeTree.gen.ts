@@ -58,6 +58,7 @@ import { Route as LabCareersRouteImport } from './routes/lab.careers'
 import { Route as LabCatalogueRouteImport } from './routes/lab.catalogue'
 import { Route as LabHomeVisitsRouteImport } from './routes/lab.home-visits'
 import { Route as LabLoginRouteImport } from './routes/lab.login'
+import { Route as LabPartnerPayoutsRouteImport } from './routes/lab.partner-payouts'
 import { Route as LabPhlebotomistsRouteImport } from './routes/lab.phlebotomists'
 import { Route as LabServiceAreasRouteImport } from './routes/lab.service-areas'
 import { Route as PackagesIndexRouteImport } from './routes/packages.index'
@@ -91,6 +92,8 @@ import { Route as AdminPartnersIndexRouteImport } from './routes/admin.partners.
 import { Route as AdminPartnersPartnerIdRouteImport } from './routes/admin.partners.$partnerId'
 import { Route as LabBookingsIndexRouteImport } from './routes/lab.bookings.index'
 import { Route as LabBookingsOrderIdRouteImport } from './routes/lab.bookings.$orderId'
+import { Route as LabPartnersIndexRouteImport } from './routes/lab.partners.index'
+import { Route as LabPartnersPartnerIdRouteImport } from './routes/lab.partners.$partnerId'
 import { Route as LabPrescriptionsIndexRouteImport } from './routes/lab.prescriptions.index'
 import { Route as LabPrescriptionsIdRouteImport } from './routes/lab.prescriptions.$id'
 import { Route as PhlebotomistOrdersIdRouteImport } from './routes/phlebotomist.orders.$id'
@@ -340,6 +343,11 @@ const LabLoginRoute = LabLoginRouteImport.update({
   path: '/lab/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LabPartnerPayoutsRoute = LabPartnerPayoutsRouteImport.update({
+  id: '/lab/partner-payouts',
+  path: '/lab/partner-payouts',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LabPhlebotomistsRoute = LabPhlebotomistsRouteImport.update({
   id: '/lab/phlebotomists',
   path: '/lab/phlebotomists',
@@ -507,6 +515,16 @@ const LabBookingsOrderIdRoute = LabBookingsOrderIdRouteImport.update({
   path: '/lab/bookings/$orderId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LabPartnersIndexRoute = LabPartnersIndexRouteImport.update({
+  id: '/lab/partners/',
+  path: '/lab/partners/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LabPartnersPartnerIdRoute = LabPartnersPartnerIdRouteImport.update({
+  id: '/lab/partners/$partnerId',
+  path: '/lab/partners/$partnerId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LabPrescriptionsIndexRoute = LabPrescriptionsIndexRouteImport.update({
   id: '/lab/prescriptions/',
   path: '/lab/prescriptions/',
@@ -569,6 +587,7 @@ export interface FileRoutesByFullPath {
   '/lab/catalogue': typeof LabCatalogueRoute
   '/lab/home-visits': typeof LabHomeVisitsRoute
   '/lab/login': typeof LabLoginRoute
+  '/lab/partner-payouts': typeof LabPartnerPayoutsRoute
   '/lab/phlebotomists': typeof LabPhlebotomistsRoute
   '/lab/service-areas': typeof LabServiceAreasRoute
   '/packages/$slug': typeof PackagesSlugRoute
@@ -602,12 +621,14 @@ export interface FileRoutesByFullPath {
   '/admin/labs/$labId': typeof AdminLabsLabIdRoute
   '/admin/partners/$partnerId': typeof AdminPartnersPartnerIdRoute
   '/lab/bookings/$orderId': typeof LabBookingsOrderIdRoute
+  '/lab/partners/$partnerId': typeof LabPartnersPartnerIdRoute
   '/lab/prescriptions/$id': typeof LabPrescriptionsIdRoute
   '/phlebotomist/orders/$id': typeof PhlebotomistOrdersIdRoute
   '/admin/bookings/': typeof AdminBookingsIndexRoute
   '/admin/labs/': typeof AdminLabsIndexRoute
   '/admin/partners/': typeof AdminPartnersIndexRoute
   '/lab/bookings/': typeof LabBookingsIndexRoute
+  '/lab/partners/': typeof LabPartnersIndexRoute
   '/lab/prescriptions/': typeof LabPrescriptionsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -656,6 +677,7 @@ export interface FileRoutesByTo {
   '/lab/catalogue': typeof LabCatalogueRoute
   '/lab/home-visits': typeof LabHomeVisitsRoute
   '/lab/login': typeof LabLoginRoute
+  '/lab/partner-payouts': typeof LabPartnerPayoutsRoute
   '/lab/phlebotomists': typeof LabPhlebotomistsRoute
   '/lab/service-areas': typeof LabServiceAreasRoute
   '/packages/$slug': typeof PackagesSlugRoute
@@ -689,12 +711,14 @@ export interface FileRoutesByTo {
   '/admin/labs/$labId': typeof AdminLabsLabIdRoute
   '/admin/partners/$partnerId': typeof AdminPartnersPartnerIdRoute
   '/lab/bookings/$orderId': typeof LabBookingsOrderIdRoute
+  '/lab/partners/$partnerId': typeof LabPartnersPartnerIdRoute
   '/lab/prescriptions/$id': typeof LabPrescriptionsIdRoute
   '/phlebotomist/orders/$id': typeof PhlebotomistOrdersIdRoute
   '/admin/bookings': typeof AdminBookingsIndexRoute
   '/admin/labs': typeof AdminLabsIndexRoute
   '/admin/partners': typeof AdminPartnersIndexRoute
   '/lab/bookings': typeof LabBookingsIndexRoute
+  '/lab/partners': typeof LabPartnersIndexRoute
   '/lab/prescriptions': typeof LabPrescriptionsIndexRoute
 }
 export interface FileRoutesById {
@@ -744,6 +768,7 @@ export interface FileRoutesById {
   '/lab/catalogue': typeof LabCatalogueRoute
   '/lab/home-visits': typeof LabHomeVisitsRoute
   '/lab/login': typeof LabLoginRoute
+  '/lab/partner-payouts': typeof LabPartnerPayoutsRoute
   '/lab/phlebotomists': typeof LabPhlebotomistsRoute
   '/lab/service-areas': typeof LabServiceAreasRoute
   '/packages/$slug': typeof PackagesSlugRoute
@@ -777,12 +802,14 @@ export interface FileRoutesById {
   '/admin/labs_/$labId': typeof AdminLabsLabIdRoute
   '/admin/partners/$partnerId': typeof AdminPartnersPartnerIdRoute
   '/lab/bookings/$orderId': typeof LabBookingsOrderIdRoute
+  '/lab/partners/$partnerId': typeof LabPartnersPartnerIdRoute
   '/lab/prescriptions/$id': typeof LabPrescriptionsIdRoute
   '/phlebotomist/orders/$id': typeof PhlebotomistOrdersIdRoute
   '/admin/bookings/': typeof AdminBookingsIndexRoute
   '/admin/labs/': typeof AdminLabsIndexRoute
   '/admin/partners/': typeof AdminPartnersIndexRoute
   '/lab/bookings/': typeof LabBookingsIndexRoute
+  '/lab/partners/': typeof LabPartnersIndexRoute
   '/lab/prescriptions/': typeof LabPrescriptionsIndexRoute
 }
 export interface FileRouteTypes {
@@ -833,6 +860,7 @@ export interface FileRouteTypes {
     | '/lab/catalogue'
     | '/lab/home-visits'
     | '/lab/login'
+    | '/lab/partner-payouts'
     | '/lab/phlebotomists'
     | '/lab/service-areas'
     | '/packages/$slug'
@@ -866,12 +894,14 @@ export interface FileRouteTypes {
     | '/admin/labs/$labId'
     | '/admin/partners/$partnerId'
     | '/lab/bookings/$orderId'
+    | '/lab/partners/$partnerId'
     | '/lab/prescriptions/$id'
     | '/phlebotomist/orders/$id'
     | '/admin/bookings/'
     | '/admin/labs/'
     | '/admin/partners/'
     | '/lab/bookings/'
+    | '/lab/partners/'
     | '/lab/prescriptions/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -920,6 +950,7 @@ export interface FileRouteTypes {
     | '/lab/catalogue'
     | '/lab/home-visits'
     | '/lab/login'
+    | '/lab/partner-payouts'
     | '/lab/phlebotomists'
     | '/lab/service-areas'
     | '/packages/$slug'
@@ -953,12 +984,14 @@ export interface FileRouteTypes {
     | '/admin/labs/$labId'
     | '/admin/partners/$partnerId'
     | '/lab/bookings/$orderId'
+    | '/lab/partners/$partnerId'
     | '/lab/prescriptions/$id'
     | '/phlebotomist/orders/$id'
     | '/admin/bookings'
     | '/admin/labs'
     | '/admin/partners'
     | '/lab/bookings'
+    | '/lab/partners'
     | '/lab/prescriptions'
   id:
     | '__root__'
@@ -1007,6 +1040,7 @@ export interface FileRouteTypes {
     | '/lab/catalogue'
     | '/lab/home-visits'
     | '/lab/login'
+    | '/lab/partner-payouts'
     | '/lab/phlebotomists'
     | '/lab/service-areas'
     | '/packages/$slug'
@@ -1040,12 +1074,14 @@ export interface FileRouteTypes {
     | '/admin/labs_/$labId'
     | '/admin/partners/$partnerId'
     | '/lab/bookings/$orderId'
+    | '/lab/partners/$partnerId'
     | '/lab/prescriptions/$id'
     | '/phlebotomist/orders/$id'
     | '/admin/bookings/'
     | '/admin/labs/'
     | '/admin/partners/'
     | '/lab/bookings/'
+    | '/lab/partners/'
     | '/lab/prescriptions/'
   fileRoutesById: FileRoutesById
 }
@@ -1095,6 +1131,7 @@ export interface RootRouteChildren {
   LabCatalogueRoute: typeof LabCatalogueRoute
   LabHomeVisitsRoute: typeof LabHomeVisitsRoute
   LabLoginRoute: typeof LabLoginRoute
+  LabPartnerPayoutsRoute: typeof LabPartnerPayoutsRoute
   LabPhlebotomistsRoute: typeof LabPhlebotomistsRoute
   LabServiceAreasRoute: typeof LabServiceAreasRoute
   PackagesSlugRoute: typeof PackagesSlugRoute
@@ -1128,12 +1165,14 @@ export interface RootRouteChildren {
   AdminLabsLabIdRoute: typeof AdminLabsLabIdRoute
   AdminPartnersPartnerIdRoute: typeof AdminPartnersPartnerIdRoute
   LabBookingsOrderIdRoute: typeof LabBookingsOrderIdRoute
+  LabPartnersPartnerIdRoute: typeof LabPartnersPartnerIdRoute
   LabPrescriptionsIdRoute: typeof LabPrescriptionsIdRoute
   PhlebotomistOrdersIdRoute: typeof PhlebotomistOrdersIdRoute
   AdminBookingsIndexRoute: typeof AdminBookingsIndexRoute
   AdminLabsIndexRoute: typeof AdminLabsIndexRoute
   AdminPartnersIndexRoute: typeof AdminPartnersIndexRoute
   LabBookingsIndexRoute: typeof LabBookingsIndexRoute
+  LabPartnersIndexRoute: typeof LabPartnersIndexRoute
   LabPrescriptionsIndexRoute: typeof LabPrescriptionsIndexRoute
 }
 
@@ -1482,6 +1521,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LabLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/lab/partner-payouts': {
+      id: '/lab/partner-payouts'
+      path: '/lab/partner-payouts'
+      fullPath: '/lab/partner-payouts'
+      preLoaderRoute: typeof LabPartnerPayoutsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/lab/phlebotomists': {
       id: '/lab/phlebotomists'
       path: '/lab/phlebotomists'
@@ -1713,6 +1759,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LabBookingsOrderIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/lab/partners/': {
+      id: '/lab/partners/'
+      path: '/lab/partners'
+      fullPath: '/lab/partners/'
+      preLoaderRoute: typeof LabPartnersIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lab/partners/$partnerId': {
+      id: '/lab/partners/$partnerId'
+      path: '/lab/partners/$partnerId'
+      fullPath: '/lab/partners/$partnerId'
+      preLoaderRoute: typeof LabPartnersPartnerIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/lab/prescriptions/': {
       id: '/lab/prescriptions/'
       path: '/lab/prescriptions'
@@ -1783,6 +1843,7 @@ const rootRouteChildren: RootRouteChildren = {
   LabCatalogueRoute: LabCatalogueRoute,
   LabHomeVisitsRoute: LabHomeVisitsRoute,
   LabLoginRoute: LabLoginRoute,
+  LabPartnerPayoutsRoute: LabPartnerPayoutsRoute,
   LabPhlebotomistsRoute: LabPhlebotomistsRoute,
   LabServiceAreasRoute: LabServiceAreasRoute,
   PackagesSlugRoute: PackagesSlugRoute,
@@ -1816,12 +1877,14 @@ const rootRouteChildren: RootRouteChildren = {
   AdminLabsLabIdRoute: AdminLabsLabIdRoute,
   AdminPartnersPartnerIdRoute: AdminPartnersPartnerIdRoute,
   LabBookingsOrderIdRoute: LabBookingsOrderIdRoute,
+  LabPartnersPartnerIdRoute: LabPartnersPartnerIdRoute,
   LabPrescriptionsIdRoute: LabPrescriptionsIdRoute,
   PhlebotomistOrdersIdRoute: PhlebotomistOrdersIdRoute,
   AdminBookingsIndexRoute: AdminBookingsIndexRoute,
   AdminLabsIndexRoute: AdminLabsIndexRoute,
   AdminPartnersIndexRoute: AdminPartnersIndexRoute,
   LabBookingsIndexRoute: LabBookingsIndexRoute,
+  LabPartnersIndexRoute: LabPartnersIndexRoute,
   LabPrescriptionsIndexRoute: LabPrescriptionsIndexRoute,
 }
 export const routeTree = rootRouteImport
