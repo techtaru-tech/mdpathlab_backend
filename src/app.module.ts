@@ -43,6 +43,7 @@ import { HomeModule } from './home/home.module.js';
 import { PartnersModule } from './partners/partners.module.js';
 import { ReferralsModule } from './referrals/referrals.module.js';
 import { PayoutsModule } from './payouts/payouts.module.js';
+import { PhleboCommissionModule } from './phlebo-commission/phlebo-commission.module.js';
 import { PartnerBookingsModule } from './partner-bookings/partner-bookings.module.js';
 
 @Module({
@@ -89,6 +90,7 @@ import { PartnerBookingsModule } from './partner-bookings/partner-bookings.modul
     PartnersModule,
     ReferralsModule,
     PayoutsModule,
+    PhleboCommissionModule,
     PartnerBookingsModule,
   ],
   controllers: [AppController],
