@@ -248,6 +248,17 @@ export type NearbyCentre = CollectionCentre & { distanceKm: number | null; inYou
 
 export const collectionCentresApi = {
   list: () => request<CollectionCentre[]>("/collection-centers"),
+  /** One city's centres (all centres without a city); nearest first with distanceKm when a position is given. */
+  inCity: (cityId: string | undefined, pos?: { lat: number; lng: number } | null) => {
+    const params = new URLSearchParams();
+    if (cityId) params.set("cityId", cityId);
+    if (pos) {
+      params.set("lat", String(pos.lat));
+      params.set("lng", String(pos.lng));
+    }
+    const q = params.toString();
+    return request<(CollectionCentre & { distanceKm: number | null })[]>(`/collection-centers${q ? `?${q}` : ""}`);
+  },
   /** Centres that do every test in the cart, nearest to the pincode (and map pin, if known) first. */
   nearby: (q: { pincode?: string; lat?: number | null; lng?: number | null; items: { itemType: string; itemId: string }[] }) => {
     const params = new URLSearchParams({ items: q.items.map((i) => `${i.itemType}:${i.itemId}`).join(",") });

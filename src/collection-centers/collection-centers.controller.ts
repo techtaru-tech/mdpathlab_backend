@@ -24,8 +24,17 @@ export class CollectionCentersController {
   // Booking mode — `items` (the cart, "PACKAGE:id,PROFILE:id") and/or `pincode`: only partner labs' centres
   // ("MD Path Lab Collection Centre") that do every test in the cart, nearest to that pincode / pin first, each with
   // distanceKm and inYourArea.
+  //
+  // `cityId` (the visitor's chosen city, e.g. the menu's "Diagnostic centres near you"): only that city's centres —
+  // linked to the city, or naming it in the address (a centre admin added without a city).
   @Get()
-  async list(@Query('lat') latRaw?: string, @Query('lng') lngRaw?: string, @Query('pincode') pincodeRaw?: string, @Query('items') itemsRaw?: string) {
+  async list(
+    @Query('lat') latRaw?: string,
+    @Query('lng') lngRaw?: string,
+    @Query('pincode') pincodeRaw?: string,
+    @Query('items') itemsRaw?: string,
+    @Query('cityId') cityId?: string,
+  ) {
     if (itemsRaw !== undefined || pincodeRaw !== undefined) {
       const pincode = pincodeRaw && /^[1-9]\d{5}$/.test(pincodeRaw.trim()) ? pincodeRaw.trim() : null;
       const items = (itemsRaw ?? '')
@@ -41,8 +50,12 @@ export class CollectionCentersController {
       const lng = lngRaw !== undefined ? Number(lngRaw) : NaN;
       return this.labCentres.nearby({ pincode, items, lat: Number.isFinite(lat) ? lat : null, lng: Number.isFinite(lng) ? lng : null });
     }
+    const city = cityId ? await this.prisma.city.findUnique({ where: { id: cityId }, select: { id: true, name: true } }) : null;
     const centres = await this.prisma.collectionCenter.findMany({
-      where: { status: 'ACTIVE' },
+      where: {
+        status: 'ACTIVE',
+        ...(city ? { OR: [{ cityId: city.id }, { cityId: null, address: { contains: city.name, mode: 'insensitive' } }] } : {}),
+      },
       select: { id: true, name: true, address: true, phone: true, lat: true, lng: true },
       orderBy: { name: 'asc' },
     });

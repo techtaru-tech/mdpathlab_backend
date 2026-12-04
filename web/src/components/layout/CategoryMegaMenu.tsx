@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { CheckCircle2, ChevronDown, ChevronRight, Clock, MapPin, PhoneCall } from "lucide-react";
+import { CheckCircle2, ChevronDown, ChevronRight, Clock, LocateFixed, MapPin, Navigation, Phone, PhoneCall } from "lucide-react";
 import { useCategories } from "@/lib/categories";
 import { CategoryIcon, sortCategoriesFeaturedFirst, websiteCategories } from "@/lib/categoryIcons";
 import type { ApiCategory, CategoryItemPreview } from "@/lib/catalogue";
 import { collectionCentresApi, type CollectionCentre } from "@/lib/api";
+import { getCurrentPosition } from "@/lib/geolocation";
+import { useSelectedCity } from "@/lib/selectedCity";
 
 // Sidebar sections for the Full Body Checkup panel specifically — this category's dropdown
 // follows a different, richer reference pattern (left sub-nav + switchable content) than every
@@ -245,39 +247,121 @@ function PlainTestGrid({
 }
 
 /** Real collection centers (same data the booking flow uses) — no fabricated diagnostic-centre data. */
+type NearCentre = CollectionCentre & { distanceKm: number | null };
+
+/**
+ * "Diagnostic centres near you": the centres in the visitor's chosen city, with how many there are. "Use my location"
+ * adds each centre's distance and puts the nearest first. A city with none shows the other centres instead.
+ */
 function DiagnosticCentrePane() {
-  const [centres, setCentres] = useState<CollectionCentre[] | null>(null);
+  const { city } = useSelectedCity();
+  const [pos, setPos] = useState<{ lat: number; lng: number } | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [centres, setCentres] = useState<NearCentre[] | null>(null);
+  // True when the chosen city has no centre and the list shows centres elsewhere.
+  const [elsewhere, setElsewhere] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    collectionCentresApi
-      .list()
-      .then((rows) => {
-        if (!cancelled) setCentres(rows);
-      })
-      .catch(() => {
+    setCentres(null);
+    (async () => {
+      try {
+        let rows = await collectionCentresApi.inCity(city?.id, pos);
+        let other = false;
+        if (city && rows.length === 0) {
+          rows = await collectionCentresApi.inCity(undefined, pos);
+          other = true;
+        }
+        if (!cancelled) {
+          setCentres(rows);
+          setElsewhere(other);
+        }
+      } catch {
         if (!cancelled) setCentres([]);
-      });
+      }
+    })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [city?.id, pos]);
 
-  if (centres === null) return <p className="text-sm text-muted-foreground">Loading collection centres…</p>;
-  if (centres.length === 0) return <p className="text-sm text-muted-foreground">No collection centres listed yet.</p>;
+  async function locate() {
+    setLocating(true);
+    const p = await getCurrentPosition();
+    setLocating(false);
+    if (p) setPos(p);
+  }
+
+  const place = city?.name ?? "your area";
+  const count = elsewhere ? 0 : (centres?.length ?? 0);
 
   return (
-    <div className="grid grid-cols-2 gap-3">
-      {centres.slice(0, 6).map((c) => (
-        <div key={c.id} className="rounded-xl border border-border p-3">
-          <p className="flex items-start gap-2 text-sm font-bold">
-            <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-            {c.name}
-          </p>
-          <p className="mt-1 pl-6 text-xs text-muted-foreground">{c.address}</p>
-          {c.phone ? <p className="mt-1 pl-6 text-xs font-semibold text-primary">{c.phone}</p> : null}
-        </div>
-      ))}
+    <div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="flex items-center gap-2 text-sm font-extrabold">
+          Diagnostic centres near you
+          {centres ? (
+            <span className="rounded-full bg-primary-soft px-2 py-0.5 text-[11px] font-bold text-primary">
+              {count} in {place}
+            </span>
+          ) : null}
+        </p>
+        <button
+          type="button"
+          onClick={locate}
+          disabled={locating}
+          className="flex items-center gap-1.5 rounded-full border border-primary/30 px-3 py-1 text-[11px] font-bold text-primary hover:bg-primary-soft disabled:opacity-60"
+        >
+          <LocateFixed className="h-3.5 w-3.5" /> {locating ? "Finding you…" : pos ? "Nearest first" : "Use my location"}
+        </button>
+      </div>
+
+      {centres === null ? (
+        <p className="mt-3 text-sm text-muted-foreground">Finding centres near you…</p>
+      ) : centres.length === 0 ? (
+        <p className="mt-3 text-sm text-muted-foreground">No diagnostic centre listed yet — book a free home sample collection instead.</p>
+      ) : (
+        <>
+          {elsewhere ? (
+            <p className="mt-2 text-xs font-semibold text-warning">No centre in {place} yet — home collection is available. Our other centres:</p>
+          ) : null}
+          <div className="mt-3 grid max-h-[300px] grid-cols-2 gap-3 overflow-y-auto pr-1">
+            {centres.map((c) => (
+              <div key={c.id} className="rounded-xl border border-border p-3">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="flex items-start gap-2 text-sm font-bold">
+                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                    {c.name}
+                  </p>
+                  {c.distanceKm != null ? (
+                    <span className="shrink-0 rounded-full bg-success/10 px-2 py-0.5 text-[10px] font-bold text-success">{c.distanceKm} km</span>
+                  ) : null}
+                </div>
+                <p className="mt-1 pl-6 text-xs text-muted-foreground">{c.address}</p>
+                <div className="mt-2 flex flex-wrap gap-3 pl-6 text-xs font-semibold">
+                  {c.phone ? (
+                    <a href={`tel:${c.phone}`} className="flex items-center gap-1 text-primary hover:underline">
+                      <Phone className="h-3 w-3" /> {c.phone}
+                    </a>
+                  ) : null}
+                  <a
+                    href={
+                      c.lat != null && c.lng != null
+                        ? `https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lng}`
+                        : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}`
+                    }
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center gap-1 text-primary hover:underline"
+                  >
+                    <Navigation className="h-3 w-3" /> Directions
+                  </a>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -372,10 +456,7 @@ function FullBodyCheckupPanel({ category, onNavigate }: { category: ApiCategory;
           )
         ) : section === "Diagnostic Centre" ? (
           <>
-            <p className="text-sm font-extrabold">Diagnostic Centre</p>
-            <div className="mt-3">
-              <DiagnosticCentrePane />
-            </div>
+            <DiagnosticCentrePane />
           </>
         ) : section === "Health Tips" ? (
           <>
