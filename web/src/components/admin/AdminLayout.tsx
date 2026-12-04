@@ -33,6 +33,7 @@ const partnersNavItems = [
   { to: "/admin/partners" as const, label: "Doctors & Clinics", icon: Stethoscope },
   { to: "/admin/referrals" as const, label: "Referrals", icon: Share2 },
   { to: "/admin/payouts" as const, label: "Payouts", icon: Wallet },
+  { to: "/admin/phlebo-commission" as const, label: "Phlebo Commission", icon: Percent },
 ];
 
 const locationsNavItems = [

@@ -14,6 +14,7 @@ export const navItems = [
   { to: "/lab/phlebotomists" as const, label: "Phlebotomists", icon: Truck },
   { to: "/lab/partners" as const, label: "Doctors & Clinics", icon: Stethoscope },
   { to: "/lab/partner-payouts" as const, label: "Doctor Payouts", icon: Wallet },
+  { to: "/lab/phlebo-commission" as const, label: "Phlebo Commission", icon: Truck },
   { to: "/lab/catalogue" as const, label: "Tests, Packages & Radiology", icon: FlaskConical },
   { to: "/lab/service-areas" as const, label: "Service Areas", icon: MapPin },
   { to: "/lab/careers" as const, label: "Careers", icon: Briefcase },

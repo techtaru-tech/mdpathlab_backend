@@ -40,6 +40,7 @@ import { Route as AdminOffersRouteImport } from './routes/admin.offers'
 import { Route as AdminPartnerSettingsRouteImport } from './routes/admin.partner-settings'
 import { Route as AdminPatientsRouteImport } from './routes/admin.patients'
 import { Route as AdminPayoutsRouteImport } from './routes/admin.payouts'
+import { Route as AdminPhleboCommissionRouteImport } from './routes/admin.phlebo-commission'
 import { Route as AdminPhlebotomistsRouteImport } from './routes/admin.phlebotomists'
 import { Route as AdminPincodeNotifyRouteImport } from './routes/admin.pincode-notify'
 import { Route as AdminPrescriptionsRouteImport } from './routes/admin.prescriptions'
@@ -59,6 +60,7 @@ import { Route as LabCatalogueRouteImport } from './routes/lab.catalogue'
 import { Route as LabHomeVisitsRouteImport } from './routes/lab.home-visits'
 import { Route as LabLoginRouteImport } from './routes/lab.login'
 import { Route as LabPartnerPayoutsRouteImport } from './routes/lab.partner-payouts'
+import { Route as LabPhleboCommissionRouteImport } from './routes/lab.phlebo-commission'
 import { Route as LabPhlebotomistsRouteImport } from './routes/lab.phlebotomists'
 import { Route as LabServiceAreasRouteImport } from './routes/lab.service-areas'
 import { Route as PackagesIndexRouteImport } from './routes/packages.index'
@@ -253,6 +255,11 @@ const AdminPayoutsRoute = AdminPayoutsRouteImport.update({
   path: '/admin/payouts',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminPhleboCommissionRoute = AdminPhleboCommissionRouteImport.update({
+  id: '/admin/phlebo-commission',
+  path: '/admin/phlebo-commission',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminPhlebotomistsRoute = AdminPhlebotomistsRouteImport.update({
   id: '/admin/phlebotomists',
   path: '/admin/phlebotomists',
@@ -346,6 +353,11 @@ const LabLoginRoute = LabLoginRouteImport.update({
 const LabPartnerPayoutsRoute = LabPartnerPayoutsRouteImport.update({
   id: '/lab/partner-payouts',
   path: '/lab/partner-payouts',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LabPhleboCommissionRoute = LabPhleboCommissionRouteImport.update({
+  id: '/lab/phlebo-commission',
+  path: '/lab/phlebo-commission',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LabPhlebotomistsRoute = LabPhlebotomistsRouteImport.update({
@@ -572,6 +584,7 @@ export interface FileRoutesByFullPath {
   '/admin/partner-settings': typeof AdminPartnerSettingsRoute
   '/admin/patients': typeof AdminPatientsRoute
   '/admin/payouts': typeof AdminPayoutsRoute
+  '/admin/phlebo-commission': typeof AdminPhleboCommissionRoute
   '/admin/phlebotomists': typeof AdminPhlebotomistsRoute
   '/admin/pincode-notify': typeof AdminPincodeNotifyRoute
   '/admin/prescriptions': typeof AdminPrescriptionsRoute
@@ -588,6 +601,7 @@ export interface FileRoutesByFullPath {
   '/lab/home-visits': typeof LabHomeVisitsRoute
   '/lab/login': typeof LabLoginRoute
   '/lab/partner-payouts': typeof LabPartnerPayoutsRoute
+  '/lab/phlebo-commission': typeof LabPhleboCommissionRoute
   '/lab/phlebotomists': typeof LabPhlebotomistsRoute
   '/lab/service-areas': typeof LabServiceAreasRoute
   '/packages/$slug': typeof PackagesSlugRoute
@@ -662,6 +676,7 @@ export interface FileRoutesByTo {
   '/admin/partner-settings': typeof AdminPartnerSettingsRoute
   '/admin/patients': typeof AdminPatientsRoute
   '/admin/payouts': typeof AdminPayoutsRoute
+  '/admin/phlebo-commission': typeof AdminPhleboCommissionRoute
   '/admin/phlebotomists': typeof AdminPhlebotomistsRoute
   '/admin/pincode-notify': typeof AdminPincodeNotifyRoute
   '/admin/prescriptions': typeof AdminPrescriptionsRoute
@@ -678,6 +693,7 @@ export interface FileRoutesByTo {
   '/lab/home-visits': typeof LabHomeVisitsRoute
   '/lab/login': typeof LabLoginRoute
   '/lab/partner-payouts': typeof LabPartnerPayoutsRoute
+  '/lab/phlebo-commission': typeof LabPhleboCommissionRoute
   '/lab/phlebotomists': typeof LabPhlebotomistsRoute
   '/lab/service-areas': typeof LabServiceAreasRoute
   '/packages/$slug': typeof PackagesSlugRoute
@@ -753,6 +769,7 @@ export interface FileRoutesById {
   '/admin/partner-settings': typeof AdminPartnerSettingsRoute
   '/admin/patients': typeof AdminPatientsRoute
   '/admin/payouts': typeof AdminPayoutsRoute
+  '/admin/phlebo-commission': typeof AdminPhleboCommissionRoute
   '/admin/phlebotomists': typeof AdminPhlebotomistsRoute
   '/admin/pincode-notify': typeof AdminPincodeNotifyRoute
   '/admin/prescriptions': typeof AdminPrescriptionsRoute
@@ -769,6 +786,7 @@ export interface FileRoutesById {
   '/lab/home-visits': typeof LabHomeVisitsRoute
   '/lab/login': typeof LabLoginRoute
   '/lab/partner-payouts': typeof LabPartnerPayoutsRoute
+  '/lab/phlebo-commission': typeof LabPhleboCommissionRoute
   '/lab/phlebotomists': typeof LabPhlebotomistsRoute
   '/lab/service-areas': typeof LabServiceAreasRoute
   '/packages/$slug': typeof PackagesSlugRoute
@@ -845,6 +863,7 @@ export interface FileRouteTypes {
     | '/admin/partner-settings'
     | '/admin/patients'
     | '/admin/payouts'
+    | '/admin/phlebo-commission'
     | '/admin/phlebotomists'
     | '/admin/pincode-notify'
     | '/admin/prescriptions'
@@ -861,6 +880,7 @@ export interface FileRouteTypes {
     | '/lab/home-visits'
     | '/lab/login'
     | '/lab/partner-payouts'
+    | '/lab/phlebo-commission'
     | '/lab/phlebotomists'
     | '/lab/service-areas'
     | '/packages/$slug'
@@ -935,6 +955,7 @@ export interface FileRouteTypes {
     | '/admin/partner-settings'
     | '/admin/patients'
     | '/admin/payouts'
+    | '/admin/phlebo-commission'
     | '/admin/phlebotomists'
     | '/admin/pincode-notify'
     | '/admin/prescriptions'
@@ -951,6 +972,7 @@ export interface FileRouteTypes {
     | '/lab/home-visits'
     | '/lab/login'
     | '/lab/partner-payouts'
+    | '/lab/phlebo-commission'
     | '/lab/phlebotomists'
     | '/lab/service-areas'
     | '/packages/$slug'
@@ -1025,6 +1047,7 @@ export interface FileRouteTypes {
     | '/admin/partner-settings'
     | '/admin/patients'
     | '/admin/payouts'
+    | '/admin/phlebo-commission'
     | '/admin/phlebotomists'
     | '/admin/pincode-notify'
     | '/admin/prescriptions'
@@ -1041,6 +1064,7 @@ export interface FileRouteTypes {
     | '/lab/home-visits'
     | '/lab/login'
     | '/lab/partner-payouts'
+    | '/lab/phlebo-commission'
     | '/lab/phlebotomists'
     | '/lab/service-areas'
     | '/packages/$slug'
@@ -1116,6 +1140,7 @@ export interface RootRouteChildren {
   AdminPartnerSettingsRoute: typeof AdminPartnerSettingsRoute
   AdminPatientsRoute: typeof AdminPatientsRoute
   AdminPayoutsRoute: typeof AdminPayoutsRoute
+  AdminPhleboCommissionRoute: typeof AdminPhleboCommissionRoute
   AdminPhlebotomistsRoute: typeof AdminPhlebotomistsRoute
   AdminPincodeNotifyRoute: typeof AdminPincodeNotifyRoute
   AdminPrescriptionsRoute: typeof AdminPrescriptionsRoute
@@ -1132,6 +1157,7 @@ export interface RootRouteChildren {
   LabHomeVisitsRoute: typeof LabHomeVisitsRoute
   LabLoginRoute: typeof LabLoginRoute
   LabPartnerPayoutsRoute: typeof LabPartnerPayoutsRoute
+  LabPhleboCommissionRoute: typeof LabPhleboCommissionRoute
   LabPhlebotomistsRoute: typeof LabPhlebotomistsRoute
   LabServiceAreasRoute: typeof LabServiceAreasRoute
   PackagesSlugRoute: typeof PackagesSlugRoute
@@ -1395,6 +1421,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminPayoutsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/phlebo-commission': {
+      id: '/admin/phlebo-commission'
+      path: '/admin/phlebo-commission'
+      fullPath: '/admin/phlebo-commission'
+      preLoaderRoute: typeof AdminPhleboCommissionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/phlebotomists': {
       id: '/admin/phlebotomists'
       path: '/admin/phlebotomists'
@@ -1526,6 +1559,13 @@ declare module '@tanstack/react-router' {
       path: '/lab/partner-payouts'
       fullPath: '/lab/partner-payouts'
       preLoaderRoute: typeof LabPartnerPayoutsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lab/phlebo-commission': {
+      id: '/lab/phlebo-commission'
+      path: '/lab/phlebo-commission'
+      fullPath: '/lab/phlebo-commission'
+      preLoaderRoute: typeof LabPhleboCommissionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/lab/phlebotomists': {
@@ -1828,6 +1868,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminPartnerSettingsRoute: AdminPartnerSettingsRoute,
   AdminPatientsRoute: AdminPatientsRoute,
   AdminPayoutsRoute: AdminPayoutsRoute,
+  AdminPhleboCommissionRoute: AdminPhleboCommissionRoute,
   AdminPhlebotomistsRoute: AdminPhlebotomistsRoute,
   AdminPincodeNotifyRoute: AdminPincodeNotifyRoute,
   AdminPrescriptionsRoute: AdminPrescriptionsRoute,
@@ -1844,6 +1885,7 @@ const rootRouteChildren: RootRouteChildren = {
   LabHomeVisitsRoute: LabHomeVisitsRoute,
   LabLoginRoute: LabLoginRoute,
   LabPartnerPayoutsRoute: LabPartnerPayoutsRoute,
+  LabPhleboCommissionRoute: LabPhleboCommissionRoute,
   LabPhlebotomistsRoute: LabPhlebotomistsRoute,
   LabServiceAreasRoute: LabServiceAreasRoute,
   PackagesSlugRoute: PackagesSlugRoute,
