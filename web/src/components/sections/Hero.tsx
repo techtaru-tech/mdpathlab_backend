@@ -11,10 +11,6 @@ import {
   Star,
   UploadCloud,
 } from "lucide-react";
-import heroPathologist from "@/assets/hero-pathologist.jpg";
-import heroEssential from "@/assets/hero-essential.jpg";
-import heroAdvanced from "@/assets/hero-advanced.jpg";
-import heroSenior from "@/assets/hero-senior.jpg";
 import { ActionButton } from "@/components/ui-kit/ActionButton";
 import {
   Carousel,
@@ -31,6 +27,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { Pkg } from "@/data/site";
+import { brandSlide, packageSlides, type HeroSlide } from "@/lib/heroSlides";
 import { ApiError, prescriptionsApi } from "@/lib/api";
 import { useCategories } from "@/lib/categories";
 import { OPEN_PRESCRIPTION_UPLOAD_EVENT } from "@/components/sections/ServiceCategories";
@@ -39,79 +36,8 @@ import { cn } from "@/lib/utils";
 
 const quickSearches = ["Full Body Checkup", "Thyroid", "Vitamin D", "CBC", "HbA1c"];
 
-type Slide = {
-  id: string;
-  kind: "brand" | "package";
-  eyebrow: string;
-  title: string;
-  accent?: string;
-  description: string;
-  tests?: number;
-  price?: number;
-  mrp?: number;
-  slug?: string;
-  image: string;
-  alt: string;
-};
-
-const brandSlide: Slide = {
-  id: "brand",
-  kind: "brand",
-  eyebrow: "NABL + CAP accredited",
-  title: "Lab-grade diagnostics,",
-  accent: "delivered to your doorstep",
-  description:
-    "Book 4,500+ tests and full body health packages with free home sample collection, same-day reports and a complimentary doctor consultation.",
-  image: heroPathologist,
-  alt: "MD Path Lab pathologist standing in a NABL accredited diagnostic laboratory",
-};
-
-// The three most booked packages. Words are fixed here; price, MRP and parameter count come from the live catalogue
-// (the numbers below only show until it loads), so the banner always matches the package page.
-const packageSlides: Slide[] = [
-  {
-    id: "md-care-0-1-md-basic-care",
-    kind: "package",
-    eyebrow: "Most booked · Yearly check",
-    title: "MD Care Basic",
-    description: "Your essential yearly check — sugar, thyroid, liver, kidney and cholesterol.",
-    tests: 63,
-    price: 799,
-    mrp: 2200,
-    slug: "md-care-0-1-md-basic-care",
-    image: heroEssential,
-    alt: "MD Care Basic full body checkup — home sample collection",
-  },
-  {
-    id: "md-care-01-md-advance-care",
-    kind: "package",
-    eyebrow: "Most booked · Sugar, iron & more",
-    title: "MD Care Advance",
-    description: "Basic Care plus HbA1c, iron, ESR and urine — catch diabetes and anaemia early.",
-    tests: 87,
-    price: 1499,
-    mrp: 3200,
-    slug: "md-care-01-md-advance-care",
-    image: heroAdvanced,
-    alt: "MD Care Advance full body checkup — home sample collection",
-  },
-  {
-    id: "md-care-02-md-complete-care",
-    kind: "package",
-    eyebrow: "Most booked · Complete check",
-    title: "MD Care Complete",
-    description: "Advance Care plus Vitamin D, B12 and Testosterone — your complete health picture.",
-    tests: 90,
-    price: 2499,
-    mrp: 7200,
-    slug: "md-care-02-md-complete-care",
-    image: heroSenior,
-    alt: "MD Care Complete full body checkup — home sample collection",
-  },
-];
-
 /** The slides with live prices (city-aware) where the catalogue has the package. */
-function withLivePrices(live: Pkg[] | undefined): Slide[] {
+function withLivePrices(live: Pkg[] | undefined): HeroSlide[] {
   return [
     brandSlide,
     ...packageSlides.map((slide) => {
@@ -121,7 +47,7 @@ function withLivePrices(live: Pkg[] | undefined): Slide[] {
   ];
 }
 
-function SlidePanel({ slide }: { slide: Slide }) {
+function SlidePanel({ slide }: { slide: HeroSlide }) {
   const discount =
     slide.price && slide.mrp ? Math.round(100 - (slide.price / slide.mrp) * 100) : null;
 

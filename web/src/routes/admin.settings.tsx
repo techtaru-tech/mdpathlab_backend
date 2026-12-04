@@ -10,6 +10,7 @@ import { AdminApiError, adminSettingsApi, type AdminSiteSettings } from "@/lib/a
 import { adminPartnersApi } from "@/lib/admin-partners-api";
 import { apiFileUrl } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { brandSlide, packageSlides } from "@/lib/heroSlides";
 
 export const Route = createFileRoute("/admin/settings")({
   head: () => ({ meta: [{ title: "Settings — MD Path Lab Admin" }, { name: "robots", content: "noindex" }] }),
@@ -30,13 +31,17 @@ const tabs = [
 
 type TabId = (typeof tabs)[number]["id"];
 
+// defaultUrl: what the website shows when nothing has been uploaded here (e.g. the built-in logo), shown so the
+// admin sees what is live.
 function ImageField({
   label,
   currentUrl,
+  defaultUrl,
   onChange,
 }: {
   label: string;
   currentUrl: string | null;
+  defaultUrl?: string;
   onChange: (file: File | null) => void;
 }) {
   const [preview, setPreview] = useState<string | null>(null);
@@ -51,6 +56,13 @@ function ImageField({
             alt={label}
             className="h-16 w-16 shrink-0 rounded-lg border border-border object-contain bg-muted"
           />
+        ) : defaultUrl ? (
+          <span className="relative shrink-0">
+            <img src={defaultUrl} alt={`${label} (default)`} className="h-16 w-16 rounded-lg border border-border object-contain bg-muted" />
+            <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-primary px-1.5 py-0.5 text-[9px] font-bold text-primary-foreground">
+              In use
+            </span>
+          </span>
         ) : (
           <span className="grid h-16 w-16 shrink-0 place-items-center rounded-lg border border-dashed border-border text-muted-foreground">
             <ImageOff className="h-5 w-5" />
@@ -70,6 +82,44 @@ function ImageField({
           />
         </label>
       </div>
+    </div>
+  );
+}
+
+/** The banners on the website's home page right now (the same data the Hero uses), so admin sees what is live. */
+function HomeBannersPreview() {
+  const slides = [brandSlide, ...packageSlides];
+  return (
+    <div>
+      <span className="mb-1.5 block text-xs font-bold text-muted-foreground uppercase">Homepage banners (live on the website)</span>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {slides.map((s, i) => (
+          <a
+            key={s.id}
+            href={s.slug ? `/packages/${s.slug}` : "/"}
+            target="_blank"
+            rel="noreferrer"
+            className="group overflow-hidden rounded-xl border border-border bg-muted hover:border-primary/40"
+          >
+            <span className="relative block h-28 overflow-hidden bg-primary-deep">
+              <img src={s.image} alt={s.alt} className="h-full w-full object-cover object-right transition-transform group-hover:scale-105" />
+              <span className="absolute top-2 left-2 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-bold text-white">Slide {i + 1}</span>
+            </span>
+            <span className="block p-3">
+              <span className="block text-[10px] font-bold tracking-wide text-muted-foreground uppercase">{s.eyebrow}</span>
+              <span className="mt-0.5 block text-sm leading-snug font-extrabold">
+                {s.title}
+                {s.accent ? ` ${s.accent}` : ""}
+              </span>
+              <span className="mt-1 block text-xs text-primary">{s.slug ? "Book Now → package page" : "Brand slide"}</span>
+            </span>
+          </a>
+        ))}
+      </div>
+      <p className="mt-2 text-xs text-muted-foreground">
+        These slides rotate on the home page. Prices come from the packages live. To change a banner&apos;s picture or words, send it to the
+        developer.
+      </p>
     </div>
   );
 }
@@ -249,10 +299,10 @@ function AdminSettingsPage() {
 
       {tab === "general" ? (
         <div className="mt-6 grid gap-5 rounded-2xl border border-border bg-card p-6 shadow-sm sm:grid-cols-2">
-          <ImageField label="Logo" currentUrl={settings.logoUrl} onChange={setLogo} />
-          <ImageField label="Favicon" currentUrl={settings.faviconUrl} onChange={setFavicon} />
+          <ImageField label="Logo" currentUrl={settings.logoUrl} defaultUrl="/logo.png" onChange={setLogo} />
+          <ImageField label="Favicon" currentUrl={settings.faviconUrl} defaultUrl="/favicon.png" onChange={setFavicon} />
           <div className="sm:col-span-2">
-            <ImageField label="Homepage Banner" currentUrl={settings.bannerUrl} onChange={setBanner} />
+            <HomeBannersPreview />
           </div>
 
           <label className="block sm:col-span-2">
