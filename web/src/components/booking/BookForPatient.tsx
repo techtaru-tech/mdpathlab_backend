@@ -10,7 +10,7 @@ import {
   todayIst,
   type PickedTest,
 } from "@/components/admin/booking/BookingFormParts";
-import { collectionCentresApi, type CollectionCentre } from "@/lib/api";
+import { collectionCentresApi, type NearbyCentre } from "@/lib/api";
 import type {
   PartnerBookingInput,
   PartnerBookingQuote,
@@ -51,6 +51,12 @@ type Props = {
   allowedItems?: Set<string> | undefined;
   /** Label for a centre visit, e.g. "Centre visit". */
   centreLabel?: string;
+  /**
+   * The centres a centre visit can be booked at. Default: partner labs' centres (MD Path Lab Collection Centre) that do
+   * every test picked, nearest to the patient's pincode first — so the booking goes to that lab. The lab portal passes
+   * its own centre only.
+   */
+  loadCentres?: (q: { pincode?: string; items: { itemType: string; itemId: string }[] }) => Promise<NearbyCentre[]>;
   onCancel: () => void;
   onBooked: (r: { orderNumber: string; total: number }) => void;
 };
@@ -186,6 +192,7 @@ export function BookForPatient({
   consentLabel,
   allowedItems,
   centreLabel = "Centre visit",
+  loadCentres = (q) => collectionCentresApi.nearby(q),
   onCancel,
   onBooked,
 }: Props) {
@@ -194,8 +201,10 @@ export function BookForPatient({
   const [collectionType, setCollectionType] = useState<"HOME" | "CENTER">("HOME");
   const [addressId, setAddressId] = useState("");
   const [addingAddress, setAddingAddress] = useState(false);
-  const [centres, setCentres] = useState<CollectionCentre[]>([]);
+  const [centres, setCentres] = useState<NearbyCentre[] | null>(null);
   const [centreId, setCentreId] = useState("");
+  // The patient's area, for the nearest centres (filled from their saved address).
+  const [centrePincode, setCentrePincode] = useState("");
   const [tests, setTests] = useState<PickedTest[]>([]);
   const [date, setDate] = useState(todayIst());
   const [slotId, setSlotId] = useState("");
@@ -208,12 +217,41 @@ export function BookForPatient({
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState("");
 
+  // Centres for a centre visit: refetched when the pincode or the tests change; the nearest is selected.
+  const centreItemsKey = tests.map((t) => `${t.itemType}:${t.itemId}`).join(",");
   useEffect(() => {
-    collectionCentresApi
-      .list()
-      .then(setCentres)
-      .catch(() => setCentres([]));
-  }, []);
+    if (collectionType !== "CENTER") return;
+    const pincode = /^[1-9]\d{5}$/.test(centrePincode) ? centrePincode : undefined;
+    if (centrePincode && !pincode) return; // still typing
+    let cancelled = false;
+    setCentres(null);
+    const t = setTimeout(() => {
+      loadCentres({
+        ...(pincode ? { pincode } : {}),
+        items: centreItemsKey
+          ? centreItemsKey.split(",").map((k) => {
+              const [itemType, itemId] = k.split(":");
+              return { itemType: itemType!, itemId: itemId! };
+            })
+          : [],
+      })
+        .then((list) => {
+          if (cancelled) return;
+          setCentres(list);
+          setCentreId(list[0]?.id ?? "");
+          setSlotId("");
+        })
+        .catch(() => {
+          if (!cancelled) setCentres([]);
+        });
+    }, 300);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+    // loadCentres is a stable prop/default; refetch only follows the inputs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [collectionType, centrePincode, centreItemsKey]);
 
   const token = patient?.patientToken ?? "";
   const ready = token && tests.length > 0 && (collectionType === "HOME" ? addressId : centreId);
@@ -292,6 +330,7 @@ export function BookForPatient({
               onVerified={(p) => {
                 setPatient(p);
                 setAddresses(p.addresses);
+                setCentrePincode((p.addresses.find((a) => a.isDefault) ?? p.addresses[0])?.pincode ?? "");
                 setAddressId((p.addresses.find((a) => a.isDefault) ?? p.addresses[0])?.id ?? "");
               }}
             />
@@ -371,21 +410,54 @@ export function BookForPatient({
                   )}
                 </div>
               ) : (
-                <select
-                  value={centreId}
-                  onChange={(e) => {
-                    setCentreId(e.target.value);
-                    setSlotId("");
-                  }}
-                  className={cn(inputClass, "mt-4")}
-                >
-                  <option value="">Choose a collection centre</option>
-                  {centres.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name} — {c.address}
-                    </option>
-                  ))}
-                </select>
+                <div className="mt-4 space-y-3">
+                  <label className="block text-xs font-bold text-muted-foreground">
+                    Patient&apos;s area pincode
+                    <input
+                      value={centrePincode}
+                      onChange={(e) => setCentrePincode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                      inputMode="numeric"
+                      placeholder="e.g. 208012"
+                      className={cn(inputClass, "mt-1 w-40")}
+                    />
+                  </label>
+                  {centres === null ? (
+                    <p className="text-xs text-muted-foreground">Finding centres…</p>
+                  ) : centres.length === 0 ? (
+                    <p className="rounded-xl bg-warning/10 px-3 py-2 text-xs font-semibold text-warning">
+                      No MD Path Lab centre does {tests.length ? "all these tests" : "tests"}
+                      {centrePincode ? ` near ${centrePincode}` : ""} yet — choose home collection.
+                    </p>
+                  ) : (
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {centres.map((c, i) => (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => {
+                            setCentreId(c.id);
+                            setSlotId("");
+                          }}
+                          className={cn(
+                            "rounded-xl border px-3 py-2.5 text-left text-xs transition-colors",
+                            centreId === c.id ? "border-primary bg-primary-soft" : "border-border hover:border-primary/30",
+                          )}
+                        >
+                          <span className="flex items-start justify-between gap-2">
+                            <span className="text-sm font-bold">{c.name}</span>
+                            {c.inYourArea || c.distanceKm != null || i === 0 ? (
+                              <span className="shrink-0 rounded-full bg-success/10 px-2 py-0.5 text-[10px] font-bold text-success">
+                                {c.distanceKm != null ? `${c.distanceKm} km` : c.inYourArea ? "In the area" : "Nearest"}
+                              </span>
+                            ) : null}
+                          </span>
+                          <span className="mt-1 block text-muted-foreground">{c.address}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {!tests.length ? <p className="text-[11px] text-muted-foreground">Add the tests below — the list then shows only centres that do all of them.</p> : null}
+                </div>
               )}
             </Step>
 

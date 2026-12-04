@@ -1,4 +1,4 @@
-import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { LabAuthGuard } from '../lab-auth/lab-auth.guard.js';
 import { PartnerAddressDto, PartnerCreateBookingDto, PartnerQuoteDto, PatientPhoneDto, VerifyPatientDto } from '../partner-bookings/dto/partner-booking.dto.js';
@@ -15,6 +15,12 @@ type LabRequest = { lab: { labId: string } };
 @UseGuards(LabAuthGuard)
 export class LabBookingsController {
   constructor(private readonly bookings: LabBookingsService) {}
+
+  // The lab's own walk-in centre — the only centre a lab books centre visits at.
+  @Get('centre')
+  centre(@Req() req: LabRequest) {
+    return this.bookings.ownCentre(req.lab.labId);
+  }
 
   @Post('patient/otp')
   @Throttle({ default: { limit: 5, ttl: 60_000 } })

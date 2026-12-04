@@ -18,6 +18,7 @@ import {
   labBookingsApi,
   labCatalogueApi,
   labOrdersApi,
+  labOwnCentre,
   labPhlebotomistsApi,
   type LabOrder,
   type LabPhlebotomist,
@@ -193,6 +194,8 @@ function LabBookingsPage() {
             errorText={(err, fallback) => (err instanceof LabApiError ? err.message : fallback)}
             consentLabel="The patient asked us to book these tests for them."
             allowedItems={offered}
+            centreLabel="Visit at our lab"
+            loadCentres={labOwnCentre}
             onCancel={() => setCreating(false)}
             onBooked={(r) => {
               setCreating(false);

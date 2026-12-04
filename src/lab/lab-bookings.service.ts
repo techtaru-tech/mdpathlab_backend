@@ -29,6 +29,17 @@ export class LabBookingsService {
     private readonly jwt: JwtService,
   ) {}
 
+  /** The lab's own walk-in centre (a centre visit booked here is at this lab), as a one-item list like the nearby list. */
+  async ownCentre(labId: string) {
+    const c = await this.prisma.collectionCenter.findUnique({
+      where: { labId },
+      select: { id: true, name: true, address: true, phone: true, lat: true, lng: true, status: true },
+    });
+    if (!c || c.status !== 'ACTIVE') return [];
+    const { status: _s, ...centre } = c;
+    return [{ ...centre, distanceKm: null, inYourArea: true }];
+  }
+
   /** Step 1: an OTP to the patient's mobile (the same message the patient gets to log in). */
   async sendPatientOtp(phone: string) {
     const user = await this.prisma.user.findUnique({ where: { phone }, select: { status: true, role: true } });

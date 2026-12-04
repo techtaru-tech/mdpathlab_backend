@@ -2,6 +2,7 @@ import type { PhlebotomistRatings } from "@/components/admin/PhlebotomistRatings
 import { handleUnauthorized } from "@/lib/unauthorized";
 import type { CareersManagerApi, JobApplication, ManagedJobOpening } from "@/lib/api";
 import type { BookForPatientApi } from "@/components/booking/BookForPatient";
+import type { NearbyCentre } from "@/lib/api";
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3001";
 
 export class LabApiError extends Error {
@@ -312,9 +313,11 @@ export const labBookingsApi: BookForPatientApi = {
     ),
   quote: (input) =>
     request("/lab/bookings/quote", labAuthed({ method: "POST", body: JSON.stringify(input) })),
-  create: (input) =>
-    request("/lab/bookings", labAuthed({ method: "POST", body: JSON.stringify(input) })),
+  create: (input) => request("/lab/bookings", labAuthed({ method: "POST", body: JSON.stringify(input) })),
 };
+
+/** The lab's own walk-in centre (a centre visit booked from the lab portal is at this lab). */
+export const labOwnCentre = () => request<NearbyCentre[]>("/lab/bookings/centre", labAuthed());
 
 export const labCatalogueApi = {
   get: () =>
