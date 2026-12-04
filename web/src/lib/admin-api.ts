@@ -1244,9 +1244,9 @@ export const adminEmailLogsApi = {
     ),
 };
 
-export type AdminCity = { id: string; name: string; slug: string; isActive: boolean };
+export type AdminCity = { id: string; name: string; slug: string; isActive: boolean; freeHomeCollection?: boolean };
 
-export type CityInput = { name: string; slug?: string; isActive?: boolean };
+export type CityInput = { name: string; slug?: string; isActive?: boolean; freeHomeCollection?: boolean };
 
 export const adminCitiesApi = {
   list: () => request<AdminCity[]>("/admin/cities", adminAuthed()),

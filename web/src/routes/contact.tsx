@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Check, Headphones, Mail, MapPin } from "lucide-react";
-import { PageHero } from "@/components/ui-kit/PageHero";
+import contactBanner from "@/assets/contact-banner.jpg";
+import { ImageBanner } from "@/components/ui-kit/ImageBanner";
 import { ActionButton } from "@/components/ui-kit/ActionButton";
 import { ApiError, contactApi } from "@/lib/api";
 
@@ -50,22 +51,28 @@ function ContactPage() {
 
   return (
     <>
-      <PageHero
+      <ImageBanner
         crumb="Contact"
         eyebrow="We're here 24x7"
         title="Talk to an MD Path Lab health advisor"
         description="Not sure which test or package you need? Our advisors help you choose, book a slot and understand your report."
+        image={contactBanner}
+        alt="MD Path Lab health advisor ready to help"
+        highlights={[
+          { icon: Headphones, label: "8400100800", href: "tel:+918400100800" },
+          { icon: Mail, label: "support@mdpathlabs.com", href: "mailto:support@mdpathlabs.com" },
+        ]}
       />
 
       <section className="py-14 lg:py-20">
         <div className="container-page grid gap-8 lg:grid-cols-[0.9fr_1.1fr]">
           <div className="space-y-4">
             {[
-              { icon: Headphones, label: "24x7 helpline", value: "8400100800" },
-              { icon: Mail, label: "Email support", value: "mdpathlabs2021@gmail.com" },
-              { icon: MapPin, label: "Reference lab", value: "MD PATHLAB Uttar Pradesh " },
+              { icon: Headphones, label: "24x7 helpline", value: "8400100800", href: "tel:+918400100800" },
+              { icon: Mail, label: "Email support", value: "support@mdpathlabs.com", href: "mailto:support@mdpathlabs.com" },
+              { icon: MapPin, label: "Reference lab", value: "MD PATHLAB Uttar Pradesh ", href: undefined },
             ].map((c) => (
-              <div key={c.label} className="surface-card flex items-center gap-4 p-6">
+              <a key={c.label} href={c.href} className="surface-card flex items-center gap-4 p-6">
                 <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-primary-soft text-primary">
                   <c.icon className="h-5 w-5" />
                 </span>
@@ -73,7 +80,7 @@ function ContactPage() {
                   <p className="text-xs font-semibold text-muted-foreground">{c.label}</p>
                   <p className="text-base font-bold">{c.value}</p>
                 </div>
-              </div>
+              </a>
             ))}
           </div>
 

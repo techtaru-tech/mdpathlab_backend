@@ -850,11 +850,11 @@ function DashboardPage() {
               <div className="rounded-[var(--radius-lg)] border border-success/20 bg-success-soft p-5">
                 <p className="text-sm font-bold">Need help?</p>
                 <p className="mt-1 text-xs text-muted-foreground">Talk to our health advisors, 24x7.</p>
-                <a href="tel:18001122333" className="mt-3 flex items-center gap-2.5">
+                <a href="tel:+918400100800" className="mt-3 flex items-center gap-2.5">
                   <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-card text-success">
                     <Phone className="h-4 w-4" />
                   </span>
-                  <span className="text-sm font-bold">1800-112-2333</span>
+                  <span className="text-sm font-bold">8400100800</span>
                 </a>
               </div>
             </aside>

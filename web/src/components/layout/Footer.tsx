@@ -98,7 +98,7 @@ export function Footer() {
                 {settings?.phone || "8400100800 (24x7)"}
               </p>
               <p className="flex items-center gap-3">
-                <Mail className="h-4 w-4 shrink-0" /> {settings?.email || "mdpathlabs2021@gmail.com"}
+                <Mail className="h-4 w-4 shrink-0" /> {settings?.email || "support@mdpathlabs.com"}
               </p>
               <p className="flex items-start gap-3 whitespace-pre-line">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0" />

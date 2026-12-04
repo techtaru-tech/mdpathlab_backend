@@ -323,7 +323,14 @@ export class OrdersService {
     // Additional collection charge: by the straight-line distance from the matched lab's pin to the address pin, using
     // admin's distance rules (e.g. above 5 km ₹60, above 10 km ₹150). Without both pins nothing is charged.
     const settings = await this.settingsService.getOrCreate();
-    const tiers = chargeTiers(settings);
+    // A city with free home collection (admin → Cities; Kanpur) never pays the distance charge: no charge rules apply.
+    let freeCollection = false;
+    if (collectionType === 'HOME' && address?.city) {
+      const freeCities = await this.prisma.city.findMany({ where: { freeHomeCollection: true }, select: { name: true } });
+      const where = address.city.toLowerCase();
+      freeCollection = freeCities.some((c) => where.includes(c.name.toLowerCase()));
+    }
+    const tiers = freeCollection ? [] : chargeTiers(settings);
     let labDistanceKm: number | null = null;
     if (labId && collectionType === 'HOME' && address?.lat && address?.lng) {
       const lab = await this.prisma.lab.findUnique({ where: { id: labId }, select: { lat: true, lng: true } });
@@ -338,7 +345,7 @@ export class OrdersService {
           // Customers see MD Path Lab, never the partner lab's own name.
           nearestCentreName: matchedLabName ? LAB_CENTRE_NAME : null,
         }
-      : collectionType === 'HOME'
+      : collectionType === 'HOME' && !freeCollection
         ? await this.computeHomeCollectionFee(address)
         : { fee: 0, calculable: true, distanceKm: null, withinRange: true, nearestCentreName: null };
     // Go Green: digital reports by default. Printed reports add nothing to the bill — the patient agrees to pay the

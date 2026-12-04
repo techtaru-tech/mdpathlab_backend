@@ -12,6 +12,11 @@ export class CreateCityDto {
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
+
+  // Home collection is free here (no distance charge).
+  @IsOptional()
+  @IsBoolean()
+  freeHomeCollection?: boolean;
 }
 
 export class UpdateCityDto {
@@ -27,4 +32,8 @@ export class UpdateCityDto {
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  freeHomeCollection?: boolean;
 }

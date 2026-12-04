@@ -20,7 +20,7 @@ export class AdminCitiesController {
     if (!slug) throw new BadRequestException('Could not derive a slug from this name — provide one explicitly');
     const existing = await this.prisma.city.findUnique({ where: { slug } });
     if (existing) throw new ConflictException('A city with this slug already exists');
-    return this.prisma.city.create({ data: { name: dto.name, slug, isActive: dto.isActive ?? true } });
+    return this.prisma.city.create({ data: { name: dto.name, slug, isActive: dto.isActive ?? true, freeHomeCollection: dto.freeHomeCollection ?? false } });
   }
 
   @Patch(':id')
@@ -39,6 +39,7 @@ export class AdminCitiesController {
         ...(dto.name !== undefined ? { name: dto.name } : {}),
         ...(dto.slug !== undefined ? { slug: dto.slug } : {}),
         ...(dto.isActive !== undefined ? { isActive: dto.isActive } : {}),
+        ...(dto.freeHomeCollection !== undefined ? { freeHomeCollection: dto.freeHomeCollection } : {}),
       },
     });
   }

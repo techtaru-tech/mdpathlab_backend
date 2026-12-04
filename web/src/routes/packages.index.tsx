@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Check, ChevronRight, FileText, Home, Sparkles, Timer, Users } from "lucide-react";
+import { Check, FileText, Home, Sparkles, Timer, Users } from "lucide-react";
+import { ImageBanner } from "@/components/ui-kit/ImageBanner";
 import packagesBanner from "@/assets/packages-banner.jpg";
 import { catalogueApi } from "@/lib/catalogue";
 import { useSelectedCity } from "@/lib/selectedCity";
@@ -57,7 +58,18 @@ function PackagesPage() {
 
   return (
     <>
-      <PackagesBanner />
+      <ImageBanner
+        crumb="Full body checkup"
+        eyebrow="Health packages"
+        title="Full body health checkups designed by our pathologists"
+        description="Every package is built around a life stage, reviewed by our medical board, with a free consultation to walk you through your results."
+        image={packagesBanner}
+        alt="Full body health checkup with free home sample collection"
+        highlights={[
+          { icon: Home, label: "Free home sample collection" },
+          { icon: FileText, label: "Reports within 24 hours" },
+        ]}
+      />
 
       <section className="py-12 lg:py-16">
         <div className="container-page">
@@ -181,54 +193,5 @@ function PackagesPage() {
         </div>
       </section>
     </>
-  );
-}
-
-/**
- * Top banner: the picture fills the banner from the right; the heading sits on its empty left side, over a soft
- * fade so the text stays readable whatever the picture. Swap the picture in src/assets/packages-banner.jpg.
- */
-function PackagesBanner() {
-  return (
-    <section className="mesh-hero border-b border-border">
-      <div className="container-page pt-6 pb-10 lg:pb-12">
-        <nav className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-          <Link to="/" className="hover:text-primary">
-            Home
-          </Link>
-          <ChevronRight className="h-3.5 w-3.5" />
-          <span className="text-primary">Full body checkup</span>
-        </nav>
-
-        <div className="relative mt-5 overflow-hidden rounded-[1.75rem] bg-primary-deep shadow-[var(--shadow-lift)]">
-          <img
-            src={packagesBanner}
-            alt="Full body health checkup with free home sample collection"
-            className="absolute inset-0 h-full w-full object-cover object-right"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-primary-deep via-primary-deep/85 to-transparent sm:via-primary-deep/60 lg:via-primary-deep/30" />
-
-          <div className="relative z-10 flex min-h-[340px] max-w-xl flex-col justify-center px-6 py-10 sm:min-h-[380px] sm:px-10 lg:px-14">
-            <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-primary-foreground/15 px-3 py-1 text-[11px] font-bold tracking-wide text-primary-foreground uppercase">
-              <Sparkles className="h-3.5 w-3.5" /> Health packages
-            </span>
-            <h1 className="text-balance-tight mt-4 text-3xl leading-[1.1] font-extrabold text-primary-foreground sm:text-4xl lg:text-5xl">
-              Full body health checkups designed by our pathologists
-            </h1>
-            <p className="mt-4 max-w-md text-sm leading-relaxed text-primary-foreground/80 sm:text-base">
-              Every package is built around a life stage, reviewed by our medical board, with a free consultation to walk you through your results.
-            </p>
-            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold text-primary-foreground/90">
-              <span className="flex items-center gap-1.5">
-                <Home className="h-3.5 w-3.5" /> Free home sample collection
-              </span>
-              <span className="flex items-center gap-1.5">
-                <FileText className="h-3.5 w-3.5" /> Reports within 24 hours
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
   );
 }

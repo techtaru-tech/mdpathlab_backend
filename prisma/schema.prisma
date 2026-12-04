@@ -524,10 +524,12 @@ model SlotAvailability {
 // app and its dedicated API surface are Phase 2 — see the development plan.
 
 model City {
-  id       String  @id @default(cuid())
-  name     String
-  slug     String  @unique
-  isActive Boolean @default(true)
+  id                 String  @id @default(cuid())
+  name               String
+  slug               String  @unique
+  isActive           Boolean @default(true)
+  // Home collection costs nothing here: the distance charge (e.g. above 5 km / 10 km) is never added. Kanpur.
+  freeHomeCollection Boolean @default(false)
 
   collectionCenters CollectionCenter[]
   cityPrices        CityPrice[]

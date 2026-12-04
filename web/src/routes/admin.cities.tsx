@@ -120,6 +120,17 @@ function AdminCitiesPage() {
     }
   }
 
+  // Free home collection: no distance charge for addresses in this city.
+  async function toggleFreeCollection(c: AdminCity) {
+    setSavingStatusId(c.id);
+    try {
+      const updated = await adminCitiesApi.update(c.id, { name: c.name, freeHomeCollection: !c.freeHomeCollection });
+      setCities((prev) => prev.map((x) => (x.id === c.id ? updated : x)));
+    } finally {
+      setSavingStatusId(null);
+    }
+  }
+
   async function handleDelete(id: string) {
     if (!window.confirm("Delete this city? This can't be undone.")) return;
     try {
@@ -171,19 +182,20 @@ function AdminCitiesPage() {
               <Th>City</Th>
               <Th>Slug</Th>
               <Th>Status</Th>
+              <Th>Home collection</Th>
               <Th />
             </tr>
           </thead>
           <tbody>
             {loading ? (
-              <TableLoadingState colSpan={4} />
+              <TableLoadingState colSpan={5} />
             ) : cities.length === 0 ? (
-              <TableEmptyState icon={Building2} message="No cities yet — add one to show it on the website." colSpan={4} />
+              <TableEmptyState icon={Building2} message="No cities yet — add one to show it on the website." colSpan={5} />
             ) : (
               cities.map((c) =>
                 editingId === c.id ? (
                   <tr key={c.id}>
-                    <td colSpan={4} className="border-b border-border p-4">
+                    <td colSpan={5} className="border-b border-border p-4">
                       <CityForm
                         initial={{ name: c.name, slug: c.slug }}
                         saving={saving}
@@ -203,6 +215,16 @@ function AdminCitiesPage() {
                     <Td>
                       <button onClick={() => toggleStatus(c)} disabled={savingStatusId === c.id} className="disabled:opacity-60">
                         <StatusBadge tone={c.isActive ? "success" : "danger"}>{c.isActive ? "Active" : "Inactive"}</StatusBadge>
+                      </button>
+                    </Td>
+                    <Td>
+                      <button
+                        onClick={() => toggleFreeCollection(c)}
+                        disabled={savingStatusId === c.id}
+                        title="Click to switch. Free = no distance charge (e.g. above 5 km / 10 km) for addresses in this city."
+                        className="disabled:opacity-60"
+                      >
+                        <StatusBadge tone={c.freeHomeCollection ? "success" : "neutral"}>{c.freeHomeCollection ? "Free" : "Distance charge"}</StatusBadge>
                       </button>
                     </Td>
                     <Td align="right">
