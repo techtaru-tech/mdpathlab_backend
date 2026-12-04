@@ -6,6 +6,7 @@ jest.mock('./partner-documents', () => ({ partnerDocumentStorage: {} }));
 
 import { PartnersModule } from './partners.module';
 import { PartnersEnabledGuard } from './partners-feature';
+import { PartnersService } from './partners.service';
 import { PartnerAuthController } from './partner-auth.controller';
 import { PartnerPortalController } from './partner-portal.controller';
 
@@ -19,8 +20,9 @@ describe('PartnersModule stays self-contained', () => {
     }
   });
 
-  it('exports nothing for other modules to depend on', () => {
-    expect(Reflect.getMetadata(MODULE_METADATA.EXPORTS, PartnersModule) ?? []).toEqual([]);
+  // Only the partners service, for the lab portal's Doctors & Clinics screens (PayoutsModule) — nothing else.
+  it('exports only PartnersService (for the lab portal)', () => {
+    expect(Reflect.getMetadata(MODULE_METADATA.EXPORTS, PartnersModule) ?? []).toEqual([PartnersService]);
   });
 
   it('puts every partner-facing controller behind the feature switch', () => {

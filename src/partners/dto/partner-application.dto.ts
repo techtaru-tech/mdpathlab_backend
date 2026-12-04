@@ -144,3 +144,10 @@ export class RequirementsQueryDto {
   @MaxLength(40)
   clinicTypeCode?: string;
 }
+
+/** The lab a doctor / clinic applies to. */
+export class ChooseLabDto {
+  @IsString()
+  @MaxLength(40)
+  labId!: string;
+}

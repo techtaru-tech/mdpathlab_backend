@@ -658,6 +658,7 @@ model Lab {
   serviceAreaRequests LabServiceAreaRequest[]
   jobOpenings         JobOpening[]
   collectionCentre    CollectionCenter?
+  referralPartners    ReferralPartner[]
 
   @@map("labs")
 }
@@ -1659,6 +1660,7 @@ enum PartnerActorType {
   PARTNER
   ADMIN
   SYSTEM
+  LAB
 }
 
 enum PartnerDocumentKind {
@@ -1697,6 +1699,10 @@ model ReferralPartner {
   email                 String?
   status                ReferralPartnerStatus @default(DRAFT)
   declarationAcceptedAt DateTime?
+  // The lab the doctor / clinic applied to: that lab reviews the application, sets the MOU and pays the withdrawals
+  // (admin can see and override everything). Null: managed by admin.
+  labId                 String?
+  lab                   Lab?                  @relation(fields: [labId], references: [id], onDelete: SetNull)
   submittedAt           DateTime?
   // The document requirements the application was checked against when it was submitted.
   submittedRequirements Json?
@@ -1718,6 +1724,7 @@ model ReferralPartner {
 
   @@unique([type, phone])
   @@index([type, status, createdAt])
+  @@index([labId, status])
   @@map("referral_partners")
 }
 

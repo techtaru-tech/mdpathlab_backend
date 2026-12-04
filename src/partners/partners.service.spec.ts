@@ -48,6 +48,8 @@ function setup(partner = partnerRow()) {
     doctorProfile: { upsert: jest.fn().mockResolvedValue({}) },
     clinicProfile: { upsert: jest.fn().mockResolvedValue({}) },
     adminAuditLog: { create: jest.fn().mockResolvedValue({}) },
+    // No active labs by default, so an application needs no lab (tests that need labs set a count).
+    lab: { count: jest.fn().mockResolvedValue(0) },
   };
   const prisma = { ...db, $transaction: jest.fn((cb: (tx: typeof db) => unknown) => cb(db)) };
   const jwt = { signAsync: jest.fn().mockResolvedValue('token') };
@@ -196,6 +198,22 @@ describe('PartnersService — application', () => {
     expect(db.referralPartnerEvent.create).toHaveBeenCalledWith({ data: expect.objectContaining({ event: 'SUBMITTED', fromStatus: 'DRAFT', toStatus: 'PENDING' }) });
     expect(notifications.notifyAdmins).toHaveBeenCalled();
     expect(emails.submitted).toHaveBeenCalled();
+  });
+
+  it('needs a lab chosen when there are labs to choose from', async () => {
+    const docs = [
+      { kind: 'MEDICAL_REGISTRATION_CERTIFICATE', removedAt: null },
+      { kind: 'IDENTITY_PROOF', removedAt: null },
+    ];
+    const { service, db } = setup(partnerRow({ documents: docs }));
+    db.lab.count.mockResolvedValue(2);
+    await expect(service.submit('pt1')).rejects.toThrow('Please choose the lab you want to work with');
+    expect(db.referralPartner.updateMany).not.toHaveBeenCalled();
+
+    const chosen = setup(partnerRow({ documents: docs, labId: 'lab1' }));
+    chosen.db.lab.count.mockResolvedValue(2);
+    await chosen.service.submit('pt1');
+    expect(chosen.db.referralPartner.updateMany).toHaveBeenCalled();
   });
 
   it('rolls back a submission when a document was removed in the meantime', async () => {

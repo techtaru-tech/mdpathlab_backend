@@ -30,6 +30,12 @@ export class ListPartnersQueryDto {
   @MaxLength(80)
   q?: string;
 
+  // Only this lab's doctors / clinics (admin filter; the lab portal always passes its own).
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  labId?: string;
+
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -46,6 +52,14 @@ export class ListPartnersQueryDto {
 
 // Approve may carry an optional note; reject / suspend / reactivate require a reason (checked in the service, so
 // the rule lives next to the transition table).
+/** Admin moves a doctor / clinic to a lab (that lab then manages them), or back to admin with null. */
+export class SetPartnerLabDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  labId?: string | null;
+}
+
 export class PartnerDecisionDto {
   @IsOptional()
   @IsString()

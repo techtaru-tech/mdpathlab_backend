@@ -252,8 +252,9 @@ export class PayoutsService {
     return this.adminSettings();
   }
 
-  async adminWithdrawals(status: string | undefined, page = 1) {
-    const where: Prisma.WithdrawalRequestWhereInput = status ? { status: status as never } : {};
+  // labId: only that lab's doctors / clinics (the lab portal).
+  async adminWithdrawals(status: string | undefined, page = 1, labId?: string) {
+    const where: Prisma.WithdrawalRequestWhereInput = { ...(status ? { status: status as never } : {}), ...(labId ? { partner: { labId } } : {}) };
     const [items, total, counts] = await Promise.all([
       this.prisma.withdrawalRequest.findMany({
         where,
@@ -262,11 +263,11 @@ export class PayoutsService {
         take: PAGE_SIZE,
         select: {
           id: true, amountPaise: true, tdsPaise: true, netPaise: true, status: true, accountHolderName: true, accountLast4: true, ifsc: true, utr: true, createdAt: true, decidedAt: true, paidAt: true,
-          partner: { select: { id: true, type: true, displayName: true, phone: true } },
+          partner: { select: { id: true, type: true, displayName: true, phone: true, lab: { select: { id: true, name: true } } } },
         },
       }),
       this.prisma.withdrawalRequest.count({ where }),
-      this.prisma.withdrawalRequest.groupBy({ by: ['status'], _count: { _all: true } }),
+      this.prisma.withdrawalRequest.groupBy({ by: ['status'], where: labId ? { partner: { labId } } : {}, _count: { _all: true } }),
     ]);
     return { items, total, page, pageSize: PAGE_SIZE, counts: Object.fromEntries(counts.map((c) => [c.status, c._count._all])) };
   }

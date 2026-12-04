@@ -29,6 +29,7 @@ const PARTNER_DETAIL_INCLUDE = {
   clinicProfile: { include: { clinicType: { select: { code: true, label: true, registrationNumberRequired: true, registrationNumberLabel: true } } } },
   documents: { orderBy: { uploadedAt: 'desc' } },
   events: { orderBy: { createdAt: 'desc' } },
+  lab: { select: { id: true, name: true, address: true } },
 } satisfies Prisma.ReferralPartnerInclude;
 
 type PartnerDetail = Prisma.ReferralPartnerGetPayload<{ include: typeof PARTNER_DETAIL_INCLUDE }>;
@@ -109,6 +110,8 @@ export class PartnersService {
       submittedAt: p.submittedAt,
       decidedAt: p.decidedAt,
       declarationAcceptedAt: p.declarationAcceptedAt,
+      // The lab this application goes to (it reviews it and manages the partner afterwards).
+      lab: p.lab ? { id: p.lab.id, name: p.lab.name.trim() } : null,
       lastDecision: lastDecision ? { status: lastDecision.toStatus, reason: lastDecision.reason, at: lastDecision.createdAt } : null,
       doctorProfile: p.doctorProfile,
       clinicProfile: p.clinicProfile,
@@ -143,7 +146,7 @@ export class PartnersService {
    * Inside a transaction: proves the application is still editable AND row-locks it, so a save or upload cannot
    * slip in after a concurrent submit (the submit's own conditional update waits on the same row).
    */
-  private async lockEditable(tx: Tx, partnerId: string, type: PartnerType | null, data: Prisma.ReferralPartnerUpdateManyMutationInput = {}) {
+  private async lockEditable(tx: Tx, partnerId: string, type: PartnerType | null, data: Prisma.ReferralPartnerUncheckedUpdateManyInput = {}) {
     const touched = await tx.referralPartner.updateMany({
       where: { id: partnerId, status: { in: EDITABLE }, ...(type ? { type } : {}) },
       data: { ...data, updatedAt: new Date() },
@@ -153,6 +156,20 @@ export class PartnersService {
     if (!partner) throw new NotFoundException('Account not found');
     if (type && partner.type !== type) throw new BadRequestException(`This is a ${partner.type === 'DOCTOR' ? 'doctor' : 'clinic'} account`);
     throw new BadRequestException('Your application has been submitted and can no longer be changed');
+  }
+
+  /** Labs a doctor / clinic can apply to (active labs), with where they are. */
+  async availableLabs() {
+    const labs = await this.prisma.lab.findMany({ where: { status: 'ACTIVE' }, select: { id: true, name: true, address: true }, orderBy: { name: 'asc' } });
+    return labs.map((l) => ({ id: l.id, name: l.name.trim(), address: l.address }));
+  }
+
+  /** The lab the application goes to; changeable until it is submitted. */
+  async setLab(partnerId: string, labId: string) {
+    const lab = await this.prisma.lab.findFirst({ where: { id: labId, status: 'ACTIVE' }, select: { id: true } });
+    if (!lab) throw new BadRequestException('Choose one of the labs listed');
+    await this.prisma.$transaction((tx) => this.lockEditable(tx, partnerId, null, { labId: lab.id }));
+    return this.me(partnerId);
   }
 
   async saveDoctorApplication(partnerId: string, dto: DoctorApplicationDto) {
@@ -267,6 +284,10 @@ export class PartnersService {
     }
     const missing = missingMandatoryDocuments(requirements, partner.documents);
     if (missing.length > 0) throw new BadRequestException(`Please upload: ${missing.join(', ')}`);
+    // The application goes to a lab, which reviews it — required whenever there is a lab to choose.
+    if (!partner.labId && (await this.prisma.lab.count({ where: { status: 'ACTIVE' } })) > 0) {
+      throw new BadRequestException('Please choose the lab you want to work with');
+    }
 
     const now = new Date();
     const transition = PARTNER_TRANSITIONS.SUBMIT;
@@ -308,6 +329,7 @@ export class PartnersService {
     const pageSize = query.pageSize ?? 20;
     const q = cleanText(query.q);
     const where: Prisma.ReferralPartnerWhereInput = {
+      ...(query.labId ? { labId: query.labId } : {}),
       ...(query.type ? { type: query.type } : {}),
       ...(query.status ? { status: query.status } : {}),
       ...(q
@@ -342,6 +364,7 @@ export class PartnersService {
           createdAt: true,
           doctorProfile: { select: { city: true, specialization: true, medicalCouncil: true, registrationNumber: true } },
           clinicProfile: { select: { city: true, clinicType: { select: { label: true } } } },
+          lab: { select: { id: true, name: true } },
         },
       }),
       this.prisma.referralPartner.count({ where }),
@@ -349,8 +372,8 @@ export class PartnersService {
     return { items, total, page, pageSize };
   }
 
-  async adminSummary() {
-    const rows = await this.prisma.referralPartner.groupBy({ by: ['type', 'status'], _count: { _all: true } });
+  async adminSummary(labId?: string) {
+    const rows = await this.prisma.referralPartner.groupBy({ by: ['type', 'status'], where: labId ? { labId } : {}, _count: { _all: true } });
     return rows.map((r) => ({ type: r.type, status: r.status, count: r._count._all }));
   }
 
@@ -432,7 +455,29 @@ export class PartnersService {
     }));
   }
 
-  async adminDecide(partnerId: string, action: Exclude<PartnerAction, 'SUBMIT'>, rawReason: string | undefined, admin: AdminActor) {
+  /** Admin moves a doctor / clinic to another lab, or back to admin (null). */
+  async adminSetLab(partnerId: string, labId: string | null, admin: AdminActor) {
+    const partner = await this.prisma.referralPartner.findUnique({ where: { id: partnerId }, select: { labId: true } });
+    if (!partner) throw new NotFoundException('Partner not found');
+    if (labId && !(await this.prisma.lab.findUnique({ where: { id: labId }, select: { id: true } }))) throw new BadRequestException('Lab not found');
+    await this.prisma.$transaction(async (tx) => {
+      await tx.referralPartner.update({ where: { id: partnerId }, data: { labId } });
+      await writeAdminAudit(tx, admin, { action: 'PARTNER_LAB_CHANGED', entityType: 'ReferralPartner', entityId: partnerId, before: { labId: partner.labId }, after: { labId } });
+    });
+    return this.adminDetail(partnerId);
+  }
+
+  /**
+   * Approve / reject / suspend / reactivate. `actorType` LAB when the partner's own lab decides (the lab portal);
+   * the lab is recorded the same way an admin is.
+   */
+  async adminDecide(
+    partnerId: string,
+    action: Exclude<PartnerAction, 'SUBMIT'>,
+    rawReason: string | undefined,
+    admin: AdminActor,
+    actorType: 'ADMIN' | 'LAB' = 'ADMIN',
+  ) {
     const transition = PARTNER_TRANSITIONS[action];
     const reason = cleanText(rawReason);
     if (transition.needsReason && (!reason || reason.length < 3)) throw new BadRequestException('Please give a reason');
@@ -457,7 +502,7 @@ export class PartnersService {
           fromStatus: partner.status,
           toStatus: transition.to,
           reason,
-          actorType: 'ADMIN',
+          actorType,
           actorId: admin.sub,
           actorLabel: admin.email,
         },

@@ -57,5 +57,7 @@ const jwtModule = JwtModule.registerAsync({
     AdminAuthGuard,
     AdminPermissionGuard,
   ],
+  // The lab portal (PayoutsModule's lab controllers) reviews its own doctors / clinics through the same service.
+  exports: [PartnersService],
 })
 export class PartnersModule {}

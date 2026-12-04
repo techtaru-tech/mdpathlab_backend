@@ -1,10 +1,10 @@
-import { Body, Controller, Get, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { AdminAuthGuard } from '../../admin/admin-auth.guard.js';
 import { PartnersService } from '../partners.service.js';
 import { PartnerAffiliationsService } from '../partner-affiliations.service.js';
 import { AdminPermissionGuard, RequireAdminPermission } from './admin-permission.guard.js';
 import type { AdminActor } from './admin-audit.js';
-import { AdminAffiliationDecisionDto, AdminCreateAffiliationDto, ListPartnersQueryDto, PartnerDecisionDto } from '../dto/partner-admin.dto.js';
+import { AdminAffiliationDecisionDto, AdminCreateAffiliationDto, ListPartnersQueryDto, PartnerDecisionDto, SetPartnerLabDto } from '../dto/partner-admin.dto.js';
 
 type AdminRequest = { admin: AdminActor };
 
@@ -35,6 +35,13 @@ export class AdminPartnersController {
   @RequireAdminPermission('PARTNERS_VIEW')
   get(@Param('id') id: string) {
     return this.partners.adminDetail(id);
+  }
+
+  // The lab that manages this doctor / clinic (null: admin manages them).
+  @Patch(':id/lab')
+  @RequireAdminPermission('PARTNERS_REVIEW')
+  setLab(@Req() req: AdminRequest, @Param('id') id: string, @Body() dto: SetPartnerLabDto) {
+    return this.partners.adminSetLab(id, dto.labId || null, req.admin);
   }
 
   @Post(':id/approve')

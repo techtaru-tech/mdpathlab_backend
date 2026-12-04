@@ -26,6 +26,7 @@ import { partnerDocumentStorage } from './partner-documents.js';
 import { isPartnerDocumentKind, MAX_PARTNER_DOCUMENT_BYTES, PARTNER_DOCUMENTS_URL_PREFIX } from './partner-document-kinds.js';
 import {
   AffiliationNoteDto,
+  ChooseLabDto,
   ClinicApplicationDto,
   DoctorApplicationDto,
   RequestAffiliationDto,
@@ -110,6 +111,18 @@ export class PartnerPortalController {
   }
 
   // The declaration checkbox is validated by the DTO (must be true); the service records when it was accepted.
+  // Labs the partner can apply to.
+  @Get('labs')
+  labs() {
+    return this.partners.availableLabs();
+  }
+
+  // The lab this application goes to (changeable until it is submitted).
+  @Put('application/lab')
+  setLab(@Req() req: PartnerRequest, @Body() dto: ChooseLabDto) {
+    return this.partners.setLab(req.partner.sub, dto.labId);
+  }
+
   @Post('application/submit')
   submit(@Req() req: PartnerRequest, @Body() _dto: SubmitPartnerApplicationDto) {
     return this.partners.submit(req.partner.sub);
