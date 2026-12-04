@@ -317,6 +317,7 @@ export class CatalogueService {
       this.prisma.package.findMany({
         where: { status: 'ACTIVE', categoryId: { not: null } },
         orderBy: [{ isFeatured: 'desc' }, { createdAt: 'desc' }],
+        include: { items: PACKAGE_ITEMS },
       }),
       this.prisma.parameter.findMany({ where: { status: 'ACTIVE', code: null, categoryId: { not: null } } }),
       this.prisma.profile.findMany({
@@ -351,7 +352,8 @@ export class CatalogueService {
           price: p.price,
           mrp: p.mrp,
           reportTimeHours: p.reportTimeHours,
-          displayParameterCount: p.parameters.length,
+          // A test with no markers listed still counts as one.
+          displayParameterCount: Math.max(1, p.parameters.length),
           tag: p.tag,
         })),
       ];
@@ -370,7 +372,8 @@ export class CatalogueService {
           price: p.price,
           mrp: p.mrp,
           reportTimeHours: p.reportTimeHours,
-          displayParameterCount: p.displayParameterCount ?? 0,
+          // Counted from the package's tests (same as the package pages), so the menu never says "0 tests".
+          displayParameterCount: withPackageCounts(p).parameterCount,
         })),
         // Capped generously (not the tight 4-item preview cap `packages` uses) because Full Body
         // Checkup's header dropdown buckets these by `tag` into several sub-nav panes (Blood

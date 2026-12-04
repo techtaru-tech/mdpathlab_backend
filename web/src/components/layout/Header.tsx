@@ -102,7 +102,7 @@ export function Header() {
       {/* Utility row */}
       <div className="bg-card">
         <div className="container-page flex h-16 items-center justify-between gap-4 lg:h-20">
-          <a href="#top" className="flex min-w-0 items-center gap-2.5">
+          <Link to="/" aria-label="MD Path Lab home" className="flex min-w-0 items-center gap-2.5">
             <img
               src={settings?.logoUrl ? apiFileUrl(settings.logoUrl) : "/logo.png"}
               alt="MD Path Lab"
@@ -116,7 +116,7 @@ export function Header() {
                 Madhumesh Diagnostics
               </span>
             </span>
-          </a>
+          </Link>
 
           <div className="hidden items-center divide-x divide-border lg:flex">
             <button

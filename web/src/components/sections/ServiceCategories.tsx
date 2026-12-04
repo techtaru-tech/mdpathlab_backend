@@ -18,7 +18,7 @@ const categories: Tile[] = [
   { icon: "/icons/services/blood-tests.png", tint: "bg-[#D4F4F8]", label: "Blood Tests", offer: "Up to 79% off", kind: "tests" },
   { icon: "/icons/services/radiology.png", tint: "bg-[#FDE4EE]", label: "X-Ray, Scans & MRI", offer: "Up to 70% off", kind: "radiology" },
   { icon: "/icons/services/full-body.png", tint: "bg-[#E2EEFE]", label: "Full Body Checkup", offer: "Flat 65% off", kind: "packages" },
-  { icon: "/icons/services/dna.png", tint: "bg-[#ECE6FC]", label: "DNA & Genomics", offer: "Up to 70% off", kind: "tests", category: "dna-test" },
+  { icon: "/icons/services/cancer.png", tint: "bg-[#ECE6FC]", label: "Cancer Screening", offer: "Up to 70% off", kind: "tests", category: "cancer" },
   { icon: "/icons/services/prescription.png", tint: "bg-[#FDE9DF]", label: "Upload Prescription", offer: "Free review", kind: "upload" },
 ];
 

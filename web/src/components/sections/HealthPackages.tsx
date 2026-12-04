@@ -9,6 +9,10 @@ import { cn } from "@/lib/utils";
 
 function PackageCard({ p }: { p: Pkg }) {
   const [expanded, setExpanded] = useState(false);
+  // The package's own tests; the admin's highlights only when the tests aren't listed.
+  const tests = p.includedItems?.length ? p.includedItems : p.highlights;
+  // Expanding only helps when the list is longer than the two lines shown; otherwise "Know more" opens the page.
+  const canExpand = tests.join(", ").length > 90;
   const discount = Math.round(100 - (p.price / p.mrp) * 100);
   const reportsInShort = p.reportsIn.replace(/^Within\s+/i, "");
 
@@ -53,15 +57,25 @@ function PackageCard({ p }: { p: Pkg }) {
       <div className="pointer-events-none flex-1 p-4">
         <p className={cn("text-xs leading-relaxed", !expanded && "line-clamp-2")}>
           <span className="font-bold">Tests included: </span>
-          <span className="text-muted-foreground">{p.highlights.join(", ")}</span>
+          <span className="text-muted-foreground">{tests.length ? tests.join(", ") : "See the package for the full list"}</span>
         </p>
-        <button
-          type="button"
-          onClick={() => setExpanded((v) => !v)}
-          className="pointer-events-auto relative z-10 mt-2 text-xs font-bold text-primary hover:underline"
-        >
-          {expanded ? "− Show less" : "+ Know more"}
-        </button>
+        {canExpand ? (
+          <button
+            type="button"
+            onClick={() => setExpanded((v) => !v)}
+            className="pointer-events-auto relative z-10 mt-2 text-xs font-bold text-primary hover:underline"
+          >
+            {expanded ? "− Show less" : "+ Know more"}
+          </button>
+        ) : (
+          <Link
+            to="/packages/$slug"
+            params={{ slug: p.slug }}
+            className="pointer-events-auto relative z-10 mt-2 inline-block text-xs font-bold text-primary hover:underline"
+          >
+            + Know more
+          </Link>
+        )}
       </div>
 
       <div className="pointer-events-none grid grid-cols-3 gap-2 border-t border-border px-4 py-3 text-center">

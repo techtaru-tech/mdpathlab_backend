@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { CheckCircle2, ChevronDown, ChevronRight, Clock, Droplets, MapPin, PhoneCall } from "lucide-react";
+import { CheckCircle2, ChevronDown, ChevronRight, Clock, MapPin, PhoneCall } from "lucide-react";
 import { useCategories } from "@/lib/categories";
 import { CategoryIcon, sortCategoriesFeaturedFirst, websiteCategories } from "@/lib/categoryIcons";
 import type { ApiCategory, CategoryItemPreview } from "@/lib/catalogue";
@@ -48,7 +48,7 @@ const DEFAULT_BULLETS = [
   "A simple test today can guide the right next step with your doctor.",
 ];
 
-function ItemCard({ item, itemType }: { item: CategoryItemPreview; itemType: "PACKAGE" | "PARAMETER" | "PROFILE" }) {
+function ItemCard({ item, itemType, categorySlug }: { item: CategoryItemPreview; itemType: "PACKAGE" | "PARAMETER" | "PROFILE"; categorySlug: string }) {
   const discount = item.mrp > item.price ? Math.round(100 - (item.price / item.mrp) * 100) : 0;
   const to = itemType === "PACKAGE" ? "/packages/$slug" : "/tests/$slug";
   // The whole card is one link (covers "Know More") — a separate "Book now" button squeezed
@@ -60,8 +60,8 @@ function ItemCard({ item, itemType }: { item: CategoryItemPreview; itemType: "PA
       params={{ slug: item.slug }}
       className="lift-on-hover flex h-full flex-col rounded-xl border border-border bg-card p-4 hover:border-primary/30"
     >
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary">
-        <Droplets className="h-4 w-4" />
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary-soft">
+        <CategoryIcon slug={categorySlug} className="h-7 w-7" />
       </span>
       <p className="mt-2.5 line-clamp-2 min-h-[2.5rem] text-sm leading-snug font-bold">{item.name}</p>
       <div className="mt-2 flex items-center gap-3 text-[11px] text-muted-foreground">
@@ -119,13 +119,13 @@ function CategoryPanel({ category, onNavigate }: { category: ApiCategory; onNavi
         {showingPackages ? (
           <div className="mt-3 grid grid-cols-3 gap-4">
             {category.packages.map((item) => (
-              <ItemCard key={item.id} item={item} itemType="PACKAGE" />
+              <ItemCard key={item.id} item={item} itemType="PACKAGE" categorySlug={category.slug} />
             ))}
           </div>
         ) : category.tests.length > 0 ? (
           <div className="mt-3 grid grid-cols-3 gap-4">
             {category.tests.slice(0, 4).map((item) => (
-              <ItemCard key={item.id} item={item} itemType={item.itemType} />
+              <ItemCard key={item.id} item={item} itemType={item.itemType} categorySlug={category.slug} />
             ))}
           </div>
         ) : (
