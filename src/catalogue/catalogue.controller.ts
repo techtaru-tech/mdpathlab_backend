@@ -1,6 +1,7 @@
 import { Controller, Get, Param, Query, Req } from '@nestjs/common';
 import type { Request } from 'express';
 import { absoluteImageUrl } from '../common/image-url.js';
+import { categoryImageUrl } from '../common/category-image.js';
 import { CatalogueService } from './catalogue.service.js';
 
 @Controller('catalogue')
@@ -56,14 +57,16 @@ export class CatalogueController {
     const result = await this.catalogue.listCategoryItems(category, cityId);
     return {
       ...result,
-      category: { ...result.category, imageUrl: absoluteImageUrl(result.category.imageUrl, requestBase) },
+      category: { ...result.category, imageUrl: categoryImageUrl(result.category, requestBase) },
       items: result.items.map((i) => ({ ...i, imageUrl: absoluteImageUrl(i.imageUrl, requestBase) })),
     };
   }
 
   @Get('categories')
-  listCategories(@Query('cityId') cityId?: string) {
-    return this.catalogue.listCategories(cityId);
+  async listCategories(@Req() req: Request, @Query('cityId') cityId?: string) {
+    const requestBase = `${req.protocol}://${req.get('host')}`;
+    // Absolute icon URL (a PNG that exists on this server) for the apps; the website draws its own icons by slug.
+    return (await this.catalogue.listCategories(cityId)).map((c) => ({ ...c, imageUrl: categoryImageUrl(c, requestBase) }));
   }
 
   @Get('tests')

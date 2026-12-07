@@ -1,3 +1,4 @@
+import { categoryImageUrl } from '../common/category-image.js';
 import { Controller, Get, Header, Query, Req } from '@nestjs/common';
 import type { Request } from 'express';
 import { CatalogueService } from '../catalogue/catalogue.service.js';
@@ -75,7 +76,7 @@ export class HomeController {
         id: c.id,
         title: c.name,
         slug: c.slug,
-        imageUrl: img(c.imageUrl),
+        imageUrl: categoryImageUrl(c, `${req.protocol}://${req.get('host')}`),
       })),
 
       popularPackages: rankedPackages.map(({ r: p, n }) => ({
