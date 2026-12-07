@@ -195,7 +195,9 @@ function TestsPage() {
           ) : null}
 
           <p className="mt-4 text-sm font-semibold text-muted-foreground">
-            Showing {results.length} of {allTests.length} tests
+            {results.length === allTests.length
+              ? `${allTests.length} tests`
+              : `${results.length} ${results.length === 1 ? "test" : "tests"}${filter !== filters[0] ? ` · ${(filter ?? "").toLowerCase()}` : ""}${query.trim() ? ` · matching “${query.trim()}”` : ""}${activeCategoryName ? ` · ${activeCategoryName}` : ""} (out of ${allTests.length})`}
           </p>
 
           <RevealGroup className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">

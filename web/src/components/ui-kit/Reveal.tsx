@@ -1,5 +1,5 @@
 import { motion, type Variants } from "motion/react";
-import { Children, type ReactNode } from "react";
+import { Children, useState, type ReactNode } from "react";
 
 const variants: Variants = {
   hidden: { opacity: 0, y: 26 },
@@ -50,10 +50,16 @@ export function RevealGroup({
 }) {
   const count = Children.count(children);
   const effectiveStagger = stagger ?? (count > 1 ? Math.min(0.09, MAX_GROUP_STAGGER_SECONDS / count) : 0.09);
+  // Once revealed, the group stays in "show" through `animate`. A `whileInView` (once) group that has already
+  // played never tells children mounted later — the cards a filter or search brings in — to show, so they stayed
+  // at opacity:0 (an empty or half-drawn grid). With `animate="show"` every new child animates in.
+  const [revealed, setRevealed] = useState(false);
   return (
     <motion.div
       className={className}
       initial="hidden"
+      animate={revealed ? "show" : "hidden"}
+      onViewportEnter={() => setRevealed(true)}
       whileInView="show"
       // `amount: 0.15` means "15% of the whole group must be on screen". For a long catalogue grid
       // (dozens of cards, several screens tall) 15% can exceed the viewport itself, so the group
