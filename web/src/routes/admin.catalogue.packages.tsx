@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { rankBySearch } from "@/lib/search";
 import { createFileRoute } from "@tanstack/react-router";
 import { Package, Plus, Search } from "lucide-react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
@@ -83,7 +84,7 @@ function AdminPackagesPage() {
   );
 
   const filteredItems = useMemo(
-    () => pickableItems.filter((i) => i.name.toLowerCase().includes(itemSearch.trim().toLowerCase())),
+    () => rankBySearch(pickableItems, itemSearch, (i) => ({ title: i.name })),
     [pickableItems, itemSearch],
   );
 

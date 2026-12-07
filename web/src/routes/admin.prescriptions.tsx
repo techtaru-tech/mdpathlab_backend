@@ -114,7 +114,7 @@ function AdminPrescriptionsPage() {
             {loading ? (
               <TableLoadingState colSpan={7} />
             ) : paged.length === 0 ? (
-              <TableEmptyState icon={FileText} message="No prescriptions uploaded yet." colSpan={7} />
+              <TableEmptyState icon={FileText} message={search.trim() ? `No prescription matches "${search.trim()}".` : "No prescriptions uploaded yet."} colSpan={7} />
             ) : (
               paged.map((p) => (
                 <tr key={p.id} className="transition-colors hover:bg-muted/40">

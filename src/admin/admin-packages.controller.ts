@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { slugify } from '../common/slugify.js';
 import { CatalogueValidationService } from './catalogue-validation.service.js';
 import { UpsertPackageDto } from './dto/upsert-package.dto.js';
+import { rankBySearch } from '../catalogue/catalogue-search.js';
 
 @Controller('admin/packages')
 @UseGuards(AdminAuthGuard)
@@ -17,14 +18,17 @@ export class AdminPackagesController {
   async list(@Query('search') search?: string, @Query('status') status?: string, @Query('featured') featured?: string) {
     const rows = await this.prisma.package.findMany({
       where: {
-        ...(search ? { name: { contains: search, mode: 'insensitive' } } : {}),
         ...(status ? { status: status as never } : {}),
         ...(featured !== undefined ? { isFeatured: featured === 'true' } : {}),
       },
       include: { items: { include: { parameter: true, profile: true } }, category: true },
       orderBy: { updatedAt: 'desc' },
     });
-    return this.withCityPrices(rows);
+    // Same forgiving, ranked search as the website (catalogue-search.ts): "vit d", "cbc", "thyriod" all match.
+    const found = search?.trim()
+      ? rankBySearch(rows, search, (r) => ({ title: r.name, category: r.category?.name, extra: [r.subtitle, ...r.items.map((i) => i.profile?.name ?? i.parameter?.name)] }))
+      : rows;
+    return this.withCityPrices(found);
   }
 
   @Get(':id')

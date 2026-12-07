@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { rankBySearch } from "@/lib/search";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, CheckCircle2, FileText, Plus, Search, Trash2 } from "lucide-react";
 import { LabLayout } from "@/components/lab/LabLayout";
@@ -99,8 +100,8 @@ function LabPrescriptionDetailPage() {
   const draftKeys = useMemo(() => new Set(draft.map((d) => d.key)), [draft]);
   const results = useMemo(() => {
     if (!query.trim()) return [];
-    const q = query.trim().toLowerCase();
-    return catalogue.filter((c) => c.name.toLowerCase().includes(q) && !draftKeys.has(`${c.itemType}:${c.itemId}`)).slice(0, 8);
+    const open = catalogue.filter((c) => !draftKeys.has(`${c.itemType}:${c.itemId}`));
+    return rankBySearch(open, query, (c) => ({ title: c.name })).slice(0, 8);
   }, [catalogue, query, draftKeys]);
 
   function addItem(item: LabSearchableCatalogueItem) {

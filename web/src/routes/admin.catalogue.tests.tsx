@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { rankBySearch } from "@/lib/search";
 import { createFileRoute } from "@tanstack/react-router";
 import { Plus, Search, TestTube } from "lucide-react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
@@ -76,7 +77,7 @@ function AdminTestsPage() {
   }, []);
 
   const filteredParameters = useMemo(
-    () => parameters.filter((p) => p.name.toLowerCase().includes(parameterSearch.trim().toLowerCase())),
+    () => rankBySearch(parameters, parameterSearch, (p) => ({ title: p.name })),
     [parameters, parameterSearch],
   );
 

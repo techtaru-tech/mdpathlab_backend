@@ -8,6 +8,7 @@ import { AdminAuthGuard } from './admin-auth.guard.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CatalogueValidationService } from './catalogue-validation.service.js';
 import { slugify } from '../common/slugify.js';
+import { rankBySearch } from '../catalogue/catalogue-search.js';
 import { UpsertProfileDto } from './dto/upsert-profile.dto.js';
 
 const CSV_COLUMNS = [
@@ -55,14 +56,17 @@ export class AdminTestsController {
   async list(@Query('search') search?: string, @Query('status') status?: string, @Query('categoryId') categoryId?: string) {
     const rows = await this.prisma.profile.findMany({
       where: {
-        ...(search ? { OR: [{ name: { contains: search, mode: 'insensitive' } }, { testCode: { contains: search, mode: 'insensitive' } }] } : {}),
         ...(status ? { status: status as never } : {}),
         ...(categoryId ? { categoryId } : {}),
       },
       include: { category: true, parameters: { include: { parameter: true } } },
       orderBy: { updatedAt: 'desc' },
     });
-    return this.withCityPrices(rows);
+    // Same forgiving, ranked search as the website (catalogue-search.ts): "vit d", "cbc", "thyriod" all match.
+    const found = search?.trim()
+      ? rankBySearch(rows, search, (r) => ({ title: r.name, code: r.testCode, category: r.category?.name, extra: [r.tag, ...r.parameters.map((p) => p.parameter.name)] }))
+      : rows;
+    return this.withCityPrices(found);
   }
 
   @Get(':id')

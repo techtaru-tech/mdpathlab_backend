@@ -3,6 +3,7 @@ import { AdminAuthGuard } from './admin-auth.guard.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CatalogueValidationService } from './catalogue-validation.service.js';
 import { slugify } from '../common/slugify.js';
+import { rankBySearch } from '../catalogue/catalogue-search.js';
 import { UpsertRadiologyDto } from './dto/upsert-radiology.dto.js';
 
 // Admin CRUD for radiology (X-Ray/CT/MRI/etc.) catalogue items — deliberately simple (list,
@@ -17,16 +18,17 @@ export class AdminRadiologyController {
   ) {}
 
   @Get()
-  list(@Query('search') search?: string, @Query('status') status?: string, @Query('categoryId') categoryId?: string) {
-    return this.prisma.radiologyTest.findMany({
+  async list(@Query('search') search?: string, @Query('status') status?: string, @Query('categoryId') categoryId?: string) {
+    const rows = await this.prisma.radiologyTest.findMany({
       where: {
-        ...(search ? { OR: [{ name: { contains: search, mode: 'insensitive' } }, { testCode: { contains: search, mode: 'insensitive' } }] } : {}),
         ...(status ? { status: status as never } : {}),
         ...(categoryId ? { categoryId } : {}),
       },
       include: { category: true },
       orderBy: { updatedAt: 'desc' },
     });
+    // Same forgiving, ranked search as the website (catalogue-search.ts): "vit d", "cbc", "thyriod" all match.
+    return search?.trim() ? rankBySearch(rows, search, (r) => ({ title: r.name, code: r.testCode, category: r.category?.name, extra: [r.modality, r.tag] })) : rows;
   }
 
   @Get(':id')

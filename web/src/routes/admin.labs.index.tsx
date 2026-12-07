@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { rankBySearch } from "@/lib/search";
 import { LocationPickerDialog } from "@/components/LocationPickerDialog";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Building2, MapPin, Plus, X } from "lucide-react";
@@ -202,7 +203,7 @@ function AdminLabsPage() {
     [tests, packages, parameters, radiologyTests],
   );
 
-  const filteredPickable = pickableItems.filter((i) => i.name.toLowerCase().includes(catalogueSearch.trim().toLowerCase()));
+  const filteredPickable = rankBySearch(pickableItems, catalogueSearch, (i) => ({ title: i.name }));
 
   function isItemSelected(itemType: PickableItem["itemType"], id: string) {
     return selectedItems.some((i) => i.itemType === itemType && i.itemId === id);

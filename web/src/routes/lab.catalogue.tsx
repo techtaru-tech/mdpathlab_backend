@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { rankBySearch } from "@/lib/search";
 import { createFileRoute } from "@tanstack/react-router";
 import { Check } from "lucide-react";
 import { LabLayout } from "@/components/lab/LabLayout";
@@ -67,8 +68,10 @@ function LabCataloguePage() {
     }
   }
 
-  const filtered = available.filter(
-    (i) => (typeFilter === "ALL" || i.itemType === typeFilter) && i.name?.toLowerCase().includes(search.trim().toLowerCase()),
+  const filtered = rankBySearch(
+    available.filter((i) => typeFilter === "ALL" || i.itemType === typeFilter),
+    search,
+    (i) => ({ title: i.name ?? "" }),
   );
   const allFilteredSelected = filtered.length > 0 && filtered.every((i) => selected.has(key(i)));
 

@@ -8,6 +8,7 @@ import { AdminAuthGuard } from './admin-auth.guard.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CatalogueValidationService } from './catalogue-validation.service.js';
 import { slugify } from '../common/slugify.js';
+import { rankBySearch } from '../catalogue/catalogue-search.js';
 import { UpsertParameterDto } from './dto/upsert-parameter.dto.js';
 
 const CSV_COLUMNS = [
@@ -50,14 +51,15 @@ export class AdminParametersController {
   async list(@Query('search') search?: string, @Query('status') status?: string, @Query('categoryId') categoryId?: string) {
     const rows = await this.prisma.parameter.findMany({
       where: {
-        ...(search ? { OR: [{ name: { contains: search, mode: 'insensitive' } }, { code: { contains: search, mode: 'insensitive' } }] } : {}),
         ...(status ? { status: status as never } : {}),
         ...(categoryId ? { categoryId } : {}),
       },
       include: { category: true },
       orderBy: { updatedAt: 'desc' },
     });
-    return this.withCityPrices(rows);
+    // Same forgiving, ranked search as the website (catalogue-search.ts): "vit d", "cbc", "thyriod" all match.
+    const found = search?.trim() ? rankBySearch(rows, search, (r) => ({ title: r.name, code: r.code, category: r.category?.name })) : rows;
+    return this.withCityPrices(found);
   }
 
   @Get(':id')

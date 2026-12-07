@@ -87,7 +87,7 @@ function AdminCallbackRequestsPage() {
             {loading ? (
               <TableLoadingState colSpan={3} />
             ) : paged.length === 0 ? (
-              <TableEmptyState icon={PhoneCall} message="No callback requests yet." colSpan={3} />
+              <TableEmptyState icon={PhoneCall} message={search.trim() ? `No callback request matches "${search.trim()}".` : "No callback requests yet."} colSpan={3} />
             ) : (
               paged.map((r) => (
                 <tr key={r.id} className="transition-colors hover:bg-muted/40">
