@@ -1,5 +1,6 @@
 // Doctor & clinic ("referral partner") portal — its own token realm and session, separate from the patient,
 // admin, lab and phlebotomist ones. Handles its own 401 so lib/unauthorized.ts (shared) is left unchanged.
+import type { NearbyCentre } from "@/lib/api";
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3001";
 
 export class PartnerApiError extends Error {
@@ -361,6 +362,12 @@ export const partnerBookingsApi = {
         body: JSON.stringify({ patientToken, ...address }),
       },
     ),
+  /** Labs for a centre visit, with their names, nearest to the patient's pincode first. */
+  centres: (q: { pincode?: string; items: { itemType: string; itemId: string }[] }) => {
+    const params = new URLSearchParams({ items: q.items.map((i) => `${i.itemType}:${i.itemId}`).join(",") });
+    if (q.pincode) params.set("pincode", q.pincode);
+    return request<NearbyCentre[]>(`/partner/bookings/centres?${params.toString()}`);
+  },
   quote: (input: PartnerBookingInput) =>
     request<PartnerBookingQuote>("/partner/bookings/quote", {
       method: "POST",

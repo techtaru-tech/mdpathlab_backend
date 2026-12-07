@@ -244,7 +244,7 @@ export type CollectionCentre = {
 };
 
 /** A centre for a centre-visit booking: a partner lab shown as "MD Path Lab Collection Centre". */
-export type NearbyCentre = CollectionCentre & { distanceKm: number | null; inYourArea: boolean };
+export type NearbyCentre = CollectionCentre & { distanceKm: number | null; inYourArea: boolean; /** Only for doctors / clinics / the lab portal. */ labName?: string };
 
 export const collectionCentresApi = {
   list: () => request<CollectionCentre[]>("/collection-centers"),

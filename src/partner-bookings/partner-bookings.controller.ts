@@ -1,8 +1,10 @@
-import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { PartnerAuthGuard, type PartnerTokenPayload } from '../partners/partner-auth.guard.js';
 import { PartnersEnabledGuard } from '../partners/partners-feature.js';
 import { PartnerBookingsService } from './partner-bookings.service.js';
+import { LabCentresSync } from '../collection-centers/lab-centres.js';
+import { ITEM } from '../collection-centers/collection-centers.controller.js';
 import { PartnerAddressDto, PartnerCreateBookingDto, PartnerQuoteDto, PatientPhoneDto, VerifyPatientDto } from './dto/partner-booking.dto.js';
 
 type PartnerRequest = { partner: PartnerTokenPayload };
@@ -14,11 +16,30 @@ type PartnerRequest = { partner: PartnerTokenPayload };
 @Controller('partner/bookings')
 @UseGuards(PartnersEnabledGuard, PartnerAuthGuard)
 export class PartnerBookingsController {
-  constructor(private readonly bookings: PartnerBookingsService) {}
+  constructor(
+    private readonly bookings: PartnerBookingsService,
+    private readonly labCentres: LabCentresSync,
+  ) {}
 
   @Get()
   list(@Req() req: PartnerRequest) {
     return this.bookings.list(req.partner.sub);
+  }
+
+  /** Labs a centre visit can be booked at, for these tests, nearest to the patient's pincode first — with the lab's name. */
+  @Get('centres')
+  centres(@Query('pincode') pincodeRaw?: string, @Query('items') itemsRaw?: string) {
+    const pincode = pincodeRaw && /^[1-9]d{5}$/.test(pincodeRaw.trim()) ? pincodeRaw.trim() : null;
+    const items = (itemsRaw ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter((s) => ITEM.test(s))
+      .slice(0, 50)
+      .map((s) => {
+        const [itemType, itemId] = s.split(':') as [string, string];
+        return { itemType, itemId };
+      });
+    return this.labCentres.nearby({ pincode, items, lat: null, lng: null, withLabName: true });
   }
 
   @Post('patient/otp')

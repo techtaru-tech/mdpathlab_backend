@@ -3,7 +3,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { haversineKm } from '../common/distance.js';
 import { LabCentresSync } from './lab-centres.js';
 
-const ITEM = /^(PARAMETER|PROFILE|PACKAGE|RADIOLOGY):[A-Za-z0-9_-]{1,40}$/;
+export const ITEM = /^(PARAMETER|PROFILE|PACKAGE|RADIOLOGY):[A-Za-z0-9_-]{1,40}$/;
 
 // Public, read-only view of the same CollectionCenter rows the admin module manages —
 // deliberately no separate model/table, just a patient-facing projection of real data.

@@ -86,7 +86,7 @@ export class LabCentresSync implements OnModuleInit {
    * The centres a customer can visit for these tests near `pincode` (and/or a map pin): only labs that do every test
    * in the cart, nearest first.
    */
-  async nearby(opts: { pincode: string | null; lat: number | null; lng: number | null; items: Item[] }) {
+  async nearby(opts: { pincode: string | null; lat: number | null; lng: number | null; items: Item[]; withLabName?: boolean }) {
     const centres = await this.prisma.collectionCenter.findMany({
       where: { status: 'ACTIVE', lab: { status: 'ACTIVE' } },
       select: {
@@ -96,7 +96,7 @@ export class LabCentresSync implements OnModuleInit {
         phone: true,
         lat: true,
         lng: true,
-        lab: { select: { servicePincodes: true, catalogueItems: { select: { itemType: true, itemId: true } } } },
+        lab: { select: { name: true, servicePincodes: true, catalogueItems: { select: { itemType: true, itemId: true } } } },
       },
     });
     const rows = centres
@@ -109,7 +109,9 @@ export class LabCentresSync implements OnModuleInit {
         const servesPincode = Boolean(opts.pincode && (c.lab!.servicePincodes.includes(opts.pincode) || centrePincode === opts.pincode));
         const distanceKm =
           opts.lat !== null && opts.lng !== null && c.lat !== null && c.lng !== null ? Math.round(haversineKm(opts.lat, opts.lng, c.lat, c.lng) * 10) / 10 : null;
-        return { id: c.id, name: c.name, address: c.address, phone: c.phone, lat: c.lat, lng: c.lng, distanceKm, servesPincode, centrePincode };
+        // Doctors and clinics book with a lab, so they see its real name; customers never do.
+        const labName = opts.withLabName ? c.lab!.name.trim() : undefined;
+        return { id: c.id, name: c.name, ...(labName ? { labName } : {}), address: c.address, phone: c.phone, lat: c.lat, lng: c.lng, distanceKm, servesPincode, centrePincode };
       });
     return rankCentres(rows, opts.pincode).map(({ centrePincode: _p, ...r }) => ({ ...r, inYourArea: r.servesPincode }));
   }

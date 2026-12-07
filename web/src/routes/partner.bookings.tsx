@@ -121,6 +121,8 @@ function Bookings() {
       {booking ? (
         <BookForPatient
           api={partnerBookingsApi}
+          centreLabel="Visit a lab"
+          loadCentres={partnerBookingsApi.centres}
           errorText={errorText}
           consentLabel="The patient asked me to book these tests for them."
           onCancel={() => setBooking(false)}

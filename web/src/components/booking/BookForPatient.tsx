@@ -444,7 +444,7 @@ export function BookForPatient({
                           )}
                         >
                           <span className="flex items-start justify-between gap-2">
-                            <span className="text-sm font-bold">{c.name}</span>
+                            <span className="text-sm font-bold">{c.labName ?? c.name}</span>
                             {c.inYourArea || c.distanceKm != null || i === 0 ? (
                               <span className="shrink-0 rounded-full bg-success/10 px-2 py-0.5 text-[10px] font-bold text-success">
                                 {c.distanceKm != null ? `${c.distanceKm} km` : c.inYourArea ? "In the area" : "Nearest"}
