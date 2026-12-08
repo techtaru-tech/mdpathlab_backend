@@ -667,6 +667,12 @@ model Lab {
   referralPartners        ReferralPartner[]
   // Default commission % for this lab's phlebotomists on the add-on tests they add at the door.
   phleboCommissionPercent Decimal?                @db.Decimal(5, 2)
+  // MD Path Lab's share of each test this lab does (lab-settlements): a % of the line's price, or a flat ₹ per
+  // line. A test/package can have its own in LabItemFee.
+  platformFeeType         LabFeeType              @default(PERCENT)
+  platformFeeValue        Decimal                 @default(0) @db.Decimal(10, 2)
+  itemFees                LabItemFee[]
+  ledgerEntries           LabLedgerEntry[]
 
   @@map("labs")
 }
@@ -967,6 +973,7 @@ model Order {
   items                   OrderItem[]
   addOns                  OrderAddOn[]
   phleboCommissionEntries PhleboCommissionEntry[]
+  labLedgerEntries        LabLedgerEntry[]
   statusLogs              OrderStatusLog[]
   reports                 Report[]
   prescriptions           Prescription[]
@@ -2387,4 +2394,74 @@ model PhleboBankAccount {
   updatedAt         DateTime     @updatedAt
 
   @@map("phlebo_bank_accounts")
+}
+
+// ---------------------------------------------------------------- lab settlements
+// What MD Path Lab and each partner lab owe each other. Per booking the lab gets its tests' prices minus MD Path
+// Lab's fee (LabFeeType/value on the lab, or LabItemFee for one test), plus printing and — when its own
+// phlebotomist collected — the collection fee; the money the lab itself took (cash at the door or at its centre)
+// is set against that. Written by the lab-settlement job once the report is ready; append-only, in paise.
+// Balance = sum(amountPaise): positive → MD Path Lab owes the lab, negative → the lab owes MD Path Lab.
+
+enum LabFeeType {
+  PERCENT
+  FLAT
+}
+
+model LabItemFee {
+  id        String       @id @default(cuid())
+  labId     String
+  lab       Lab          @relation(fields: [labId], references: [id], onDelete: Cascade)
+  itemType  CartItemType
+  itemId    String
+  feeType   LabFeeType
+  feeValue  Decimal      @db.Decimal(10, 2)
+  updatedAt DateTime     @updatedAt
+
+  @@unique([labId, itemType, itemId])
+  @@map("lab_item_fees")
+}
+
+enum LabLedgerEntryType {
+  ORDER
+  ORDER_REVERSAL
+  PAYOUT_TO_LAB
+  PAYMENT_FROM_LAB
+  ADJUSTMENT
+}
+
+model LabLedgerEntry {
+  id              String             @id @default(cuid())
+  labId           String
+  lab             Lab                @relation(fields: [labId], references: [id])
+  type            LabLedgerEntryType
+  orderId         String?
+  order           Order?             @relation(fields: [orderId], references: [id])
+  // Effect on the balance (what MD Path Lab owes the lab), in paise.
+  amountPaise     Int
+  // ORDER rows: the working, so either side can check it.
+  testsPaise      Int?
+  feePaise        Int?
+  extrasPaise     Int?
+  refundCutPaise  Int?
+  labEarningPaise Int?
+  heldByLabPaise  Int?
+  breakdown       Json?
+  utr             String?
+  note            String?
+  createdBy       String?
+  createdAt       DateTime           @default(now())
+
+  @@unique([orderId, type])
+  @@index([labId, createdAt])
+  @@map("lab_ledger_entries")
+}
+
+model LabSettlementSetting {
+  id        String   @id @default("default")
+  // Only bookings placed from this moment count, so switching this on never bills old bookings.
+  startsAt  DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("lab_settlement_settings")
 }
