@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 const inputClass = "h-10 w-full rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none";
 const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "—");
 const todayIst = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
-const validPercent = (v: string) => /^\d{1,2}(\.\d{1,2})?$/.test(v) && Number(v) <= 50;
+const validPercent = (v: string) => /^\d{1,3}(\.\d{1,2})?$/.test(v) && Number(v) <= 100;
 const rates = (m: PartnerMou) => `Routine ${m.routinePercent}% · Special ${m.specialPercent}% · Package ${m.packagePercent}%`;
 
 const STATUS_TONE: Record<MouSignatureStatus, string> = {
@@ -65,7 +65,7 @@ export function PartnerMouCard({ partnerId, api = adminPayoutsApi }: { partnerId
 
   async function save() {
     if (!valid) {
-      setMessage({ ok: false, text: "Enter all three rates (0–50%) and a start date of today or later" });
+      setMessage({ ok: false, text: "Enter all three rates (0–100%) and a start date of today or later" });
       return;
     }
     const ok = await confirm({

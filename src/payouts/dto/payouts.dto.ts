@@ -54,7 +54,7 @@ export class UpdateCommissionSettingsDto {
   @IsOptional()
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
-  @Max(50)
+  @Max(100)
   ratePercent?: number;
 
   @IsOptional()
@@ -162,7 +162,7 @@ export class RateChangeDto {
   @IsOptional()
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
-  @Max(50)
+  @Max(100)
   ratePercent?: number | null;
 }
 
@@ -199,19 +199,19 @@ export class CreateMouDto {
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 2 }, { message: 'Enter a percentage with up to 2 decimals' })
   @Min(0)
-  @Max(50, { message: 'A commission rate can be at most 50%' })
+  @Max(100, { message: 'A commission rate can be at most 100%' })
   routinePercent!: number;
 
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 2 }, { message: 'Enter a percentage with up to 2 decimals' })
   @Min(0)
-  @Max(50, { message: 'A commission rate can be at most 50%' })
+  @Max(100, { message: 'A commission rate can be at most 100%' })
   specialPercent!: number;
 
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 2 }, { message: 'Enter a percentage with up to 2 decimals' })
   @Min(0)
-  @Max(50, { message: 'A commission rate can be at most 50%' })
+  @Max(100, { message: 'A commission rate can be at most 100%' })
   packagePercent!: number;
 
   // IST date the MOU starts (today or later). Left out = from now.
