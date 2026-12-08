@@ -115,6 +115,8 @@ function TestsPage() {
   return (
     <>
       <PageHero
+        image="/banners/tests.jpg"
+        alt="Lab technician processing blood samples in an MD Path Lab laboratory"
         crumb="Lab tests"
         eyebrow="Pathology & radiology"
         title="Book any lab test with free home sample collection"

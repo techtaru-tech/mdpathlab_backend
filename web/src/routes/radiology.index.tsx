@@ -66,6 +66,8 @@ function RadiologyPage() {
   return (
     <>
       <PageHero
+        image="/banners/radiology.jpg"
+        alt="MRI and CT scan at a partner imaging centre"
         crumb="X-Ray, Scans & MRI"
         eyebrow="Radiology & imaging"
         title="Book X-Ray, CT, MRI & Ultrasound scans"

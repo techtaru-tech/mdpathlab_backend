@@ -103,6 +103,8 @@ function FranchisePage() {
   return (
     <>
       <PageHero
+        image="/banners/franchise.jpg"
+        alt="MD Path Lab partner collection centre"
         crumb="Franchise"
         eyebrow="Partner with us"
         title="Bring NABL-accredited diagnostics to your city"

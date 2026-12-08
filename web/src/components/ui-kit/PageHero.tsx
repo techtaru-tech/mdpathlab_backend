@@ -1,17 +1,44 @@
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, type LucideIcon } from "lucide-react";
+import { ImageBanner } from "@/components/ui-kit/ImageBanner";
 
+/**
+ * Page-top hero. With an `image` it is the picture banner (ImageBanner, like the packages page); if that picture
+ * isn't there yet (e.g. /banners/*.jpg not uploaded) it falls back to the plain hero below.
+ */
 export function PageHero({
   eyebrow,
   title,
   description,
   crumb,
+  image,
+  alt,
+  highlights,
 }: {
   eyebrow: string;
   title: string;
   description: string;
   crumb: string;
+  image?: string;
+  alt?: string;
+  highlights?: { icon: LucideIcon; label: string; href?: string }[];
 }) {
+  const [imageFailed, setImageFailed] = useState(false);
+  if (image && !imageFailed) {
+    return (
+      <ImageBanner
+        crumb={crumb}
+        eyebrow={eyebrow}
+        title={title}
+        description={description}
+        image={image}
+        alt={alt ?? title}
+        {...(highlights ? { highlights } : {})}
+        onImageError={() => setImageFailed(true)}
+      />
+    );
+  }
   return (
     <section className="mesh-hero border-b border-border">
       <div className="container-page py-12 lg:py-16">

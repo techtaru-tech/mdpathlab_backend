@@ -232,6 +232,8 @@ function LifestyleDisordersPage() {
   return (
     <>
       <PageHero
+        image="/banners/lifestyle-disorders.jpg"
+        alt="Preventive health screening for lifestyle disorders"
         crumb="Lifestyle Disorders"
         eyebrow="Preventive screening"
         title="Lifestyle disorders don't wait for symptoms. Neither should you."

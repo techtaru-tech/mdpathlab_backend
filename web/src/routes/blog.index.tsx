@@ -29,6 +29,8 @@ function BlogPage() {
   return (
     <>
       <PageHero
+        image="/banners/blog.jpg"
+        alt="Doctor explaining a health report"
         crumb="Blog"
         eyebrow="Health, explained simply"
         title="The MD Path Lab health blog"

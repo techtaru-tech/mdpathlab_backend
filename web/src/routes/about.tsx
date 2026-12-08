@@ -35,6 +35,8 @@ function AboutPage() {
   return (
     <>
       <PageHero
+        image="/banners/about.jpg"
+        alt="MD Path Lab laboratory team"
         crumb="About us"
         eyebrow="Our story"
         title="Diagnostics built like a hospital lab, priced for every home"

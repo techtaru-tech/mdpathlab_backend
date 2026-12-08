@@ -57,6 +57,8 @@ function CareersPage() {
   return (
     <>
       <PageHero
+        image="/banners/careers.jpg"
+        alt="MD Path Lab team at work"
         crumb="Careers"
         eyebrow="Careers"
         title="Build a healthier India with us"

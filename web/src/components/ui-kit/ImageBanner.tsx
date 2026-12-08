@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, Sparkles, type LucideIcon } from "lucide-react";
 
@@ -13,6 +14,7 @@ export function ImageBanner({
   image,
   alt,
   highlights = [],
+  onImageError,
 }: {
   crumb: string;
   eyebrow: string;
@@ -21,7 +23,16 @@ export function ImageBanner({
   image: string;
   alt: string;
   highlights?: { icon: LucideIcon; label: string; href?: string }[];
+  /** Called when the picture can't be loaded (e.g. not uploaded yet). */
+  onImageError?: (() => void) | undefined;
 }) {
+  const imgRef = useRef<HTMLImageElement>(null);
+  // An error that happened before hydration never reaches onError — check once on mount.
+  useEffect(() => {
+    const img = imgRef.current;
+    if (img && img.complete && img.naturalWidth === 0) onImageError?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return (
     <section className="mesh-hero border-b border-border">
       <div className="container-page pt-6 pb-10 lg:pb-12">
@@ -34,7 +45,7 @@ export function ImageBanner({
         </nav>
 
         <div className="relative mt-5 overflow-hidden rounded-[1.75rem] bg-primary-deep shadow-[var(--shadow-lift)]">
-          <img src={image} alt={alt} className="absolute inset-0 h-full w-full object-cover object-right" />
+          <img ref={imgRef} src={image} alt={alt} onError={onImageError} className="absolute inset-0 h-full w-full object-cover object-right" />
           <div className="absolute inset-0 bg-gradient-to-r from-primary-deep via-primary-deep/85 to-transparent sm:via-primary-deep/60 lg:via-primary-deep/30" />
 
           <div className="relative z-10 flex min-h-[340px] max-w-xl flex-col justify-center px-6 py-10 sm:min-h-[380px] sm:px-10 lg:px-14">

@@ -185,6 +185,8 @@ function HomeVisitPage() {
   return (
     <>
       <PageHero
+        image="/banners/home-visit.jpg"
+        alt="MD Path Lab phlebotomist collecting a sample at home"
         crumb="Home visit"
         eyebrow="Not sure which tests you need?"
         title="Book a phlebotomist home visit"
