@@ -35,6 +35,7 @@ import { Route as AdminCouponsRouteImport } from './routes/admin.coupons'
 import { Route as AdminEmailLogsRouteImport } from './routes/admin.email-logs'
 import { Route as AdminFranchiseInquiriesRouteImport } from './routes/admin.franchise-inquiries'
 import { Route as AdminHomeVisitsRouteImport } from './routes/admin.home-visits'
+import { Route as AdminLabSettlementsRouteImport } from './routes/admin.lab-settlements'
 import { Route as AdminLoginRouteImport } from './routes/admin.login'
 import { Route as AdminOffersRouteImport } from './routes/admin.offers'
 import { Route as AdminPartnerSettingsRouteImport } from './routes/admin.partner-settings'
@@ -63,6 +64,7 @@ import { Route as LabPartnerPayoutsRouteImport } from './routes/lab.partner-payo
 import { Route as LabPhleboCommissionRouteImport } from './routes/lab.phlebo-commission'
 import { Route as LabPhlebotomistsRouteImport } from './routes/lab.phlebotomists'
 import { Route as LabServiceAreasRouteImport } from './routes/lab.service-areas'
+import { Route as LabSettlementRouteImport } from './routes/lab.settlement'
 import { Route as PackagesIndexRouteImport } from './routes/packages.index'
 import { Route as PackagesSlugRouteImport } from './routes/packages.$slug'
 import { Route as PartnerIndexRouteImport } from './routes/partner.index'
@@ -230,6 +232,11 @@ const AdminHomeVisitsRoute = AdminHomeVisitsRouteImport.update({
   path: '/admin/home-visits',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminLabSettlementsRoute = AdminLabSettlementsRouteImport.update({
+  id: '/admin/lab-settlements',
+  path: '/admin/lab-settlements',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminLoginRoute = AdminLoginRouteImport.update({
   id: '/admin/login',
   path: '/admin/login',
@@ -368,6 +375,11 @@ const LabPhlebotomistsRoute = LabPhlebotomistsRouteImport.update({
 const LabServiceAreasRoute = LabServiceAreasRouteImport.update({
   id: '/lab/service-areas',
   path: '/lab/service-areas',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LabSettlementRoute = LabSettlementRouteImport.update({
+  id: '/lab/settlement',
+  path: '/lab/settlement',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PackagesIndexRoute = PackagesIndexRouteImport.update({
@@ -579,6 +591,7 @@ export interface FileRoutesByFullPath {
   '/admin/email-logs': typeof AdminEmailLogsRoute
   '/admin/franchise-inquiries': typeof AdminFranchiseInquiriesRoute
   '/admin/home-visits': typeof AdminHomeVisitsRoute
+  '/admin/lab-settlements': typeof AdminLabSettlementsRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/offers': typeof AdminOffersRoute
   '/admin/partner-settings': typeof AdminPartnerSettingsRoute
@@ -604,6 +617,7 @@ export interface FileRoutesByFullPath {
   '/lab/phlebo-commission': typeof LabPhleboCommissionRoute
   '/lab/phlebotomists': typeof LabPhlebotomistsRoute
   '/lab/service-areas': typeof LabServiceAreasRoute
+  '/lab/settlement': typeof LabSettlementRoute
   '/packages/$slug': typeof PackagesSlugRoute
   '/partner/affiliations': typeof PartnerAffiliationsRoute
   '/partner/bookings': typeof PartnerBookingsRoute
@@ -671,6 +685,7 @@ export interface FileRoutesByTo {
   '/admin/email-logs': typeof AdminEmailLogsRoute
   '/admin/franchise-inquiries': typeof AdminFranchiseInquiriesRoute
   '/admin/home-visits': typeof AdminHomeVisitsRoute
+  '/admin/lab-settlements': typeof AdminLabSettlementsRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/offers': typeof AdminOffersRoute
   '/admin/partner-settings': typeof AdminPartnerSettingsRoute
@@ -696,6 +711,7 @@ export interface FileRoutesByTo {
   '/lab/phlebo-commission': typeof LabPhleboCommissionRoute
   '/lab/phlebotomists': typeof LabPhlebotomistsRoute
   '/lab/service-areas': typeof LabServiceAreasRoute
+  '/lab/settlement': typeof LabSettlementRoute
   '/packages/$slug': typeof PackagesSlugRoute
   '/partner/affiliations': typeof PartnerAffiliationsRoute
   '/partner/bookings': typeof PartnerBookingsRoute
@@ -764,6 +780,7 @@ export interface FileRoutesById {
   '/admin/email-logs': typeof AdminEmailLogsRoute
   '/admin/franchise-inquiries': typeof AdminFranchiseInquiriesRoute
   '/admin/home-visits': typeof AdminHomeVisitsRoute
+  '/admin/lab-settlements': typeof AdminLabSettlementsRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/offers': typeof AdminOffersRoute
   '/admin/partner-settings': typeof AdminPartnerSettingsRoute
@@ -789,6 +806,7 @@ export interface FileRoutesById {
   '/lab/phlebo-commission': typeof LabPhleboCommissionRoute
   '/lab/phlebotomists': typeof LabPhlebotomistsRoute
   '/lab/service-areas': typeof LabServiceAreasRoute
+  '/lab/settlement': typeof LabSettlementRoute
   '/packages/$slug': typeof PackagesSlugRoute
   '/partner/affiliations': typeof PartnerAffiliationsRoute
   '/partner/bookings': typeof PartnerBookingsRoute
@@ -858,6 +876,7 @@ export interface FileRouteTypes {
     | '/admin/email-logs'
     | '/admin/franchise-inquiries'
     | '/admin/home-visits'
+    | '/admin/lab-settlements'
     | '/admin/login'
     | '/admin/offers'
     | '/admin/partner-settings'
@@ -883,6 +902,7 @@ export interface FileRouteTypes {
     | '/lab/phlebo-commission'
     | '/lab/phlebotomists'
     | '/lab/service-areas'
+    | '/lab/settlement'
     | '/packages/$slug'
     | '/partner/affiliations'
     | '/partner/bookings'
@@ -950,6 +970,7 @@ export interface FileRouteTypes {
     | '/admin/email-logs'
     | '/admin/franchise-inquiries'
     | '/admin/home-visits'
+    | '/admin/lab-settlements'
     | '/admin/login'
     | '/admin/offers'
     | '/admin/partner-settings'
@@ -975,6 +996,7 @@ export interface FileRouteTypes {
     | '/lab/phlebo-commission'
     | '/lab/phlebotomists'
     | '/lab/service-areas'
+    | '/lab/settlement'
     | '/packages/$slug'
     | '/partner/affiliations'
     | '/partner/bookings'
@@ -1042,6 +1064,7 @@ export interface FileRouteTypes {
     | '/admin/email-logs'
     | '/admin/franchise-inquiries'
     | '/admin/home-visits'
+    | '/admin/lab-settlements'
     | '/admin/login'
     | '/admin/offers'
     | '/admin/partner-settings'
@@ -1067,6 +1090,7 @@ export interface FileRouteTypes {
     | '/lab/phlebo-commission'
     | '/lab/phlebotomists'
     | '/lab/service-areas'
+    | '/lab/settlement'
     | '/packages/$slug'
     | '/partner/affiliations'
     | '/partner/bookings'
@@ -1135,6 +1159,7 @@ export interface RootRouteChildren {
   AdminEmailLogsRoute: typeof AdminEmailLogsRoute
   AdminFranchiseInquiriesRoute: typeof AdminFranchiseInquiriesRoute
   AdminHomeVisitsRoute: typeof AdminHomeVisitsRoute
+  AdminLabSettlementsRoute: typeof AdminLabSettlementsRoute
   AdminLoginRoute: typeof AdminLoginRoute
   AdminOffersRoute: typeof AdminOffersRoute
   AdminPartnerSettingsRoute: typeof AdminPartnerSettingsRoute
@@ -1160,6 +1185,7 @@ export interface RootRouteChildren {
   LabPhleboCommissionRoute: typeof LabPhleboCommissionRoute
   LabPhlebotomistsRoute: typeof LabPhlebotomistsRoute
   LabServiceAreasRoute: typeof LabServiceAreasRoute
+  LabSettlementRoute: typeof LabSettlementRoute
   PackagesSlugRoute: typeof PackagesSlugRoute
   PartnerAffiliationsRoute: typeof PartnerAffiliationsRoute
   PartnerBookingsRoute: typeof PartnerBookingsRoute
@@ -1386,6 +1412,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminHomeVisitsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/lab-settlements': {
+      id: '/admin/lab-settlements'
+      path: '/admin/lab-settlements'
+      fullPath: '/admin/lab-settlements'
+      preLoaderRoute: typeof AdminLabSettlementsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/login': {
       id: '/admin/login'
       path: '/admin/login'
@@ -1580,6 +1613,13 @@ declare module '@tanstack/react-router' {
       path: '/lab/service-areas'
       fullPath: '/lab/service-areas'
       preLoaderRoute: typeof LabServiceAreasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lab/settlement': {
+      id: '/lab/settlement'
+      path: '/lab/settlement'
+      fullPath: '/lab/settlement'
+      preLoaderRoute: typeof LabSettlementRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/packages/': {
@@ -1863,6 +1903,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminEmailLogsRoute: AdminEmailLogsRoute,
   AdminFranchiseInquiriesRoute: AdminFranchiseInquiriesRoute,
   AdminHomeVisitsRoute: AdminHomeVisitsRoute,
+  AdminLabSettlementsRoute: AdminLabSettlementsRoute,
   AdminLoginRoute: AdminLoginRoute,
   AdminOffersRoute: AdminOffersRoute,
   AdminPartnerSettingsRoute: AdminPartnerSettingsRoute,
@@ -1888,6 +1929,7 @@ const rootRouteChildren: RootRouteChildren = {
   LabPhleboCommissionRoute: LabPhleboCommissionRoute,
   LabPhlebotomistsRoute: LabPhlebotomistsRoute,
   LabServiceAreasRoute: LabServiceAreasRoute,
+  LabSettlementRoute: LabSettlementRoute,
   PackagesSlugRoute: PackagesSlugRoute,
   PartnerAffiliationsRoute: PartnerAffiliationsRoute,
   PartnerBookingsRoute: PartnerBookingsRoute,
