@@ -90,3 +90,11 @@ export class PartnerCreateBookingDto extends PartnerQuoteDto {
   @MaxLength(300)
   note?: string;
 }
+
+/** A lab's booking: the partner booking plus an optional "Referred by" doctor / clinic. */
+export class LabCreateBookingDto extends PartnerCreateBookingDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  referredByPartnerId?: string;
+}

@@ -354,6 +354,8 @@ export type AdminBookingItemInput = { itemType: "PARAMETER" | "PROFILE" | "PACKA
 
 export type AdminCreateBookingInput = {
   userId: string;
+  /** Optional: the doctor / clinic who referred the patient (earns commission on this booking). */
+  referredByPartnerId?: string;
   collectionType: "HOME" | "CENTER";
   addressId?: string;
   collectionCenterId?: string;
@@ -385,6 +387,7 @@ export type AdminEditBookingInput = {
 };
 
 export const adminOrdersApi = {
+  referrers: () => request<import("@/components/booking/ReferrerPicker").Referrer[]>("/admin/orders/referrers", adminAuthed()),
   list: (status?: string) => request<AdminOrder[]>(`/admin/orders${status ? `?status=${status}` : ""}`, adminAuthed()),
   get: (id: string) => request<AdminOrder>(`/admin/orders/${id}`, adminAuthed()),
   updateStatus: (id: string, dto: { status: AdminOrderStatus; note?: string; phlebotomistId?: string; confirmUnverifiedTravel?: boolean }) =>

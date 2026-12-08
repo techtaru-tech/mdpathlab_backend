@@ -19,6 +19,7 @@ import {
   labCatalogueApi,
   labOrdersApi,
   labOwnCentre,
+  labReferrers,
   labPhlebotomistsApi,
   type LabOrder,
   type LabPhlebotomist,
@@ -196,6 +197,7 @@ function LabBookingsPage() {
             allowedItems={offered}
             centreLabel="Visit at our lab"
             loadCentres={labOwnCentre}
+            loadReferrers={labReferrers}
             onCancel={() => setCreating(false)}
             onBooked={(r) => {
               setCreating(false);

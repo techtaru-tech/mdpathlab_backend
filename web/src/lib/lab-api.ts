@@ -317,6 +317,9 @@ export const labBookingsApi: BookForPatientApi = {
 };
 
 /** The lab's own walk-in centre (a centre visit booked from the lab portal is at this lab). */
+/** Approved doctors / clinics for the optional "Referred by" on a lab's booking. */
+export const labReferrers = () => request<import("@/components/booking/ReferrerPicker").Referrer[]>("/lab/bookings/referrers", labAuthed());
+
 export const labOwnCentre = () => request<NearbyCentre[]>("/lab/bookings/centre", labAuthed());
 
 export const labCatalogueApi = {

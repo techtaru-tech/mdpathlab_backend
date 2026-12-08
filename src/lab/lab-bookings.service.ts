@@ -3,7 +3,8 @@ import { JwtService } from '@nestjs/jwt';
 import { AuthService } from '../auth/auth.service.js';
 import { isPastIstSlot } from '../common/ist-time.js';
 import { OrdersService } from '../orders/orders.service.js';
-import type { PartnerCreateBookingDto, PartnerQuoteDto } from '../partner-bookings/dto/partner-booking.dto.js';
+import type { LabCreateBookingDto, PartnerQuoteDto } from '../partner-bookings/dto/partner-booking.dto.js';
+import { attachReferrer, referrerOptions } from '../referrals/booking-referrer.js';
 import type { UpsertAddressDto } from '../patients/dto/upsert-address.dto.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
@@ -17,8 +18,8 @@ const masked = (phone: string) => `••••••${phone.slice(-4)}`;
  * Lab portal → Bookings → "Create booking": the lab books tests for a patient (walk-in, or on the phone). Same steps
  * as a partner booking — the patient's mobile is verified with an OTP they read out, then the usual pricing and slot
  * checks — but the booking always goes to this lab (it must offer the tests and, for home collection, cover the
- * pincode). Paid at collection. No partner commission is attached here; a patient who came through a doctor's referral
- * link stays that doctor's, exactly as if they had booked themselves.
+ * pincode). Paid at collection. With an optional "Referred by" doctor / clinic, that partner earns their commission on
+ * it; without one, a patient who came through a doctor's referral link stays that doctor's as usual.
  */
 @Injectable()
 export class LabBookingsService {
@@ -118,7 +119,11 @@ export class LabBookingsService {
     };
   }
 
-  async create(labId: string, dto: PartnerCreateBookingDto) {
+  referrers(labId: string) {
+    return referrerOptions(this.prisma as never, labId);
+  }
+
+  async create(labId: string, dto: LabCreateBookingDto) {
     const { userId } = await this.patientFrom(labId, dto.patientToken);
     const slot = await this.prisma.slot.findUnique({ where: { id: dto.slotId } });
     if (!slot || !slot.isActive) throw new BadRequestException('Selected slot is not available');
@@ -131,8 +136,8 @@ export class LabBookingsService {
     const labName = lab?.name.trim() || 'Lab';
     const note = [`Booked by ${labName} (lab) with the patient's OTP — pay on collection`, dto.note?.trim()].filter(Boolean).join(' — ');
 
-    const order = await this.prisma.$transaction((tx) =>
-      this.orders.createOrderInTx(tx, userId, {
+    const order = await this.prisma.$transaction(async (tx) => {
+      const created = await this.orders.createOrderInTx(tx, userId, {
         collectionType: dto.collectionType,
         addressId: dto.collectionType === 'HOME' ? dto.addressId : undefined,
         collectionCenterId: dto.collectionType === 'CENTER' ? dto.collectionCenterId : undefined,
@@ -162,8 +167,12 @@ export class LabBookingsService {
         keepCart: true,
         note,
         changedBy: `lab:${labName}`,
-      }),
-    );
+      });
+      if (dto.referredByPartnerId) {
+        await attachReferrer(tx, { partnerId: dto.referredByPartnerId, labId, orderId: created.id, userId, orderCreatedAt: created.createdAt, recordedBy: 'LAB_BOOKING' });
+      }
+      return created;
+    });
     // The usual confirmation to the patient (app, SMS, email) and the admin alert.
     await this.orders.announceNewOrder(order.id, 'COD');
     return { id: order.id, orderNumber: order.orderNumber, total: order.total, scheduledDate: order.scheduledDate };

@@ -5,6 +5,7 @@ import { AdminLayout } from "@/components/admin/AdminLayout";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { addressLine, inputClass, NewAddressForm, SlotPicker, TestPicker, todayIst, type PickedTest } from "@/components/admin/booking/BookingFormParts";
 import { PatientPicker } from "@/components/admin/booking/PatientPicker";
+import { ReferrerPicker } from "@/components/booking/ReferrerPicker";
 import {
   AdminApiError,
   adminCollectionCentersApi,
@@ -50,6 +51,7 @@ function AdminNewBookingPage() {
   const [slotId, setSlotId] = useState("");
   const [couponCode, setCouponCode] = useState("");
   const [note, setNote] = useState("");
+  const [referrerId, setReferrerId] = useState("");
   const [quote, setQuote] = useState<AdminBookingQuote | null>(null);
   const [quoteError, setQuoteError] = useState("");
   const [creating, setCreating] = useState(false);
@@ -88,9 +90,10 @@ function AdminNewBookingPage() {
           scheduledDate: date,
           ...(couponCode.trim() ? { couponCode: couponCode.trim() } : {}),
           ...(note.trim() ? { note: note.trim() } : {}),
+          ...(referrerId ? { referredByPartnerId: referrerId } : {}),
         }
       : null;
-  const inputKey = input ? JSON.stringify({ ...input, slotId: "", note: "" }) : "";
+  const inputKey = input ? JSON.stringify({ ...input, slotId: "", note: "", referredByPartnerId: undefined }) : "";
 
   // The summary follows every change: same prices, lab and fee the booking will really get.
   useEffect(() => {
@@ -251,7 +254,8 @@ function AdminNewBookingPage() {
             <div className="flex items-center gap-2 text-sm font-extrabold">
               <Receipt className="h-4 w-4 text-primary" /> Summary
             </div>
-            <input value={couponCode} onChange={(e) => setCouponCode(e.target.value.toUpperCase())} placeholder="Coupon code (optional)" className={cn(inputClass, "mt-4")} />
+            <ReferrerPicker load={adminOrdersApi.referrers} value={referrerId} onChange={setReferrerId} className="mt-4" />
+            <input value={couponCode} onChange={(e) => setCouponCode(e.target.value.toUpperCase())} placeholder="Coupon code (optional)" className={cn(inputClass, "mt-3")} />
             <textarea
               value={note}
               onChange={(e) => setNote(e.target.value)}

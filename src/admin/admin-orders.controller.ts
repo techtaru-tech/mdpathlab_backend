@@ -13,6 +13,7 @@ import { UpdateOrderStatusDto } from './dto/update-order-status.dto.js';
 import { CancelOrderDto } from './dto/cancel-order.dto.js';
 import { AdminCreateBookingDto, AdminEditBookingDto } from './dto/admin-booking.dto.js';
 import { AdminBookingsService } from './admin-bookings.service.js';
+import { referrerOptions } from '../referrals/booking-referrer.js';
 
 const ORDER_DETAIL_INCLUDE = {
   user: { select: { id: true, phone: true, name: true } },
@@ -70,6 +71,12 @@ export class AdminOrdersController {
       orderBy: { createdAt: 'desc' },
       take: 200,
     });
+  }
+
+  /** Approved doctors and clinics for the New booking form's optional "Referred by". */
+  @Get('referrers')
+  referrers() {
+    return referrerOptions(this.prisma as never);
   }
 
   @Get(':id')

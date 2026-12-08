@@ -6,6 +6,7 @@ import { OrdersService } from '../orders/orders.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SlotsService } from '../slots/slots.service.js';
 import { SmsService } from '../sms/sms.service.js';
+import { attachReferrer } from '../referrals/booking-referrer.js';
 import type { AdminCreateBookingDto, AdminEditBookingDto } from './dto/admin-booking.dto.js';
 
 // Before the sample is collected a booking can still be changed; after that the tests and visit are a fact.
@@ -76,8 +77,8 @@ export class AdminBookingsService {
     });
     const note = ['Booked by admin — pay on collection', dto.note?.trim()].filter(Boolean).join(' — ');
 
-    const order = await this.prisma.$transaction((tx) =>
-      this.orders.createOrderInTx(tx, dto.userId, {
+    const order = await this.prisma.$transaction(async (tx) => {
+      const created = await this.orders.createOrderInTx(tx, dto.userId, {
         collectionType: dto.collectionType,
         addressId: dto.collectionType === 'HOME' || p.labId ? dto.addressId : undefined,
         collectionCenterId: dto.collectionType === 'CENTER' ? dto.collectionCenterId : undefined,
@@ -106,8 +107,12 @@ export class AdminBookingsService {
         keepCart: true,
         note,
         changedBy: adminEmail,
-      }),
-    );
+      });
+      if (dto.referredByPartnerId) {
+        await attachReferrer(tx, { partnerId: dto.referredByPartnerId, orderId: created.id, userId: dto.userId, orderCreatedAt: created.createdAt, recordedBy: 'ADMIN_BOOKING' });
+      }
+      return created;
+    });
     // Same confirmation the patient gets for their own booking (app, email, SMS), and the admin alert.
     await this.orders.announceNewOrder(order.id, 'COD');
     return order;

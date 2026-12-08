@@ -127,7 +127,7 @@ export class CommissionSweeper implements OnModuleInit, OnModuleDestroy {
         partnerStatusAtBooking: 'APPROVED',
         // A booking the partner made themselves (with the patient's OTP) earns for that partner whatever referral
         // link the patient has; any other booking needs the patient's referral to that partner still active.
-        OR: [{ bookedByPartner: true }, { patientReferral: { status: 'ACTIVE' } }],
+        OR: [{ bookedByPartner: true }, { recordedBy: { in: ['ADMIN_BOOKING', 'LAB_BOOKING'] } }, { patientReferral: { status: 'ACTIVE' } }],
         partner: { status: 'APPROVED' },
         order: {
           // Earned once the report is ready — whether paid online, at the door or at the centre. A cancelled or

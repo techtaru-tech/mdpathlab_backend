@@ -18,6 +18,7 @@ import type {
   PartnerVerifiedPatient,
 } from "@/lib/partner-api";
 import { cn } from "@/lib/utils";
+import { ReferrerPicker, type Referrer } from "@/components/booking/ReferrerPicker";
 
 /**
  * "Book for a patient" — used by the partner portal and the lab portal. The patient's mobile is verified with an OTP
@@ -38,6 +39,7 @@ export type BookForPatientApi = {
       patientConsent: true;
       printedReportTermsAccepted?: boolean;
       note?: string;
+      referredByPartnerId?: string;
     },
   ) => Promise<{ orderNumber: string; total: number }>;
 };
@@ -57,6 +59,8 @@ type Props = {
    * its own centre only.
    */
   loadCentres?: (q: { pincode?: string; items: { itemType: string; itemId: string }[] }) => Promise<NearbyCentre[]>;
+  /** Shows the optional "Referred by" doctor / clinic picker (lab portal). */
+  loadReferrers?: (() => Promise<Referrer[]>) | undefined;
   onCancel: () => void;
   onBooked: (r: { orderNumber: string; total: number }) => void;
 };
@@ -193,6 +197,7 @@ export function BookForPatient({
   allowedItems,
   centreLabel = "Centre visit",
   loadCentres = (q) => collectionCentresApi.nearby(q),
+  loadReferrers,
   onCancel,
   onBooked,
 }: Props) {
@@ -212,6 +217,7 @@ export function BookForPatient({
   const [printedAgreed, setPrintedAgreed] = useState(false);
   const [consent, setConsent] = useState(false);
   const [note, setNote] = useState("");
+  const [referrerId, setReferrerId] = useState("");
   const [quote, setQuote] = useState<PartnerBookingQuote | null>(null);
   const [quoteError, setQuoteError] = useState("");
   const [creating, setCreating] = useState(false);
@@ -297,6 +303,7 @@ export function BookForPatient({
         patientConsent: true,
         ...(printed ? { printedReportTermsAccepted: printedAgreed } : {}),
         ...(note.trim() ? { note: note.trim() } : {}),
+        ...(referrerId ? { referredByPartnerId: referrerId } : {}),
       });
       onBooked({ orderNumber: r.orderNumber, total: r.total });
     } catch (err) {
@@ -557,6 +564,7 @@ export function BookForPatient({
               </>
             )}
           </div>
+          {loadReferrers ? <ReferrerPicker load={loadReferrers} value={referrerId} onChange={setReferrerId} className="mt-4" /> : null}
           <textarea
             value={note}
             onChange={(e) => setNote(e.target.value)}

@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { LabAuthGuard } from '../lab-auth/lab-auth.guard.js';
-import { PartnerAddressDto, PartnerCreateBookingDto, PartnerQuoteDto, PatientPhoneDto, VerifyPatientDto } from '../partner-bookings/dto/partner-booking.dto.js';
+import { LabCreateBookingDto, PartnerAddressDto, PartnerQuoteDto, PatientPhoneDto, VerifyPatientDto } from '../partner-bookings/dto/partner-booking.dto.js';
 import { LabBookingsService } from './lab-bookings.service.js';
 
 type LabRequest = { lab: { labId: string } };
@@ -17,6 +17,12 @@ export class LabBookingsController {
   constructor(private readonly bookings: LabBookingsService) {}
 
   // The lab's own walk-in centre — the only centre a lab books centre visits at.
+  // Approved doctors / clinics for the optional "Referred by" (this lab's own and the ones admin manages).
+  @Get('referrers')
+  referrers(@Req() req: LabRequest) {
+    return this.bookings.referrers(req.lab.labId);
+  }
+
   @Get('centre')
   centre(@Req() req: LabRequest) {
     return this.bookings.ownCentre(req.lab.labId);
@@ -47,7 +53,7 @@ export class LabBookingsController {
 
   @Post()
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
-  create(@Req() req: LabRequest, @Body() dto: PartnerCreateBookingDto) {
+  create(@Req() req: LabRequest, @Body() dto: LabCreateBookingDto) {
     return this.bookings.create(req.lab.labId, dto);
   }
 }

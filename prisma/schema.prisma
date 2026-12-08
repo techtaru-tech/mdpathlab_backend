@@ -1959,6 +1959,9 @@ enum SnapshotRecordedBy {
   SWEEPER
   ADMIN_RETRY
   PARTNER_BOOKING
+  // "Referred by" picked when admin / a lab created the booking (src/referrals/booking-referrer.ts).
+  ADMIN_BOOKING
+  LAB_BOOKING
 }
 
 // A partner's referral code. Issued the first time an approved partner opens the referral kit; never reused.

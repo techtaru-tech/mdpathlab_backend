@@ -10,6 +10,12 @@ export class AdminCreateBookingDto {
   @IsNotEmpty()
   userId!: string;
 
+  // Optional: the doctor / clinic who referred the patient — they earn their commission on this booking.
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  referredByPartnerId?: string;
+
   @IsIn(['HOME', 'CENTER'])
   collectionType!: 'HOME' | 'CENTER';
 
