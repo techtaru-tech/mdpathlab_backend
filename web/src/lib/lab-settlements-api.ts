@@ -7,8 +7,9 @@ import { handleUnauthorized } from "@/lib/unauthorized";
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3001";
 
 export type FeeType = "PERCENT" | "FLAT";
-export type Fee = { type: FeeType; value: number };
-export type SettlementItemType = "PARAMETER" | "PROFILE" | "PACKAGE" | "RADIOLOGY";
+export type FeeCategory = "ROUTINE" | "SPECIAL" | "PACKAGE";
+/** MD Path Lab's % on the lab's Routine / Special / Package tests — the same categories as doctors' commission. */
+export type LabRates = Record<FeeCategory, number>;
 
 export type SettlementTotals = {
   /** Positive → MD Path Lab owes the lab; negative → the lab owes MD Path Lab. */
@@ -33,7 +34,7 @@ export type SettlementEntry = {
   refundCutPaise: number | null;
   labEarningPaise: number | null;
   heldByLabPaise: number | null;
-  breakdown: { name: string; priceRupees: number; feeType: FeeType; feeValue: number; feePaise: number }[] | null;
+  breakdown: { name: string; priceRupees: number; category?: FeeCategory; feeType: FeeType; feeValue: number; feePaise: number }[] | null;
   utr: string | null;
   note: string | null;
   createdAt: string;
@@ -43,15 +44,14 @@ export type SettlementEntry = {
 export type LabSettlementDetail = {
   lab: { id: string; name: string };
   startsAt: string;
-  fee: Fee;
-  items: { itemType: SettlementItemType; itemId: string; name: string; price: number; fee: Fee | null }[];
+  rates: LabRates;
   totals: SettlementTotals;
   entries: SettlementEntry[];
 };
 
 export type LabSettlementOverview = {
   startsAt: string;
-  labs: { id: string; name: string; status: string; fee: Fee; itemFeeCount: number; totals: SettlementTotals }[];
+  labs: { id: string; name: string; status: string; rates: LabRates; totals: SettlementTotals }[];
 };
 
 function client(realm: "admin" | "lab") {
@@ -79,9 +79,8 @@ const base = "/admin/lab-settlements";
 export const adminLabSettlementsApi = {
   overview: () => admin<LabSettlementOverview>(base),
   lab: (labId: string) => admin<LabSettlementDetail>(`${base}/labs/${labId}`),
-  setFee: (labId: string, fee: Fee) => admin<LabSettlementDetail>(`${base}/labs/${labId}/fee`, json("PUT", fee)),
-  setItemFee: (labId: string, itemType: SettlementItemType, itemId: string, fee: Fee | null) =>
-    admin<LabSettlementDetail>(`${base}/labs/${labId}/items/${itemType}/${itemId}/fee`, json("PUT", fee ?? {})),
+  setRates: (labId: string, rates: LabRates) =>
+    admin<LabSettlementDetail>(`${base}/labs/${labId}/rates`, json("PUT", { routinePercent: rates.ROUTINE, specialPercent: rates.SPECIAL, packagePercent: rates.PACKAGE })),
   transfer: (labId: string, input: { direction: "TO_LAB" | "FROM_LAB"; amountRupees: number; utr: string; note?: string }) =>
     admin<LabSettlementDetail>(`${base}/labs/${labId}/transfers`, json("POST", input)),
   adjust: (labId: string, amountRupees: number, reason: string) => admin<LabSettlementDetail>(`${base}/labs/${labId}/adjust`, json("POST", { amountRupees, reason })),
@@ -91,4 +90,5 @@ export const labSettlementApi = {
   get: () => lab<LabSettlementDetail>("/lab/settlement"),
 };
 
-export const feeLabel = (fee: Fee) => (fee.type === "PERCENT" ? `${fee.value}%` : `₹${fee.value} per test`);
+export const CATEGORY_LABELS: Record<FeeCategory, string> = { ROUTINE: "Routine", SPECIAL: "Special", PACKAGE: "Packages" };
+export const ratesLabel = (r: LabRates) => `Routine ${r.ROUTINE}% · Special ${r.SPECIAL}% · Packages ${r.PACKAGE}%`;

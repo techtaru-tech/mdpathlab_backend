@@ -1,11 +1,11 @@
-import { lineFeePaise, settleOrder, type SettlementOrder } from './lab-settlement-math';
+import { categoryRule, lineFeePaise, settleOrder, type SettlementOrder } from './lab-settlement-math';
 import { settlementTotals } from './lab-settlements.service';
 
 const base: SettlementOrder = {
   labId: 'lab1',
   lines: [
-    { itemType: 'PROFILE', itemId: 'a', name: 'Thyroid Profile', priceRupees: 500 },
-    { itemType: 'PARAMETER', itemId: 'b', name: 'HbA1c', priceRupees: 300 },
+    { itemType: 'PROFILE', itemId: 'a', name: 'Thyroid Profile', priceRupees: 500, category: 'ROUTINE' },
+    { itemType: 'PARAMETER', itemId: 'b', name: 'HbA1c', priceRupees: 300, category: 'SPECIAL' },
   ],
   totalRupees: 800,
   collectionFeeRupees: 0,
@@ -36,10 +36,11 @@ describe('settleOrder', () => {
     expect(s.amountPaise).toBe(64_000);
   });
 
-  it('uses a test’s own fee over the lab default', () => {
-    const s = settleOrder(base, (l) => (l.itemId === 'b' ? { type: 'FLAT', value: 50 } : { type: 'PERCENT', value: 10 }));
-    expect(s.feePaise).toBe(5_000 + 5_000);
-    expect(s.breakdown.map((b) => b.feeType)).toEqual(['PERCENT', 'FLAT']);
+  it('takes each line’s category rate (Routine / Special / Package)', () => {
+    const rates = { ROUTINE: 10, SPECIAL: 25, PACKAGE: 15 };
+    const s = settleOrder(base, (l) => categoryRule(rates, l.category));
+    expect(s.feePaise).toBe(5_000 + 7_500);
+    expect(s.breakdown.map((b) => b.category)).toEqual(['ROUTINE', 'SPECIAL']);
   });
 
   it('cash taken by the lab’s own phlebotomist: the lab owes MD Path Lab its fee', () => {

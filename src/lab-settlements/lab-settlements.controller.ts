@@ -1,7 +1,6 @@
-import { BadRequestException, Body, Controller, Get, Param, Post, Put, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Put, Req, UseGuards } from '@nestjs/common';
 import { Transform } from 'class-transformer';
 import { IsIn, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength, NotEquals } from 'class-validator';
-import type { CartItemType } from '@prisma/client';
 import { LabAuthGuard } from '../lab-auth/lab-auth.guard.js';
 import { AdminAuthGuard } from '../admin/admin-auth.guard.js';
 import { AdminPermissionGuard, RequireAdminPermission } from '../partners/admin/admin-permission.guard.js';
@@ -9,31 +8,22 @@ import type { AdminActor } from '../partners/admin/admin-audit.js';
 import { LabSettlementsService } from './lab-settlements.service.js';
 import { LabSettlementsSweeper } from './lab-settlements.sweeper.js';
 
-const FEE_TYPES = ['PERCENT', 'FLAT'] as const;
-const ITEM_TYPES = ['PARAMETER', 'PROFILE', 'PACKAGE', 'RADIOLOGY'] as const;
-
-export class LabFeeDto {
-  @IsIn(FEE_TYPES)
-  type!: (typeof FEE_TYPES)[number];
-
-  // % (0–100) or ₹ per test, up to 2 decimals.
+export class LabRatesDto {
+  // MD Path Lab's % on Routine / Special / Package tests (0–100, up to 2 decimals).
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
-  @Max(100_000)
-  value!: number;
-}
+  @Max(100)
+  routinePercent!: number;
 
-export class ItemFeeDto {
-  @IsOptional()
-  @IsIn(FEE_TYPES)
-  type?: (typeof FEE_TYPES)[number];
-
-  // Leave out (or null) to remove the test's own fee — the lab's default then applies.
-  @IsOptional()
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
-  @Max(100_000)
-  value?: number | null;
+  @Max(100)
+  specialPercent!: number;
+
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(100)
+  packagePercent!: number;
 }
 
 export class TransferDto {
@@ -92,16 +82,9 @@ export class AdminLabSettlementsController {
     return this.settlements.labDetail(labId);
   }
 
-  @Put('labs/:labId/fee')
-  setFee(@Param('labId') labId: string, @Body() dto: LabFeeDto) {
-    return this.settlements.setLabFee(labId, dto.type, dto.value);
-  }
-
-  @Put('labs/:labId/items/:itemType/:itemId/fee')
-  setItemFee(@Param('labId') labId: string, @Param('itemType') itemType: string, @Param('itemId') itemId: string, @Body() dto: ItemFeeDto) {
-    if (!(ITEM_TYPES as readonly string[]).includes(itemType)) throw new BadRequestException('Unknown item type');
-    const fee = dto.value == null || !dto.type ? null : { type: dto.type, value: dto.value };
-    return this.settlements.setItemFee(labId, itemType as CartItemType, itemId, fee);
+  @Put('labs/:labId/rates')
+  setRates(@Param('labId') labId: string, @Body() dto: LabRatesDto) {
+    return this.settlements.setRates(labId, { ROUTINE: dto.routinePercent, SPECIAL: dto.specialPercent, PACKAGE: dto.packagePercent });
   }
 
   @Post('labs/:labId/transfers')

@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { ActionButton } from "@/components/ui-kit/ActionButton";
 import { formatPaise } from "@/lib/partner-api";
-import { rankBySearch } from "@/lib/search";
-import { adminLabSettlementsApi, feeLabel, type Fee, type FeeType, type LabSettlementDetail, type SettlementEntry } from "@/lib/lab-settlements-api";
+import { adminLabSettlementsApi, CATEGORY_LABELS, type FeeCategory, type LabSettlementDetail, type SettlementEntry } from "@/lib/lab-settlements-api";
 import { cn } from "@/lib/utils";
 
 const inputClass = "h-10 w-full rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none";
@@ -51,7 +50,7 @@ export function LabSettlementPanel({ detail, viewer, onChange }: { detail: LabSe
         <Stat label="Adjustments" value={formatPaise(t.adjustmentsPaise)} />
       </div>
 
-      <FeeCard detail={detail} editable={editable} onChange={onChange} viewer={viewer} />
+      <FeeCard key={`${detail.rates.ROUTINE}:${detail.rates.SPECIAL}:${detail.rates.PACKAGE}`} detail={detail} editable={editable} onChange={onChange} viewer={viewer} />
       {editable ? <MoneyCard detail={detail} onChange={onChange!} /> : null}
       <Statement entries={detail.entries} viewer={viewer} />
     </div>
@@ -67,110 +66,63 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
   );
 }
 
-function FeeEditor({ value, onSave, allowClear, placeholder }: { value: Fee | null; onSave: (fee: Fee | null) => Promise<void>; allowClear?: boolean; placeholder?: string }) {
-  const [type, setType] = useState<FeeType>(value?.type ?? "PERCENT");
-  const [text, setText] = useState(value ? String(value.value) : "");
-  const [state, setState] = useState<{ ok: boolean; text: string } | null>(null);
-  const dirty = (value?.type ?? "PERCENT") !== type || (value ? String(value.value) : "") !== text.trim();
-  async function save() {
-    setState(null);
-    const v = text.trim();
-    if (v === "" && !allowClear) return setState({ ok: false, text: "Enter a fee (0 for none)" });
-    const n = Number(v);
-    if (v !== "" && (!Number.isFinite(n) || n < 0 || (type === "PERCENT" && n > 100))) return setState({ ok: false, text: type === "PERCENT" ? "0–100%" : "₹0 or more" });
-    try {
-      await onSave(v === "" ? null : { type, value: n });
-      setState({ ok: true, text: "Saved" });
-    } catch (err) {
-      setState({ ok: false, text: errorText(err, "Couldn't save") });
-    }
-  }
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <select value={type} onChange={(e) => setType(e.target.value as FeeType)} className="h-9 rounded-lg border border-border bg-muted px-2 text-sm font-semibold">
-        <option value="PERCENT">% of price</option>
-        <option value="FLAT">₹ flat per test</option>
-      </select>
-      <input value={text} onChange={(e) => setText(e.target.value.replace(/[^\d.]/g, ""))} inputMode="decimal" placeholder={placeholder ?? "0"} className="h-9 w-24 rounded-lg border border-border bg-muted px-2.5 text-sm font-semibold focus:outline-none" />
-      <ActionButton size="sm" variant="navy" onClick={save} disabled={!dirty}>
-        Save
-      </ActionButton>
-      {allowClear && value ? (
-        <button type="button" className="text-xs font-bold text-muted-foreground hover:text-destructive" onClick={() => onSave(null).then(() => setState({ ok: true, text: "Back to default" }), (err) => setState({ ok: false, text: errorText(err, "Couldn't save") }))}>
-          Use default
-        </button>
-      ) : null}
-      {state ? <span className={cn("text-xs font-semibold", state.ok ? "text-success" : "text-destructive")}>{state.text}</span> : null}
-    </div>
-  );
-}
+const CATEGORIES: FeeCategory[] = ["ROUTINE", "SPECIAL", "PACKAGE"];
 
 function FeeCard({ detail, editable, onChange, viewer }: { detail: LabSettlementDetail; editable: boolean; onChange?: ((d: LabSettlementDetail) => void) | undefined; viewer: "admin" | "lab" }) {
-  const [search, setSearch] = useState("");
-  const [onlyOwn, setOnlyOwn] = useState(false);
-  const labId = detail.lab.id;
-  const items = rankBySearch(onlyOwn ? detail.items.filter((i) => i.fee) : detail.items, search, (i) => ({ title: i.name }));
+  const initial = () => Object.fromEntries(CATEGORIES.map((c) => [c, String(detail.rates[c])])) as Record<FeeCategory, string>;
+  const [text, setText] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const dirty = CATEGORIES.some((c) => text[c].trim() !== String(detail.rates[c]));
+  async function save() {
+    setMessage(null);
+    const values = Object.fromEntries(CATEGORIES.map((c) => [c, Number(text[c].trim() || "0")])) as Record<FeeCategory, number>;
+    if (CATEGORIES.some((c) => !Number.isFinite(values[c]) || values[c] < 0 || values[c] > 100)) return setMessage({ ok: false, text: "Each rate must be 0–100%" });
+    setBusy(true);
+    try {
+      onChange!(await adminLabSettlementsApi.setRates(detail.lab.id, values));
+      setMessage({ ok: true, text: "Saved — applies to bookings from now on" });
+    } catch (err) {
+      setMessage({ ok: false, text: errorText(err, "Couldn't save") });
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
       <p className="text-sm font-extrabold">MD Path Lab&apos;s fee</p>
       <p className="mt-1 text-xs text-muted-foreground">
-        Taken from each test {viewer === "admin" ? "the lab does" : "you do"}: a % of its price or a flat ₹ per test. A test below with its own fee uses that instead.
+        A % of each test&apos;s price, by its category — the same Routine / Special / Packages as doctors&apos; commission.
+        {viewer === "admin" ? " Which tests are Special is set in Payouts → Test-wise rates; every other test is Routine." : ""}
       </p>
-      <div className="mt-3">
-        {editable ? (
-          <FeeEditor key={`${detail.fee.type}:${detail.fee.value}`} value={detail.fee} onSave={async (fee) => onChange!(await adminLabSettlementsApi.setFee(labId, fee!))} />
-        ) : (
-          <p className="text-lg font-extrabold">{feeLabel(detail.fee)} <span className="text-xs font-semibold text-muted-foreground">(default for every test)</span></p>
-        )}
+      <div className="mt-4 grid gap-3 sm:grid-cols-3">
+        {CATEGORIES.map((c) => (
+          <label key={c} className="rounded-xl border border-border bg-muted/40 p-3">
+            <span className="text-xs font-bold text-muted-foreground">{CATEGORY_LABELS[c]}</span>
+            {editable ? (
+              <span className="mt-1 flex items-center gap-1.5">
+                <input
+                  value={text[c]}
+                  onChange={(e) => setText((t) => ({ ...t, [c]: e.target.value.replace(/[^\d.]/g, "") }))}
+                  inputMode="decimal"
+                  className="h-10 w-full rounded-lg border border-border bg-card px-3 text-lg font-extrabold focus:border-primary focus:outline-none"
+                />
+                <span className="text-lg font-extrabold text-muted-foreground">%</span>
+              </span>
+            ) : (
+              <span className="mt-1 block text-2xl font-extrabold">{detail.rates[c]}%</span>
+            )}
+          </label>
+        ))}
       </div>
-
-      <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-border pt-4">
-        <p className="text-sm font-bold">Test-wise fees</p>
-        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search tests…" className={`${inputClass} h-9 max-w-xs`} />
-        <label className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-          <input type="checkbox" checked={onlyOwn} onChange={(e) => setOnlyOwn(e.target.checked)} /> Only tests with their own fee
-        </label>
-      </div>
-      {detail.items.length === 0 ? (
-        <p className="mt-3 text-sm text-muted-foreground">{viewer === "admin" ? "This lab hasn't" : "You haven't"} chosen any tests yet.</p>
-      ) : (
-        <div className="mt-3 max-h-[28rem] overflow-y-auto rounded-xl border border-border">
-          <table className="w-full text-sm">
-            <thead className="sticky top-0 bg-muted text-left text-xs font-bold text-muted-foreground">
-              <tr>
-                <th className="px-3 py-2">Test</th>
-                <th className="px-3 py-2">Price</th>
-                <th className="px-3 py-2">Fee</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {items.slice(0, 200).map((i) => (
-                <tr key={`${i.itemType}:${i.itemId}`}>
-                  <td className="px-3 py-2">
-                    <p className="font-semibold">{i.name}</p>
-                    <p className="text-[11px] text-muted-foreground">{i.itemType === "PROFILE" ? "Test" : i.itemType === "PARAMETER" ? "Parameter" : i.itemType === "PACKAGE" ? "Package" : "Radiology"}</p>
-                  </td>
-                  <td className="px-3 py-2 whitespace-nowrap">₹{i.price}</td>
-                  <td className="px-3 py-2">
-                    {editable ? (
-                      <FeeEditor
-                        key={i.fee ? `${i.fee.type}:${i.fee.value}` : "none"}
-                        value={i.fee}
-                        allowClear
-                        placeholder="default"
-                        onSave={async (fee) => onChange!(await adminLabSettlementsApi.setItemFee(labId, i.itemType, i.itemId, fee))}
-                      />
-                    ) : (
-                      <span className={cn("font-semibold", !i.fee && "text-muted-foreground")}>{i.fee ? feeLabel(i.fee) : `${feeLabel(detail.fee)} (default)`}</span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {items.length === 0 ? <p className="p-3 text-sm text-muted-foreground">No test matches.</p> : null}
+      {editable ? (
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <ActionButton size="sm" variant="navy" onClick={save} disabled={busy || !dirty}>
+            Save rates
+          </ActionButton>
+          {message ? <span className={cn("text-xs font-semibold", message.ok ? "text-success" : "text-destructive")}>{message.text}</span> : null}
         </div>
-      )}
+      ) : null}
     </div>
   );
 }
@@ -288,7 +240,8 @@ function Statement({ entries, viewer }: { entries: SettlementEntry[]; viewer: "a
                   {(e.breakdown ?? []).map((b, i) => (
                     <p key={i} className="flex justify-between gap-3">
                       <span>
-                        {b.name} · ₹{b.priceRupees} · fee {b.feeType === "PERCENT" ? `${b.feeValue}%` : `₹${b.feeValue}`}
+                        {b.name} · ₹{b.priceRupees} · {b.category ? `${CATEGORY_LABELS[b.category]} ` : ""}
+                        {b.feeType === "PERCENT" ? `${b.feeValue}%` : `₹${b.feeValue}`}
                       </span>
                       <span className="font-semibold">−{formatPaise(b.feePaise)}</span>
                     </p>

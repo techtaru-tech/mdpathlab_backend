@@ -1,10 +1,14 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma, type CartItemType, type LabFeeType } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { settleOrder, type FeeRule, type SettlementLine } from './lab-settlement-math.js';
+import { lineCategory } from '../payouts/commission-policy.js';
+import { categoryRule, settleOrder, type CategoryRates, type SettlementLine } from './lab-settlement-math.js';
 
 const BATCH = 200;
+const LAB_RATES = { platformRoutinePercent: true, platformSpecialPercent: true, platformPackagePercent: true } as const;
+type LabRateRow = { platformRoutinePercent: Prisma.Decimal; platformSpecialPercent: Prisma.Decimal; platformPackagePercent: Prisma.Decimal };
 const num = (d: Prisma.Decimal | number | null | undefined) => (d == null ? 0 : Number(d));
+const ratesOf = (l: LabRateRow): CategoryRates => ({ ROUTINE: num(l.platformRoutinePercent), SPECIAL: num(l.platformSpecialPercent), PACKAGE: num(l.platformPackagePercent) });
 
 export type SettlementTotals = {
   /** Positive → MD Path Lab owes the lab; negative → the lab owes MD Path Lab. */
@@ -72,17 +76,25 @@ export class LabSettlementsService {
     });
     if (!orders.length) return 0;
     const labIds = [...new Set(orders.map((o) => o.labId!))];
-    const [labs, itemFees] = await Promise.all([
-      this.prisma.lab.findMany({ where: { id: { in: labIds } }, select: { id: true, platformFeeType: true, platformFeeValue: true } }),
-      this.prisma.labItemFee.findMany({ where: { labId: { in: labIds } } }),
+    const lineKeys = orders.flatMap((o) => o.items.map((i) => ({ itemType: i.itemType, itemId: i.itemId })));
+    const [labs, marked] = await Promise.all([
+      this.prisma.lab.findMany({ where: { id: { in: labIds } }, select: { id: true, ...LAB_RATES } }),
+      this.prisma.commissionItemCategory.findMany({ where: { OR: lineKeys } }),
     ]);
-    const labRule = new Map(labs.map((l) => [l.id, { type: l.platformFeeType, value: num(l.platformFeeValue) } as FeeRule]));
-    const itemRule = new Map(itemFees.map((f) => [`${f.labId}:${f.itemType}:${f.itemId}`, { type: f.feeType, value: num(f.feeValue) } as FeeRule]));
+    const labRates = new Map(labs.map((l) => [l.id, ratesOf(l)]));
+    const categoryOf = new Map<string, string>(marked.map((r) => [`${r.itemType}:${r.itemId}`, r.category]));
 
     let written = 0;
     for (const o of orders) {
       const labId = o.labId!;
-      const lines: SettlementLine[] = o.items.map((i) => ({ itemType: i.itemType, itemId: i.itemId, name: i.itemName, priceRupees: i.price }));
+      const lines: SettlementLine[] = o.items.map((i) => ({
+        itemType: i.itemType,
+        itemId: i.itemId,
+        name: i.itemName,
+        priceRupees: i.price,
+        category: lineCategory(i.itemType, categoryOf.get(`${i.itemType}:${i.itemId}`)),
+      }));
+      const rates = labRates.get(labId) ?? { ROUTINE: 0, SPECIAL: 0, PACKAGE: 0 };
       const s = settleOrder(
         {
           labId,
@@ -97,7 +109,7 @@ export class LabSettlementsService {
           collectedAmountRupees: o.collectedAmount,
           phlebotomistLabId: o.phlebotomist?.labId ?? null,
         },
-        (line) => itemRule.get(`${labId}:${line.itemType}:${line.itemId}`) ?? labRule.get(labId) ?? { type: 'PERCENT', value: 0 },
+        (line) => categoryRule(rates, line.category),
       );
       try {
         await this.prisma.labLedgerEntry.create({
@@ -161,7 +173,7 @@ export class LabSettlementsService {
 
   async overview() {
     const [labs, sums, startsAt] = await Promise.all([
-      this.prisma.lab.findMany({ orderBy: { name: 'asc' }, select: { id: true, name: true, status: true, platformFeeType: true, platformFeeValue: true, _count: { select: { itemFees: true } } } }),
+      this.prisma.lab.findMany({ orderBy: { name: 'asc' }, select: { id: true, name: true, status: true, ...LAB_RATES } }),
       this.prisma.labLedgerEntry.groupBy({ by: ['labId', 'type'], _sum: { amountPaise: true, testsPaise: true, feePaise: true, labEarningPaise: true, heldByLabPaise: true }, _count: { _all: true } }),
       this.startsAt(),
     ]);
@@ -174,26 +186,22 @@ export class LabSettlementsService {
         const orderRow = rows.find((r) => r.type === 'ORDER');
         const revRow = rows.find((r) => r.type === 'ORDER_REVERSAL');
         totals.bookings = (orderRow?._count._all ?? 0) - (revRow?._count._all ?? 0);
-        return { id: l.id, name: l.name.trim(), status: l.status, fee: { type: l.platformFeeType, value: num(l.platformFeeValue) }, itemFeeCount: l._count.itemFees, totals };
+        return { id: l.id, name: l.name.trim(), status: l.status, rates: ratesOf(l), totals };
       }),
     };
   }
 
   async labDetail(labId: string) {
-    const lab = await this.prisma.lab.findUnique({ where: { id: labId }, select: { id: true, name: true, platformFeeType: true, platformFeeValue: true } });
+    const lab = await this.prisma.lab.findUnique({ where: { id: labId }, select: { id: true, name: true, ...LAB_RATES } });
     if (!lab) throw new NotFoundException('Lab not found');
-    const [entries, itemFees, items, startsAt] = await Promise.all([
+    const [entries, startsAt] = await Promise.all([
       this.prisma.labLedgerEntry.findMany({ where: { labId }, orderBy: { createdAt: 'desc' }, include: { order: { select: { id: true, orderNumber: true, paymentMethod: true, collectionType: true } } } }),
-      this.prisma.labItemFee.findMany({ where: { labId } }),
-      this.labItems(labId),
       this.startsAt(),
     ]);
-    const fees = new Map(itemFees.map((f) => [`${f.itemType}:${f.itemId}`, { type: f.feeType, value: num(f.feeValue) }]));
     return {
       lab: { id: lab.id, name: lab.name.trim() },
       startsAt,
-      fee: { type: lab.platformFeeType, value: num(lab.platformFeeValue) },
-      items: items.map((i) => ({ ...i, fee: fees.get(`${i.itemType}:${i.itemId}`) ?? null })),
+      rates: ratesOf(lab),
       totals: settlementTotals(entries),
       entries: entries.map((e) => ({
         id: e.id,
@@ -214,45 +222,23 @@ export class LabSettlementsService {
     };
   }
 
-  /** The tests / packages / scans the lab does, with their list price (rupees). */
-  private async labItems(labId: string) {
-    const selected = await this.prisma.labCatalogueItem.findMany({ where: { labId } });
-    const ids = (t: CartItemType) => selected.filter((s) => s.itemType === t).map((s) => s.itemId);
-    const sel = { id: true, name: true, price: true } as const;
-    const [parameters, profiles, packages, radiology] = await Promise.all([
-      this.prisma.parameter.findMany({ where: { id: { in: ids('PARAMETER') } }, select: sel }),
-      this.prisma.profile.findMany({ where: { id: { in: ids('PROFILE') } }, select: sel }),
-      this.prisma.package.findMany({ where: { id: { in: ids('PACKAGE') } }, select: sel }),
-      this.prisma.radiologyTest.findMany({ where: { id: { in: ids('RADIOLOGY') } }, select: sel }),
-    ]);
-    return [
-      ...profiles.map((p) => ({ itemType: 'PROFILE' as const, itemId: p.id, name: p.name, price: p.price })),
-      ...packages.map((p) => ({ itemType: 'PACKAGE' as const, itemId: p.id, name: p.name, price: p.price })),
-      ...parameters.map((p) => ({ itemType: 'PARAMETER' as const, itemId: p.id, name: p.name, price: p.price })),
-      ...radiology.map((p) => ({ itemType: 'RADIOLOGY' as const, itemId: p.id, name: p.name, price: p.price })),
-    ].sort((a, b) => a.name.localeCompare(b.name));
-  }
-
   // ------------------------------------------------------------ admin changes
 
-  async setLabFee(labId: string, type: LabFeeType, value: number) {
-    validateFee(type, value);
-    await this.prisma.lab.update({ where: { id: labId }, data: { platformFeeType: type, platformFeeValue: new Prisma.Decimal(value) } }).catch(() => {
-      throw new NotFoundException('Lab not found');
-    });
-    return this.labDetail(labId);
-  }
-
-  async setItemFee(labId: string, itemType: CartItemType, itemId: string, fee: { type: LabFeeType; value: number } | null) {
-    if (!fee) {
-      await this.prisma.labItemFee.deleteMany({ where: { labId, itemType, itemId } });
-      return this.labDetail(labId);
-    }
-    validateFee(fee.type, fee.value);
-    const offered = await this.prisma.labCatalogueItem.findUnique({ where: { labId_itemType_itemId: { labId, itemType, itemId } } });
-    if (!offered) throw new BadRequestException('This lab does not do this test');
-    const data = { feeType: fee.type, feeValue: new Prisma.Decimal(fee.value) };
-    await this.prisma.labItemFee.upsert({ where: { labId_itemType_itemId: { labId, itemType, itemId } }, create: { labId, itemType, itemId, ...data }, update: data });
+  /** MD Path Lab's % on this lab's Routine / Special / Package tests. Applies to bookings recorded from now on. */
+  async setRates(labId: string, rates: CategoryRates) {
+    for (const v of Object.values(rates)) if (!Number.isFinite(v) || v < 0 || v > 100) throw new BadRequestException('Each rate must be 0–100%');
+    await this.prisma.lab
+      .update({
+        where: { id: labId },
+        data: {
+          platformRoutinePercent: new Prisma.Decimal(rates.ROUTINE),
+          platformSpecialPercent: new Prisma.Decimal(rates.SPECIAL),
+          platformPackagePercent: new Prisma.Decimal(rates.PACKAGE),
+        },
+      })
+      .catch(() => {
+        throw new NotFoundException('Lab not found');
+      });
     return this.labDetail(labId);
   }
 
@@ -284,7 +270,3 @@ export class LabSettlementsService {
   }
 }
 
-function validateFee(type: LabFeeType, value: number) {
-  if (!Number.isFinite(value) || value < 0) throw new BadRequestException('Enter a fee of 0 or more');
-  if (type === 'PERCENT' && value > 100) throw new BadRequestException('A % fee cannot be more than 100');
-}

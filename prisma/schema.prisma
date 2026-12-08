@@ -667,8 +667,12 @@ model Lab {
   referralPartners        ReferralPartner[]
   // Default commission % for this lab's phlebotomists on the add-on tests they add at the door.
   phleboCommissionPercent Decimal?                @db.Decimal(5, 2)
-  // MD Path Lab's share of each test this lab does (lab-settlements): a % of the line's price, or a flat ₹ per
-  // line. A test/package can have its own in LabItemFee.
+  // MD Path Lab's share of each test this lab does (lab-settlements): a % of the line's price by the test's
+  // category — Routine / Special / Package, the same categories as doctors' commission (CommissionItemCategory).
+  platformRoutinePercent  Decimal                 @default(0) @db.Decimal(5, 2)
+  platformSpecialPercent  Decimal                 @default(0) @db.Decimal(5, 2)
+  platformPackagePercent  Decimal                 @default(0) @db.Decimal(5, 2)
+  // Superseded by the three category rates above; no longer read.
   platformFeeType         LabFeeType              @default(PERCENT)
   platformFeeValue        Decimal                 @default(0) @db.Decimal(10, 2)
   itemFees                LabItemFee[]
@@ -2408,6 +2412,7 @@ enum LabFeeType {
   FLAT
 }
 
+// Superseded by the lab's Routine / Special / Package rates; no longer read (kept so no data is dropped).
 model LabItemFee {
   id        String       @id @default(cuid())
   labId     String

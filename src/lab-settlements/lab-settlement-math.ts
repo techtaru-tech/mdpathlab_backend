@@ -3,7 +3,11 @@
 export type FeeType = 'PERCENT' | 'FLAT';
 export type FeeRule = { type: FeeType; value: number };
 
-export type SettlementLine = { itemType: string; itemId: string; name: string; priceRupees: number };
+export type FeeCategory = 'ROUTINE' | 'SPECIAL' | 'PACKAGE';
+/** A lab's fee: a % of the price by the test's category (the same categories as doctors' commission). */
+export type CategoryRates = Record<FeeCategory, number>;
+
+export type SettlementLine = { itemType: string; itemId: string; name: string; priceRupees: number; category: FeeCategory };
 
 export type SettlementOrder = {
   labId: string;
@@ -21,7 +25,7 @@ export type SettlementOrder = {
   phlebotomistLabId: string | null;
 };
 
-export type SettlementBreakdownLine = { name: string; priceRupees: number; feeType: FeeType; feeValue: number; feePaise: number };
+export type SettlementBreakdownLine = { name: string; priceRupees: number; category: FeeCategory; feeType: FeeType; feeValue: number; feePaise: number };
 
 export type OrderSettlement = {
   testsPaise: number;
@@ -51,7 +55,7 @@ export function lineFeePaise(priceRupees: number, rule: FeeRule): number {
 export function settleOrder(order: SettlementOrder, ruleFor: (line: SettlementLine) => FeeRule): OrderSettlement {
   const breakdown = order.lines.map((line) => {
     const rule = ruleFor(line);
-    return { name: line.name, priceRupees: line.priceRupees, feeType: rule.type, feeValue: rule.value, feePaise: lineFeePaise(line.priceRupees, rule) };
+    return { name: line.name, priceRupees: line.priceRupees, category: line.category, feeType: rule.type, feeValue: rule.value, feePaise: lineFeePaise(line.priceRupees, rule) };
   });
   const testsPaise = order.lines.reduce((s, l) => s + Math.round(l.priceRupees * 100), 0);
   const feePaise = breakdown.reduce((s, b) => s + b.feePaise, 0);
@@ -69,4 +73,9 @@ export function settleOrder(order: SettlementOrder, ruleFor: (line: SettlementLi
     else if (order.collectionPaymentMode === null && order.collectionType === 'CENTER') heldByLabPaise = totalPaise;
   }
   return { testsPaise, feePaise, extrasPaise, refundCutPaise, labEarningPaise, heldByLabPaise, amountPaise: labEarningPaise - heldByLabPaise, breakdown };
+}
+
+/** The fee rule for a line from the lab's category rates. */
+export function categoryRule(rates: CategoryRates, category: FeeCategory): FeeRule {
+  return { type: 'PERCENT', value: rates[category] ?? 0 };
 }

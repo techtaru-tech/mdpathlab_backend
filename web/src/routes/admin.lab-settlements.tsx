@@ -6,7 +6,7 @@ import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { TableEmptyState, TableLoadingState, TableShell, Td, Th } from "@/components/admin/AdminTable";
 import { LabSettlementPanel } from "@/components/admin/LabSettlementPanel";
 import { formatPaise } from "@/lib/partner-api";
-import { adminLabSettlementsApi, feeLabel, type LabSettlementDetail, type LabSettlementOverview } from "@/lib/lab-settlements-api";
+import { adminLabSettlementsApi, ratesLabel, type LabSettlementDetail, type LabSettlementOverview } from "@/lib/lab-settlements-api";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin/lab-settlements")({
@@ -41,7 +41,7 @@ function AdminLabSettlementsPage() {
     <AdminLayout activePath="/admin/lab-settlements">
       <AdminPageHeader
         title="Lab Settlements"
-        description="MD Path Lab's fee on each test a partner lab does (a % or a flat ₹, per lab and per test), and what each side owes once reports are ready."
+        description="MD Path Lab's % on each partner lab's Routine, Special and Package tests, and what each side owes once reports are ready."
       />
       {error ? <p className="mt-4 text-sm font-semibold text-destructive">{error}</p> : null}
       <div className="mt-6">
@@ -69,8 +69,7 @@ function AdminLabSettlementsPage() {
                     {l.status !== "ACTIVE" ? <span className="ml-1 text-xs font-normal text-muted-foreground">({l.status.toLowerCase()})</span> : null}
                   </Td>
                   <Td className="whitespace-nowrap">
-                    {feeLabel(l.fee)}
-                    {l.itemFeeCount ? <span className="text-xs text-muted-foreground"> · {l.itemFeeCount} test-wise</span> : null}
+                    {ratesLabel(l.rates)}
                   </Td>
                   <Td>{l.totals.bookings}</Td>
                   <Td className="whitespace-nowrap">{formatPaise(l.totals.feePaise)}</Td>
