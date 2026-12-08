@@ -1432,6 +1432,8 @@ model SiteSetting {
   reminderHoursBefore     Float    @default(2)
   // Admin-edited push/in-app message texts: { [event]: { title, body, enabled } }. Missing → built-in default.
   messageTemplates        Json?
+  // Website page banners admin replaced: { [page]: "/uploads/page-banners/..." } (Admin -> Settings -> Website Banners).
+  pageBanners             Json?
   updatedAt               DateTime @updatedAt
 
   @@map("site_settings")

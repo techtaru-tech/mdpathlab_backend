@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Check, FileText, Home, Sparkles, Timer, Users } from "lucide-react";
 import { ImageBanner } from "@/components/ui-kit/ImageBanner";
-import packagesBanner from "@/assets/packages-banner.jpg";
+import { usePageBanner } from "@/lib/page-banners";
 import { catalogueApi } from "@/lib/catalogue";
 import { useSelectedCity } from "@/lib/selectedCity";
 import { RevealGroup, RevealItem } from "@/components/ui-kit/Reveal";
@@ -56,6 +56,7 @@ function PackagesPage() {
     tab === "Under ₹1500" ? p.price < 1500 : tab === "60+ parameters" ? p.parameters >= 60 : true,
   );
 
+  const packagesBanner = usePageBanner("packages");
   return (
     <>
       <ImageBanner

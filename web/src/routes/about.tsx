@@ -35,7 +35,7 @@ function AboutPage() {
   return (
     <>
       <PageHero
-        image="/banners/about.jpg"
+        banner="about"
         alt="MD Path Lab laboratory team"
         crumb="About us"
         eyebrow="Our story"

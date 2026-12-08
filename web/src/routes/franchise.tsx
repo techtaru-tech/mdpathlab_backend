@@ -103,7 +103,7 @@ function FranchisePage() {
   return (
     <>
       <PageHero
-        image="/banners/franchise.jpg"
+        banner="franchise"
         alt="MD Path Lab partner collection centre"
         crumb="Franchise"
         eyebrow="Partner with us"

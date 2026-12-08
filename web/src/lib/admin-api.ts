@@ -693,6 +693,24 @@ export const adminCommunicationApi = {
     request<{ templates: MessageTemplateRow[]; sms: SmsTemplateRow[] }>("/admin/message-templates", adminAuthed({ method: "PUT", body: JSON.stringify({ templates }) })),
 };
 
+/** Admin → Settings → Website Banners. */
+export const adminPageBannersApi = {
+  list: () => request<Record<string, string>>("/admin/settings/page-banners", adminAuthed()),
+  set: async (page: string, file: File) => {
+    const form = new FormData();
+    form.append("image", file);
+    const token = adminSession.getToken();
+    const res = await fetch(`${API_URL}/admin/settings/page-banners/${page}`, { method: "PUT", headers: token ? { Authorization: `Bearer ${token}` } : {}, body: form });
+    const body = await res.json().catch(() => null);
+    if (!res.ok) {
+      const message = body?.message ?? "Something went wrong — please try again";
+      throw new AdminApiError(Array.isArray(message) ? message[0] : message, res.status);
+    }
+    return body as Record<string, string>;
+  },
+  reset: (page: string) => request<Record<string, string>>(`/admin/settings/page-banners/${page}`, adminAuthed({ method: "DELETE" })),
+};
+
 export const adminSettingsApi = {
   get: () => request<AdminSiteSettings>("/admin/settings", adminAuthed()),
   update: (dto: SiteSettingsInput) => uploadRequest<AdminSiteSettings>("/admin/settings", "PATCH", siteSettingsFormData(dto)),

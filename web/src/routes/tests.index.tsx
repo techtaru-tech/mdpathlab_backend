@@ -115,7 +115,7 @@ function TestsPage() {
   return (
     <>
       <PageHero
-        image="/banners/tests.jpg"
+        banner="tests"
         alt="Lab technician processing blood samples in an MD Path Lab laboratory"
         crumb="Lab tests"
         eyebrow="Pathology & radiology"

@@ -574,6 +574,8 @@ export const blogApi = {
 };
 
 export type SiteSettings = {
+  /** Admin-replaced page banners: { [page]: "/uploads/page-banners/…" } (see lib/page-banners.ts). */
+  pageBanners?: Record<string, string> | null;
   logoUrl: string | null;
   faviconUrl: string | null;
   bannerUrl: string | null;

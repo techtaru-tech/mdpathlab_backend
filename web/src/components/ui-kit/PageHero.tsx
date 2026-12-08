@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, type LucideIcon } from "lucide-react";
 import { ImageBanner } from "@/components/ui-kit/ImageBanner";
+import { usePageBanner, type PageBannerKey } from "@/lib/page-banners";
 
 /**
  * Page-top hero. With an `image` it is the picture banner (ImageBanner, like the packages page); if that picture
@@ -12,7 +13,7 @@ export function PageHero({
   title,
   description,
   crumb,
-  image,
+  banner,
   alt,
   highlights,
 }: {
@@ -20,18 +21,21 @@ export function PageHero({
   title: string;
   description: string;
   crumb: string;
-  image?: string;
+  /** Which page's banner picture (admin can replace it in Settings → Website Banners). */
+  banner?: PageBannerKey;
   alt?: string;
   highlights?: { icon: LucideIcon; label: string; href?: string }[];
 }) {
   const [imageFailed, setImageFailed] = useState(false);
-  if (image && !imageFailed) {
+  const image = usePageBanner(banner ?? "tests");
+  if (banner && !imageFailed) {
     return (
       <ImageBanner
         crumb={crumb}
         eyebrow={eyebrow}
         title={title}
         description={description}
+        key={image}
         image={image}
         alt={alt ?? title}
         {...(highlights ? { highlights } : {})}

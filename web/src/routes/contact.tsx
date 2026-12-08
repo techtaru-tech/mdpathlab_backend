@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Check, Headphones, Mail, MapPin } from "lucide-react";
-import contactBanner from "@/assets/contact-banner.jpg";
+import { usePageBanner } from "@/lib/page-banners";
 import { ImageBanner } from "@/components/ui-kit/ImageBanner";
 import { ActionButton } from "@/components/ui-kit/ActionButton";
 import { ApiError, contactApi } from "@/lib/api";
@@ -49,6 +49,7 @@ function ContactPage() {
     }
   }
 
+  const contactBanner = usePageBanner("contact");
   return (
     <>
       <ImageBanner

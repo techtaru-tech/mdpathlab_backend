@@ -27,6 +27,7 @@ import { AdminPackagesController } from './admin-packages.controller.js';
 import { AdminRadiologyController } from './admin-radiology.controller.js';
 import { AdminBlogController } from './admin-blog.controller.js';
 import { AdminSettingsController } from './admin-settings.controller.js';
+import { AdminPageBannersController } from './admin-page-banners.controller.js';
 import { AdminContactQueriesController } from './admin-contact-queries.controller.js';
 import { AdminCitiesController } from './admin-cities.controller.js';
 import { AdminCallbackRequestsController } from './admin-callback-requests.controller.js';
@@ -107,6 +108,7 @@ import { CollectionCentersModule } from '../collection-centers/collection-center
     AdminRadiologyController,
     AdminBlogController,
     AdminSettingsController,
+    AdminPageBannersController,
     AdminContactQueriesController,
     AdminCitiesController,
     AdminCallbackRequestsController,

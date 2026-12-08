@@ -29,7 +29,7 @@ function BlogPage() {
   return (
     <>
       <PageHero
-        image="/banners/blog.jpg"
+        banner="blog"
         alt="Doctor explaining a health report"
         crumb="Blog"
         eyebrow="Health, explained simply"

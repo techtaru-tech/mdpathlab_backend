@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { BellRing, CreditCard, FileText, Globe, ImageOff, IndianRupee, ScrollText, Smartphone, Stethoscope } from "lucide-react";
+import { BellRing, CreditCard, FileText, Globe, Image as ImageIcon, ImageOff, IndianRupee, ScrollText, Smartphone, Stethoscope } from "lucide-react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { AppBannersPanel } from "@/components/admin/AppBannersPanel";
+import { PageBannersPanel } from "@/components/admin/PageBannersPanel";
 import { BookingChargesPanel, MessageTemplatesPanel } from "@/components/admin/CommunicationSettings";
 import { ActionButton } from "@/components/ui-kit/ActionButton";
 import { AdminApiError, adminSettingsApi, type AdminSiteSettings } from "@/lib/admin-api";
@@ -26,6 +27,7 @@ const tabs = [
   { id: "charges", label: "Charges & Reminders", icon: IndianRupee },
   { id: "messages", label: "Messages", icon: BellRing },
   { id: "partners", label: "Doctors & Referrals", icon: Stethoscope },
+  { id: "webBanners", label: "Website Banners", icon: ImageIcon },
   { id: "appBanners", label: "App Banners", icon: Smartphone },
 ] as const;
 
@@ -363,6 +365,7 @@ function AdminSettingsPage() {
         </div>
       ) : null}
 
+      {tab === "webBanners" ? <PageBannersPanel /> : null}
       {tab === "appBanners" ? <AppBannersPanel /> : null}
 
       {tab === "partners" ? <PartnerSwitchesPanel /> : null}

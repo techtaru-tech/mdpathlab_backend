@@ -232,7 +232,7 @@ function LifestyleDisordersPage() {
   return (
     <>
       <PageHero
-        image="/banners/lifestyle-disorders.jpg"
+        banner="lifestyle-disorders"
         alt="Preventive health screening for lifestyle disorders"
         crumb="Lifestyle Disorders"
         eyebrow="Preventive screening"
