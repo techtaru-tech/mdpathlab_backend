@@ -4,6 +4,7 @@ import { LabLayout } from "@/components/lab/LabLayout";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { PartnerMouCard } from "@/components/admin/PartnerMouCard";
+import { ReferredPatientsCard } from "@/components/admin/ReferredPatientsCard";
 import { PartnerDecisions, PartnerHistory, PartnerProfileCards, ReviewCard, fmtDateTime } from "@/components/admin/PartnerReview";
 import { MonthlyStatement } from "@/components/partner/CommissionStatementView";
 import type { AdminPartnerDetail } from "@/lib/admin-partners-api";
@@ -56,6 +57,9 @@ function LabPartnerDetailPage() {
           {partner.status === "APPROVED" || partner.status === "SUSPENDED" ? (
             <MonthlyStatement load={(month) => labPartnersApi.statement(partner.id, month)} />
           ) : null}
+          <ReviewCard title="Referred patients (QR / link)">
+            <ReferredPatientsCard load={() => labPartnersApi.patients(partner.id)} setEnabled={labPartnersApi.setPatientEnabled} />
+          </ReviewCard>
           <PartnerHistory partner={partner} />
         </div>
       )}

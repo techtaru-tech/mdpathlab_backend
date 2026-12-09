@@ -4,7 +4,9 @@ import { AdminPermissionGuard, RequireAdminPermission } from '../partners/admin/
 import type { AdminActor } from '../partners/admin/admin-audit.js';
 import { ReferralsService } from './referrals.service.js';
 import { ReferralSnapshotSweeper } from './referral-snapshot.sweeper.js';
-import { AdminAssignReferralDto, AdminReasonDto, FindPatientQueryDto, PageQueryDto } from './dto/referral.dto.js';
+import { AdminAssignReferralDto, AdminReasonDto, FindPatientQueryDto, PageQueryDto, SetReferralEnabledDto } from './dto/referral.dto.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { referredPatients, setReferralEnabled } from './referred-patients.js';
 
 type AdminRequest = { admin: AdminActor };
 
@@ -16,6 +18,7 @@ export class AdminReferralsController {
   constructor(
     private readonly referrals: ReferralsService,
     private readonly sweeper: ReferralSnapshotSweeper,
+    private readonly prisma: PrismaService,
   ) {}
 
   @Get()
@@ -70,6 +73,18 @@ export class AdminReferralsController {
   @RequireAdminPermission('REFERRALS_MANAGE')
   restore(@Req() req: AdminRequest, @Param('userId') userId: string, @Body() dto: AdminReasonDto) {
     return this.referrals.adminSetStatus(userId, 'RESTORE', dto.reason, req.admin);
+  }
+
+  @Post('patient/:userId/enabled')
+  @RequireAdminPermission('REFERRALS_MANAGE')
+  setEnabled(@Req() req: AdminRequest, @Param('userId') userId: string, @Body() dto: SetReferralEnabledDto) {
+    return setReferralEnabled(this.prisma, userId, dto.enabled, req.admin);
+  }
+
+  @Get('partner/:partnerId/patients')
+  @RequireAdminPermission('REFERRALS_VIEW')
+  partnerPatients(@Param('partnerId') partnerId: string) {
+    return referredPatients(this.prisma, partnerId);
   }
 
   @Post('snapshots/:orderId/retry')

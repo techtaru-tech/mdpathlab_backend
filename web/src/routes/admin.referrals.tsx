@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ReferralSwitch } from "@/components/admin/ReferredPatientsCard";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Activity, AlertTriangle, Search, Share2 } from "lucide-react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
@@ -270,6 +271,20 @@ function Lookup() {
 
 function Recent() {
   const [page, setPage] = useState(1);
+  const [busy, setBusy] = useState<string | null>(null);
+  async function toggle(r: RecentReferral) {
+    const next = r.status !== "ACTIVE";
+    if (!next && !window.confirm(`Turn off referral for ${r.user.name || r.user.phone}? Their bookings from now on won't earn ${r.partner.displayName} a commission.`)) return;
+    setBusy(r.id);
+    try {
+      await adminReferralsApi.setEnabled(r.user.id, next);
+      setData((d) => (d ? { ...d, items: d.items.map((x) => (x.id === r.id ? { ...x, status: next ? "ACTIVE" : "REVOKED" } : x)) } : d));
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : "Something went wrong");
+    } finally {
+      setBusy(null);
+    }
+  }
   const [data, setData] = useState<{ items: RecentReferral[]; total: number } | null>(null);
   useEffect(() => {
     setData(null);
@@ -289,13 +304,14 @@ function Recent() {
             <Th>Source</Th>
             <Th>Bookings</Th>
             <Th>Status</Th>
+            <Th>Referral</Th>
           </tr>
         </thead>
         <tbody>
           {!data ? (
-            <TableLoadingState colSpan={6} />
+            <TableLoadingState colSpan={7} />
           ) : data.items.length === 0 ? (
-            <TableEmptyState icon={Share2} message="No referrals yet." colSpan={6} />
+            <TableEmptyState icon={Share2} message="No referrals yet." colSpan={7} />
           ) : (
             data.items.map((r) => (
               <tr key={r.id} className="transition-colors hover:bg-muted/40">
@@ -313,6 +329,9 @@ function Recent() {
                 <Td>{r._count.orderAttributions}</Td>
                 <Td>
                   <StatusBadge tone={STATUS_TONE[r.status]}>{r.status}</StatusBadge>
+                </Td>
+                <Td>
+                  <ReferralSwitch enabled={r.status === "ACTIVE"} busy={busy === r.id} onToggle={() => toggle(r)} />
                 </Td>
               </tr>
             ))

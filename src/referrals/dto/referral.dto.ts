@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { IsIn, IsInt, IsISO8601, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { IsBoolean, IsIn, IsInt, IsISO8601, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
 
 export class ClaimReferralDto {
   @IsString()
@@ -45,4 +45,10 @@ export class PageQueryDto {
   @IsOptional()
   @IsIn(['BOUND', 'ALREADY_REFERRED', 'EXISTING_CUSTOMER', 'SELF_REFERRAL', 'PARTNER_NOT_ACTIVE', 'INVALID_CODE'])
   outcome?: 'BOUND' | 'ALREADY_REFERRED' | 'EXISTING_CUSTOMER' | 'SELF_REFERRAL' | 'PARTNER_NOT_ACTIVE' | 'INVALID_CODE';
+}
+
+/** Admin / lab: turn a QR- or link-referred patient's referral on or off. */
+export class SetReferralEnabledDto {
+  @IsBoolean()
+  enabled!: boolean;
 }

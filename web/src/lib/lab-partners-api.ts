@@ -34,6 +34,9 @@ export const labPartnersApi = {
   },
   summary: () => request<{ type: PartnerType; status: PartnerStatus; count: number }[]>("/lab/partners/summary"),
   get: (id: string) => request<AdminPartnerDetail>(base(id)),
+  patients: (id: string) => request<import("@/components/admin/ReferredPatientsCard").ReferredPatient[]>(`${base(id)}/patients`),
+  setPatientEnabled: (userId: string, enabled: boolean) =>
+    request<{ enabled: boolean }>(`/lab/partners/patients/${userId}/enabled`, { method: "POST", body: JSON.stringify({ enabled }) }),
   decide: (id: string, decision: PartnerDecision, reason?: string) =>
     request<AdminPartnerDetail>(`${base(id)}/${decision}`, { method: "POST", body: JSON.stringify(reason ? { reason } : {}) }),
 

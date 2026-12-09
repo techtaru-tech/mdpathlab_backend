@@ -6,6 +6,7 @@ import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { ActionButton } from "@/components/ui-kit/ActionButton";
 import { PartnerMouCard } from "@/components/admin/PartnerMouCard";
+import { ReferredPatientsCard } from "@/components/admin/ReferredPatientsCard";
 import { PartnerDecisions, PartnerHistory, PartnerProfileCards, ReviewCard as Card, fmtDateTime as fmt } from "@/components/admin/PartnerReview";
 import { adminLabsApi, type AdminLab } from "@/lib/admin-api";
 import { adminPartnersApi, type AdminAffiliation, type AdminPartnerDetail } from "@/lib/admin-partners-api";
@@ -90,6 +91,10 @@ function Detail({ partner, onChange }: { partner: AdminPartnerDetail; onChange: 
 
       <Card title="Referral code">
         <ReferralCodeCard partnerId={partner.id} approved={partner.status === "APPROVED"} />
+      </Card>
+
+      <Card title="Referred patients (QR / link)">
+        <ReferredPatientsCard load={() => adminReferralsApi.partnerPatients(partner.id)} setEnabled={adminReferralsApi.setEnabled} />
       </Card>
 
       <PartnerHistory partner={partner} />

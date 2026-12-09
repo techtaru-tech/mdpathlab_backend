@@ -103,6 +103,8 @@ export const adminReferralsApi = {
     post<PatientReferralDetail>(`/admin/referrals/patient/${userId}/${action}`, { reason }),
   retry: (orderId: string) => post<{ recorded: boolean; reason: string }>(`/admin/referrals/snapshots/${orderId}/retry`, {}),
   partner: (partnerId: string) => request<PartnerReferralSummary>(`/admin/referrals/partner/${partnerId}`),
+  partnerPatients: (partnerId: string) => request<import("@/components/admin/ReferredPatientsCard").ReferredPatient[]>(`/admin/referrals/partner/${partnerId}/patients`),
+  setEnabled: (userId: string, enabled: boolean) => post<{ enabled: boolean }>(`/admin/referrals/patient/${userId}/enabled`, { enabled }),
   reissue: (partnerId: string, reason: string) => post<PartnerReferralSummary>(`/admin/referrals/partner/${partnerId}/reissue-code`, { reason }),
 };
 

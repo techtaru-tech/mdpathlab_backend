@@ -7,6 +7,8 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateMouDto, MarkPaidDto, StatementQueryDto, WithdrawalDecisionDto, WithdrawalListQueryDto } from './dto/payouts.dto.js';
 import { PartnerMouService } from './partner-mou.service.js';
 import { PayoutsService } from './payouts.service.js';
+import { SetReferralEnabledDto } from '../referrals/dto/referral.dto.js';
+import { referredPatients, setReferralEnabled } from '../referrals/referred-patients.js';
 
 type LabRequest = { lab: { labId: string; email: string } };
 
@@ -110,6 +112,18 @@ export class LabPartnersController {
   async rejectMou(@Req() req: LabRequest, @Param('id') id: string, @Param('mouId') mouId: string, @Body() dto: WithdrawalDecisionDto) {
     await this.owned(req, id);
     return this.mous.reject(id, mouId, dto.reason, actorOf(req));
+  }
+
+  // Patients this doctor / clinic brought in by QR or link — the lab can turn each referral on or off.
+  @Get(':id/patients')
+  async patients(@Req() req: LabRequest, @Param('id') id: string) {
+    await this.owned(req, id);
+    return referredPatients(this.prisma, id);
+  }
+
+  @Post('patients/:userId/enabled')
+  setPatientEnabled(@Req() req: LabRequest, @Param('userId') userId: string, @Body() dto: SetReferralEnabledDto) {
+    return setReferralEnabled(this.prisma, userId, dto.enabled, actorOf(req), req.lab.labId);
   }
 
   @Get(':id/statement')
