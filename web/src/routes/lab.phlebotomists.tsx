@@ -4,10 +4,16 @@ import { FileSpreadsheet, Pencil, Plus, Trash2, Truck } from "lucide-react";
 import { LabLayout } from "@/components/lab/LabLayout";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { TableEmptyState, TableLoadingState, TableShell, Td, Th } from "@/components/admin/AdminTable";
-import { StatusBadge } from "@/components/admin/StatusBadge";
 import { PhlebotomistRatingsDialog, RatingCell } from "@/components/admin/PhlebotomistRatings";
 import { ActionButton } from "@/components/ui-kit/ActionButton";
 import { LabApiError, labPhlebotomistsApi, type LabPhlebotomist } from "@/lib/lab-api";
+
+/** Same three states admin uses: On leave = not given new bookings for now; Inactive = also logged out of the app. */
+const STATUS_STYLE: Record<"ACTIVE" | "ON_LEAVE" | "INACTIVE", string> = {
+  ACTIVE: "border-success/40 bg-success/10 text-success",
+  ON_LEAVE: "border-warning/40 bg-warning/10 text-warning",
+  INACTIVE: "border-destructive/40 bg-destructive/10 text-destructive",
+};
 
 export const Route = createFileRoute("/lab/phlebotomists")({
   head: () => ({ meta: [{ title: "Phlebotomists — Lab Dashboard" }, { name: "robots", content: "noindex" }] }),
@@ -99,11 +105,13 @@ function LabPhlebotomistsPage() {
     }
   }
 
-  async function toggleStatus(p: LabPhlebotomist) {
+  async function changeStatus(p: LabPhlebotomist, status: LabPhlebotomist["status"]) {
     setSavingId(p.id);
     try {
-      const updated = await labPhlebotomistsApi.update(p.id, { status: p.status === "ACTIVE" ? "INACTIVE" : "ACTIVE" });
+      const updated = await labPhlebotomistsApi.update(p.id, { status });
       setList((prev) => prev.map((x) => (x.id === p.id ? { ...x, status: updated.status } : x)));
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : "Couldn't change the status — please try again");
     } finally {
       setSavingId(null);
     }
@@ -209,9 +217,16 @@ function LabPhlebotomistsPage() {
                     <RatingCell rating={p.rating} ratingCount={p.ratingCount} onOpen={() => setRatingsFor(p)} />
                   </Td>
                   <Td>
-                    <button onClick={() => toggleStatus(p)} disabled={savingId === p.id} className="disabled:opacity-60">
-                      <StatusBadge tone={p.status === "ACTIVE" ? "success" : "danger"}>{p.status}</StatusBadge>
-                    </button>
+                    <select
+                      value={p.status}
+                      disabled={savingId === p.id}
+                      onChange={(e) => changeStatus(p, e.target.value as LabPhlebotomist["status"])}
+                      className={`h-9 rounded-lg border px-2.5 text-xs font-semibold focus:outline-none disabled:opacity-60 ${STATUS_STYLE[p.status]}`}
+                    >
+                      <option value="ACTIVE">Active</option>
+                      <option value="ON_LEAVE">On leave</option>
+                      <option value="INACTIVE">Inactive</option>
+                    </select>
                   </Td>
                   <Td>
                     <button onClick={() => startEdit(p)} className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline">
