@@ -44,7 +44,7 @@ export function categoryImageUrl(category: { slug: string; imageUrl: string | nu
   const stored = category.imageUrl?.trim() || null;
   if (stored && /^https?:\/\//i.test(stored)) return stored;
   if (stored && ADMIN_UPLOAD.test(stored) && onDisk(stored)) return absoluteImageUrl(stored, requestBase);
-  if (BUNDLED_ICON_SLUGS.has(category.slug)) return `${siteBase(requestBase)}/icons/categories/${category.slug}.png`;
+  if (BUNDLED_ICON_SLUGS.has(category.slug)) return `${siteBase(requestBase)}/icons/categories/${category.slug}.png?v=2`;
   if (stored && onDisk(stored)) return absoluteImageUrl(stored, requestBase);
   return absoluteImageUrl(null, requestBase);
 }
