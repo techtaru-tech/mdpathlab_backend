@@ -266,13 +266,16 @@ function AdminBookingDetailPage() {
                 This will mark the booking as Cancelled and record it in the status history. This does not process a
                 refund — refunds are handled separately.
               </p>
-              <textarea
-                value={cancelReason}
-                onChange={(e) => setCancelReason(e.target.value)}
-                placeholder="Cancellation reason (required)"
-                rows={3}
-                className="mt-3 w-full rounded-lg border border-border bg-card px-3 py-2 text-sm focus:outline-none"
-              />
+              <label className="mt-3 grid gap-1 text-xs font-semibold text-muted-foreground">
+                Cancellation reason (required)
+                <textarea
+                  value={cancelReason}
+                  onChange={(e) => setCancelReason(e.target.value)}
+                  placeholder="e.g. Patient asked to cancel"
+                  rows={3}
+                  className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground focus:outline-none"
+                />
+              </label>
               {cancelError ? <p className="mt-2 text-xs font-semibold text-destructive">{cancelError}</p> : null}
               <div className="mt-3 flex gap-2">
                 <ActionButton

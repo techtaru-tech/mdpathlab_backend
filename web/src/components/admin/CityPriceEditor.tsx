@@ -53,6 +53,12 @@ export function CityPriceEditor({ rows, onChange }: { rows: CityPriceRow[]; onCh
 
       {rows.length > 0 ? (
         <div className="mt-2 space-y-2">
+          <div className="grid grid-cols-[1.2fr_1fr_1fr_auto] gap-2 text-xs font-semibold text-muted-foreground">
+            <span>City</span>
+            <span>MRP (₹, struck-through)</span>
+            <span>Selling price (₹, customer pays)</span>
+            <span className="w-10" />
+          </div>
           {rows.map((row, i) => (
             <div key={row.cityId} className="grid grid-cols-[1.2fr_1fr_1fr_auto] items-center gap-2">
               <select
@@ -72,7 +78,8 @@ export function CityPriceEditor({ rows, onChange }: { rows: CityPriceRow[]; onCh
                 min={0}
                 value={row.mrp}
                 onChange={(e) => updateRow(i, { mrp: Number(e.target.value) })}
-                placeholder="MRP"
+                placeholder="e.g. 999"
+                aria-label="MRP"
                 className="h-10 rounded-lg border border-border bg-muted px-2.5 text-sm focus:outline-none"
               />
               <input
@@ -80,7 +87,8 @@ export function CityPriceEditor({ rows, onChange }: { rows: CityPriceRow[]; onCh
                 min={0}
                 value={row.price}
                 onChange={(e) => updateRow(i, { price: Number(e.target.value) })}
-                placeholder="Selling price"
+                placeholder="e.g. 499"
+                aria-label="Selling price"
                 className="h-10 rounded-lg border border-border bg-muted px-2.5 text-sm focus:outline-none"
               />
               <button

@@ -45,53 +45,66 @@ function PatientForm({
   return (
     <div className="mt-4 grid gap-3 rounded-2xl border border-border bg-card p-5 shadow-sm sm:grid-cols-2">
       <p className="text-sm font-extrabold sm:col-span-2">{editing ? "Edit patient" : "Add patient"}</p>
-      <input
-        value={form.phone}
-        onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value.replace(/\D/g, "").slice(0, 10) }))}
-        placeholder="10-digit mobile number"
-        aria-label="Mobile number"
-        inputMode="numeric"
-        className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none"
-      />
-      <input
-        value={form.name}
-        onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-        placeholder="Full name (optional)"
-        aria-label="Full name"
-        className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none"
-      />
-      <input
-        value={form.email}
-        onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
-        placeholder="Email (optional)"
-        aria-label="Email"
-        type="email"
-        className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none"
-      />
-      <select
-        value={form.gender}
-        onChange={(e) => setForm((f) => ({ ...f, gender: e.target.value as typeof form.gender }))}
-        className="h-11 rounded-lg border border-border bg-muted px-3 text-sm font-semibold focus:outline-none"
-      >
-        <option value="">Gender (optional)</option>
-        <option value="MALE">Male</option>
-        <option value="FEMALE">Female</option>
-        <option value="OTHER">Other</option>
-      </select>
-      <input
-        value={form.dob}
-        onChange={(e) => setForm((f) => ({ ...f, dob: e.target.value }))}
-        type="date"
-        aria-label="Date of birth"
-        className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none"
-      />
-      <input
-        value={form.city}
-        onChange={(e) => setForm((f) => ({ ...f, city: e.target.value }))}
-        placeholder="City (optional)"
-        aria-label="City"
-        className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none"
-      />
+      <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+        Mobile number
+        <input
+          value={form.phone}
+          onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value.replace(/\D/g, "").slice(0, 10) }))}
+          placeholder="10-digit mobile number"
+          inputMode="numeric"
+          className="h-11 rounded-lg border border-border bg-muted px-3 text-sm text-foreground focus:outline-none"
+        />
+      </label>
+      <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+        Full name (optional)
+        <input
+          value={form.name}
+          onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+          placeholder="e.g. Priya Sharma"
+          className="h-11 rounded-lg border border-border bg-muted px-3 text-sm text-foreground focus:outline-none"
+        />
+      </label>
+      <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+        Email (optional)
+        <input
+          value={form.email}
+          onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
+          placeholder="name@example.com"
+          type="email"
+          className="h-11 rounded-lg border border-border bg-muted px-3 text-sm text-foreground focus:outline-none"
+        />
+      </label>
+      <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+        Gender (optional)
+        <select
+          value={form.gender}
+          onChange={(e) => setForm((f) => ({ ...f, gender: e.target.value as typeof form.gender }))}
+          className="h-11 rounded-lg border border-border bg-muted px-3 text-sm font-semibold text-foreground focus:outline-none"
+        >
+          <option value="">Not set</option>
+          <option value="MALE">Male</option>
+          <option value="FEMALE">Female</option>
+          <option value="OTHER">Other</option>
+        </select>
+      </label>
+      <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+        Date of birth (optional)
+        <input
+          value={form.dob}
+          onChange={(e) => setForm((f) => ({ ...f, dob: e.target.value }))}
+          type="date"
+          className="h-11 rounded-lg border border-border bg-muted px-3 text-sm text-foreground focus:outline-none"
+        />
+      </label>
+      <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+        City (optional)
+        <input
+          value={form.city}
+          onChange={(e) => setForm((f) => ({ ...f, city: e.target.value }))}
+          placeholder="e.g. Patna"
+          className="h-11 rounded-lg border border-border bg-muted px-3 text-sm text-foreground focus:outline-none"
+        />
+      </label>
       {error ? <p className="text-xs font-semibold text-destructive sm:col-span-2">{error}</p> : null}
       <div className="flex gap-2 sm:col-span-2">
         <ActionButton
@@ -415,20 +428,26 @@ function AdminPatientsPage() {
                   {creditingId === p.id ? (
                     <tr>
                       <Td colSpan={7} className="bg-muted/30">
-                        <div className="flex flex-wrap items-center gap-2 py-1">
-                          <input
-                            value={creditAmount}
-                            onChange={(e) => setCreditAmount(e.target.value.replace(/\D/g, ""))}
-                            placeholder="Amount (₹)"
-                            inputMode="numeric"
-                            className="h-10 w-32 rounded-lg border border-border bg-card px-3 text-sm focus:outline-none"
-                          />
-                          <input
-                            value={creditReason}
-                            onChange={(e) => setCreditReason(e.target.value)}
-                            placeholder="Reason (e.g. refund, referral bonus)"
-                            className="h-10 flex-1 min-w-[220px] rounded-lg border border-border bg-card px-3 text-sm focus:outline-none"
-                          />
+                        <div className="flex flex-wrap items-end gap-2 py-1">
+                          <label className="grid w-32 gap-1 text-xs font-semibold text-muted-foreground">
+                            Amount (₹)
+                            <input
+                              value={creditAmount}
+                              onChange={(e) => setCreditAmount(e.target.value.replace(/\D/g, ""))}
+                              placeholder="e.g. 200"
+                              inputMode="numeric"
+                              className="h-10 w-full rounded-lg border border-border bg-card px-3 text-sm text-foreground focus:outline-none"
+                            />
+                          </label>
+                          <label className="grid min-w-[220px] flex-1 gap-1 text-xs font-semibold text-muted-foreground">
+                            Reason
+                            <input
+                              value={creditReason}
+                              onChange={(e) => setCreditReason(e.target.value)}
+                              placeholder="e.g. refund, referral bonus"
+                              className="h-10 w-full rounded-lg border border-border bg-card px-3 text-sm text-foreground focus:outline-none"
+                            />
+                          </label>
                           <ActionButton type="button" onClick={() => handleCreditWallet(p.id)} variant="primary" size="sm" disabled={crediting}>
                             {crediting ? "Crediting…" : "Credit"}
                           </ActionButton>

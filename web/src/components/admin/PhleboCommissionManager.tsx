@@ -315,9 +315,15 @@ function LedgerPanel({ api, phlebotomistId, onChanged }: { api: PhleboCommission
           ))}
         </ul>
       )}
-      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
-        <input value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.-]/g, ""))} placeholder="₹ (+ credit / − debit)" className={`${inputClass} max-w-[11rem]`} />
-        <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason for the adjustment" className={`${inputClass} max-w-md`} />
+      <div className="mt-4 flex flex-wrap items-end gap-2 border-t border-border pt-4">
+        <label className="grid w-full max-w-[11rem] gap-1 text-xs font-semibold text-muted-foreground">
+          Adjustment amount (₹)
+          <input value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.-]/g, ""))} placeholder="e.g. 100 or -100" className={inputClass} />
+        </label>
+        <label className="grid w-full max-w-md gap-1 text-xs font-semibold text-muted-foreground">
+          Reason
+          <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason for the adjustment" className={inputClass} />
+        </label>
         <ActionButton size="sm" variant="outline" onClick={adjust} disabled={!amount || Number(amount) === 0 || Number.isNaN(Number(amount)) || reason.trim().length < 3}>
           Add adjustment
         </ActionButton>
@@ -483,15 +489,21 @@ function WithdrawalDetail({ api, id, onChanged }: { api: PhleboCommissionApi; id
               Approve
             </ActionButton>
           ) : (
-            <div className="flex flex-wrap items-center gap-2">
-              <input value={utr} onChange={(e) => setUtr(e.target.value.toUpperCase())} placeholder="Bank reference (UTR) after transferring" className={`${inputClass} max-w-xs`} />
+            <div className="flex flex-wrap items-end gap-2">
+              <label className="grid w-full max-w-xs gap-1 text-xs font-semibold text-muted-foreground">
+                UTR / transaction ref
+                <input value={utr} onChange={(e) => setUtr(e.target.value.toUpperCase())} placeholder="Bank reference (UTR) after transferring" className={inputClass} />
+              </label>
               <ActionButton size="sm" disabled={busy || utr.trim().length < 6} onClick={() => act(() => api.markPaid(w.id, utr.trim()), "Marked as paid")}>
                 Mark as paid
               </ActionButton>
             </div>
           )}
-          <div className="flex flex-wrap items-center gap-2">
-            <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason for not processing (shown in the app)" className={`${inputClass} max-w-md`} />
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="grid w-full max-w-md gap-1 text-xs font-semibold text-muted-foreground">
+              Reason for not processing
+              <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Shown in the app" className={inputClass} />
+            </label>
             <ActionButton size="sm" variant="outline" disabled={busy || reason.trim().length < 3} onClick={() => act(() => api.reject(w.id, reason.trim()), "Not processed — the amount is back in their balance")}>
               Don&apos;t process
             </ActionButton>

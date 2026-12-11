@@ -216,41 +216,60 @@ function AdminPhlebotomistsPage() {
       {showForm ? (
         <div className="mt-4 grid gap-3 rounded-2xl border border-border bg-card p-5 shadow-sm sm:grid-cols-2">
           <p className="text-sm font-extrabold sm:col-span-2">{editingId ? "Edit phlebotomist" : "Add phlebotomist"}</p>
-          <input value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} placeholder="Full name" aria-label="Full name" className={inputCls} />
-          <input
-            value={form.phone}
-            onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value.replace(/\D/g, "").slice(0, 10) }))}
-            inputMode="numeric"
-            maxLength={10}
-            placeholder="Mobile number (their login)"
-            aria-label="Mobile number"
-            className={inputCls}
-          />
-          <input value={form.coverageCity} onChange={(e) => setForm((f) => ({ ...f, coverageCity: e.target.value }))} placeholder="Coverage city" aria-label="Coverage city" className={inputCls} />
-          <select value={form.labId} onChange={(e) => setForm((f) => ({ ...f, labId: e.target.value }))} aria-label="Lab" className={inputCls}>
-            <option value="">Lab — not linked (no lab will see them)</option>
-            {labs.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.name}
-              </option>
-            ))}
-          </select>
-          <input value={form.vehicleType} onChange={(e) => setForm((f) => ({ ...f, vehicleType: e.target.value }))} placeholder="Vehicle type (e.g. Bike)" aria-label="Vehicle type" className={inputCls} />
-          <input
-            value={form.vehicleNumber}
-            onChange={(e) => setForm((f) => ({ ...f, vehicleNumber: e.target.value.toUpperCase() }))}
-            placeholder="Vehicle number"
-            aria-label="Vehicle number"
-            className={inputCls}
-          />
-          <input
-            value={form.experienceYears}
-            onChange={(e) => setForm((f) => ({ ...f, experienceYears: e.target.value.replace(/\D/g, "").slice(0, 2) }))}
-            inputMode="numeric"
-            placeholder="Experience (years) — shown to patients"
-            aria-label="Experience in years"
-            className={inputCls}
-          />
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            Full name
+            <input value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} placeholder="e.g. Ravi Kumar" className={inputCls} />
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            Mobile number (their login)
+            <input
+              value={form.phone}
+              onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value.replace(/\D/g, "").slice(0, 10) }))}
+              inputMode="numeric"
+              maxLength={10}
+              placeholder="10-digit mobile"
+              className={inputCls}
+            />
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            Coverage city
+            <input value={form.coverageCity} onChange={(e) => setForm((f) => ({ ...f, coverageCity: e.target.value }))} placeholder="e.g. Patna" className={inputCls} />
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            Lab
+            <select value={form.labId} onChange={(e) => setForm((f) => ({ ...f, labId: e.target.value }))} className={inputCls}>
+              <option value="">Not linked (no lab will see them)</option>
+              {labs.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            Vehicle type
+            <input value={form.vehicleType} onChange={(e) => setForm((f) => ({ ...f, vehicleType: e.target.value }))} placeholder="e.g. Bike" className={inputCls} />
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            Vehicle number
+            <input
+              value={form.vehicleNumber}
+              onChange={(e) => setForm((f) => ({ ...f, vehicleNumber: e.target.value.toUpperCase() }))}
+              placeholder="e.g. BR01AB1234"
+              className={inputCls}
+            />
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            Experience (years)
+            <input
+              value={form.experienceYears}
+              onChange={(e) => setForm((f) => ({ ...f, experienceYears: e.target.value.replace(/\D/g, "").slice(0, 2) }))}
+              inputMode="numeric"
+              placeholder="e.g. 3"
+              className={inputCls}
+            />
+            <span className="text-[11px] font-normal">Shown to patients.</span>
+          </label>
           {error ? <p className="text-xs font-semibold text-destructive sm:col-span-2">{error}</p> : null}
           <div className="flex gap-2 sm:col-span-2">
             <ActionButton type="button" onClick={handleSave} variant="primary" size="sm" disabled={saving}>

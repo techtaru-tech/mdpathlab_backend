@@ -40,37 +40,53 @@ function OfferForm({
 
   return (
     <div className="mt-4 grid gap-3 rounded-2xl border border-border bg-card p-5 shadow-sm sm:grid-cols-2">
-      <input
-        value={form.title}
-        onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
-        placeholder="Offer title (e.g. Flat 20% off Full Body Checkup)"
-        className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none sm:col-span-2"
-      />
-      <input
-        value={form.subtitle}
-        onChange={(e) => setForm((f) => ({ ...f, subtitle: e.target.value }))}
-        placeholder="Subtitle (optional)"
-        className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none sm:col-span-2"
-      />
-      <input
-        value={form.ctaLabel}
-        onChange={(e) => setForm((f) => ({ ...f, ctaLabel: e.target.value }))}
-        placeholder="Button label"
-        className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none"
-      />
-      <input
-        value={form.ctaLink}
-        onChange={(e) => setForm((f) => ({ ...f, ctaLink: e.target.value }))}
-        placeholder="Link (e.g. /packages/full-body-checkup)"
-        className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none"
-      />
-      <input
-        type="number"
-        value={form.sortOrder}
-        onChange={(e) => setForm((f) => ({ ...f, sortOrder: e.target.value }))}
-        placeholder="Sort order (lower shows first)"
-        className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none"
-      />
+      <label className="grid gap-1 text-xs font-semibold text-muted-foreground sm:col-span-2">
+        Offer title
+        <input
+          value={form.title}
+          onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
+          placeholder="Offer title (e.g. Flat 20% off Full Body Checkup)"
+          className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none font-normal text-foreground"
+        />
+      </label>
+      <label className="grid gap-1 text-xs font-semibold text-muted-foreground sm:col-span-2">
+        Subtitle (optional)
+        <input
+          value={form.subtitle}
+          onChange={(e) => setForm((f) => ({ ...f, subtitle: e.target.value }))}
+          placeholder="Subtitle (optional)"
+          className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none font-normal text-foreground"
+        />
+      </label>
+      <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+        Button label
+        <input
+          value={form.ctaLabel}
+          onChange={(e) => setForm((f) => ({ ...f, ctaLabel: e.target.value }))}
+          placeholder="e.g. Book now"
+          className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none font-normal text-foreground"
+        />
+      </label>
+      <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+        Button link
+        <input
+          value={form.ctaLink}
+          onChange={(e) => setForm((f) => ({ ...f, ctaLink: e.target.value }))}
+          placeholder="Link (e.g. /packages/full-body-checkup)"
+          className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none font-normal text-foreground"
+        />
+      </label>
+      <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+        Sort order
+        <input
+          type="number"
+          value={form.sortOrder}
+          onChange={(e) => setForm((f) => ({ ...f, sortOrder: e.target.value }))}
+          placeholder="e.g. 1"
+          className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none font-normal text-foreground"
+        />
+        <span className="text-[11px] font-normal text-muted-foreground">Lower numbers show first</span>
+      </label>
       <label className="flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-border px-3 text-sm font-semibold text-primary hover:bg-primary-soft">
         {image ? image.name : preview ? "Replace image" : "Upload image"}
         <input

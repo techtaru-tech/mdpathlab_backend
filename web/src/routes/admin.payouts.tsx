@@ -209,9 +209,15 @@ function PartnerLedger({ partnerId, onChanged }: { partnerId: string; onChanged:
           </li>
         ))}
       </ul>
-      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
-        <input value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Adjustment ₹ (e.g. 250 or -250)" className={`${inputClass} w-56`} />
-        <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason (audited, shown to the partner)" className={`${inputClass} min-w-[16rem] flex-1`} />
+      <div className="mt-4 flex flex-wrap items-end gap-2 border-t border-border pt-4">
+        <label className="grid w-56 gap-1 text-xs font-semibold text-muted-foreground">
+          Adjustment amount (₹)
+          <input value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="e.g. 250 or -250" className={inputClass} />
+        </label>
+        <label className="grid min-w-[16rem] flex-1 gap-1 text-xs font-semibold text-muted-foreground">
+          Reason (shown to the partner)
+          <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason (audited, shown to the partner)" className={inputClass} />
+        </label>
         <ActionButton size="sm" variant="outline" onClick={adjust}>
           Record adjustment
         </ActionButton>

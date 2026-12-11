@@ -180,7 +180,10 @@ export function PartnerMouCard({ partnerId, api = adminPayoutsApi }: { partnerId
             <input type="date" min={todayIst()} value={form.effectiveFrom} onChange={set("effectiveFrom")} className={`${inputClass} mt-1`} />
           </label>
         </div>
-        <input value={form.note} onChange={set("note")} placeholder="Note (optional, for your records)" className={`${inputClass} mt-3`} />
+        <label className="mt-3 grid gap-1 text-xs font-semibold text-muted-foreground">
+          Note (optional)
+          <input value={form.note} onChange={set("note")} placeholder="For your records" className={inputClass} />
+        </label>
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <ActionButton size="sm" variant="navy" onClick={save} disabled={busy || !valid}>
             {busy ? "Creating…" : "Create MOU & send to doctor"}
@@ -290,13 +293,16 @@ function PendingMou({
       </div>
 
       {rejecting ? (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <input
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            placeholder="Why? e.g. Not signed on page 2 / photo not clear (shown to the partner)"
-            className={`${inputClass} min-w-[16rem] flex-1 bg-card`}
-          />
+        <div className="mt-3 flex flex-wrap items-end gap-2">
+          <label className="grid min-w-[16rem] flex-1 gap-1 text-xs font-semibold text-muted-foreground">
+            Reason for rejecting (shown to the partner)
+            <input
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              placeholder="e.g. Not signed on page 2 / photo not clear"
+              className={`${inputClass} bg-card`}
+            />
+          </label>
           <ActionButton
             size="sm"
             variant="outline"

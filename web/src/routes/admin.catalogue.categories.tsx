@@ -102,18 +102,25 @@ function AdminCategoriesPage() {
 
       {showForm ? (
         <div className="mt-4 grid gap-3 rounded-2xl border border-border bg-card p-5 shadow-sm sm:grid-cols-2">
-          <input
-            value={form.name}
-            onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-            placeholder="Category name (e.g. Hematology)"
-            className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none sm:col-span-2"
-          />
-          <input
-            value={form.slug}
-            onChange={(e) => setForm((f) => ({ ...f, slug: e.target.value }))}
-            placeholder="Slug (optional — auto-generated from name)"
-            className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none sm:col-span-2"
-          />
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground sm:col-span-2">
+            Category name
+            <input
+              value={form.name}
+              onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+              placeholder="Category name (e.g. Hematology)"
+              className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none font-normal text-foreground"
+            />
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground sm:col-span-2">
+            Slug (optional)
+            <input
+              value={form.slug}
+              onChange={(e) => setForm((f) => ({ ...f, slug: e.target.value }))}
+              placeholder="Slug (optional — auto-generated from name)"
+              className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none font-normal text-foreground"
+            />
+            <span className="text-[11px] font-normal text-muted-foreground">Used in the web address; left blank, it is made from the name</span>
+          </label>
           <label className="flex items-center gap-3 text-xs font-semibold text-muted-foreground sm:col-span-2">
             {imageFile ? (
               <img src={URL.createObjectURL(imageFile)} alt="" className="h-12 w-12 rounded-lg border border-border object-contain" />

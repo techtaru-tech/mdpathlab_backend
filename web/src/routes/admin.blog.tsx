@@ -50,54 +50,75 @@ function BlogPostForm({
 
   return (
     <div className="mt-4 grid gap-3 rounded-2xl border border-border bg-card p-5 shadow-sm sm:grid-cols-2">
-      <input
-        value={form.title}
-        onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
-        placeholder="Post title"
-        className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none sm:col-span-2"
-      />
-      <input
-        value={form.slug}
-        onChange={(e) => setForm((f) => ({ ...f, slug: e.target.value }))}
-        placeholder="Slug (optional — auto-generated from title)"
-        className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none"
-      />
-      <input
-        value={form.category}
-        onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
-        placeholder="Category (e.g. Preventive Care)"
-        className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none"
-      />
-      <textarea
-        value={form.excerpt}
-        onChange={(e) => setForm((f) => ({ ...f, excerpt: e.target.value }))}
-        placeholder="Short excerpt shown on cards"
-        rows={2}
-        className="rounded-lg border border-border bg-muted px-3 py-2.5 text-sm focus:outline-none sm:col-span-2"
-      />
-      <textarea
-        value={form.content}
-        onChange={(e) => setForm((f) => ({ ...f, content: e.target.value }))}
-        placeholder="Full article content — separate paragraphs with a blank line"
-        rows={10}
-        className="rounded-lg border border-border bg-muted px-3 py-2.5 text-sm focus:outline-none sm:col-span-2"
-      />
-      <input
-        type="number"
-        min={1}
-        value={form.readTimeMinutes}
-        onChange={(e) => setForm((f) => ({ ...f, readTimeMinutes: e.target.value }))}
-        placeholder="Read time (minutes)"
-        className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none"
-      />
-      <select
-        value={form.status}
-        onChange={(e) => setForm((f) => ({ ...f, status: e.target.value as "DRAFT" | "PUBLISHED" }))}
-        className="h-11 rounded-lg border border-border bg-muted px-3 text-sm font-semibold focus:outline-none"
-      >
-        <option value="DRAFT">Draft</option>
-        <option value="PUBLISHED">Published</option>
-      </select>
+      <label className="grid gap-1 text-xs font-semibold text-muted-foreground sm:col-span-2">
+        Post title
+        <input
+          value={form.title}
+          onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
+          placeholder="e.g. Why an annual health check-up matters"
+          className="h-11 w-full rounded-lg border border-border bg-muted px-3 text-sm font-normal text-foreground focus:outline-none"
+        />
+      </label>
+      <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+        URL slug (optional)
+        <input
+          value={form.slug}
+          onChange={(e) => setForm((f) => ({ ...f, slug: e.target.value }))}
+          placeholder="Auto-generated from title"
+          className="h-11 w-full rounded-lg border border-border bg-muted px-3 text-sm font-normal text-foreground focus:outline-none"
+        />
+      </label>
+      <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+        Category
+        <input
+          value={form.category}
+          onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
+          placeholder="e.g. Preventive Care"
+          className="h-11 w-full rounded-lg border border-border bg-muted px-3 text-sm font-normal text-foreground focus:outline-none"
+        />
+      </label>
+      <label className="grid gap-1 text-xs font-semibold text-muted-foreground sm:col-span-2">
+        Short excerpt (shown on cards)
+        <textarea
+          value={form.excerpt}
+          onChange={(e) => setForm((f) => ({ ...f, excerpt: e.target.value }))}
+          placeholder="One or two lines summarising the post"
+          rows={2}
+          className="w-full rounded-lg border border-border bg-muted px-3 py-2.5 text-sm font-normal text-foreground focus:outline-none"
+        />
+      </label>
+      <label className="grid gap-1 text-xs font-semibold text-muted-foreground sm:col-span-2">
+        Full article content
+        <textarea
+          value={form.content}
+          onChange={(e) => setForm((f) => ({ ...f, content: e.target.value }))}
+          placeholder="Separate paragraphs with a blank line"
+          rows={10}
+          className="w-full rounded-lg border border-border bg-muted px-3 py-2.5 text-sm font-normal text-foreground focus:outline-none"
+        />
+      </label>
+      <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+        Read time (minutes)
+        <input
+          type="number"
+          min={1}
+          value={form.readTimeMinutes}
+          onChange={(e) => setForm((f) => ({ ...f, readTimeMinutes: e.target.value }))}
+          placeholder="e.g. 5"
+          className="h-11 w-full rounded-lg border border-border bg-muted px-3 text-sm font-normal text-foreground focus:outline-none"
+        />
+      </label>
+      <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+        Status
+        <select
+          value={form.status}
+          onChange={(e) => setForm((f) => ({ ...f, status: e.target.value as "DRAFT" | "PUBLISHED" }))}
+          className="h-11 w-full rounded-lg border border-border bg-muted px-3 text-sm font-semibold text-foreground focus:outline-none"
+        >
+          <option value="DRAFT">Draft</option>
+          <option value="PUBLISHED">Published</option>
+        </select>
+      </label>
       <label className="flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-border px-3 text-sm font-semibold text-primary hover:bg-primary-soft sm:col-span-2">
         {image ? image.name : preview ? "Replace cover image" : "Upload cover image"}
         <input

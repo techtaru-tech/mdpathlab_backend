@@ -200,21 +200,24 @@ function AdminNewBookingPage() {
                 )}
               </div>
             ) : (
-              <select
-                value={centreId}
-                onChange={(e) => {
-                  setCentreId(e.target.value);
-                  setSlotId("");
-                }}
-                className={cn(inputClass, "mt-4")}
-              >
-                <option value="">Choose a collection centre</option>
-                {centres.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} — {c.address}
-                  </option>
-                ))}
-              </select>
+              <label className="mt-4 grid gap-1 text-xs font-semibold text-muted-foreground">
+                Collection centre
+                <select
+                  value={centreId}
+                  onChange={(e) => {
+                    setCentreId(e.target.value);
+                    setSlotId("");
+                  }}
+                  className={inputClass}
+                >
+                  <option value="">Choose a collection centre</option>
+                  {centres.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} — {c.address}
+                    </option>
+                  ))}
+                </select>
+              </label>
             )}
           </Step>
 
@@ -255,15 +258,21 @@ function AdminNewBookingPage() {
               <Receipt className="h-4 w-4 text-primary" /> Summary
             </div>
             <ReferrerPicker load={adminOrdersApi.referrers} value={referrerId} onChange={setReferrerId} className="mt-4" />
-            <input value={couponCode} onChange={(e) => setCouponCode(e.target.value.toUpperCase())} placeholder="Coupon code (optional)" className={cn(inputClass, "mt-3")} />
-            <textarea
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="Note for the booking history (optional), e.g. booked over the phone"
-              rows={2}
-              maxLength={300}
-              className="mt-2 w-full rounded-lg border border-border bg-card px-3 py-2 text-sm focus:outline-none"
-            />
+            <label className="mt-3 grid gap-1 text-xs font-semibold text-muted-foreground">
+              Coupon code (optional)
+              <input value={couponCode} onChange={(e) => setCouponCode(e.target.value.toUpperCase())} placeholder="e.g. HEALTH10" className={inputClass} />
+            </label>
+            <label className="mt-2 grid gap-1 text-xs font-semibold text-muted-foreground">
+              Note for the booking history (optional)
+              <textarea
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="e.g. booked over the phone"
+                rows={2}
+                maxLength={300}
+                className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground focus:outline-none"
+              />
+            </label>
 
             <div className="mt-4 space-y-1.5 text-sm">
               {!input ? (

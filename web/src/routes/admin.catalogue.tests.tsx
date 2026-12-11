@@ -230,78 +230,111 @@ function AdminTestsPage() {
 
       {showForm ? (
         <div className="mt-4 grid gap-3 rounded-2xl border border-border bg-card p-5 shadow-sm sm:grid-cols-2">
-          <input
-            value={form.testCode}
-            onChange={(e) => setForm((f) => ({ ...f, testCode: e.target.value }))}
-            placeholder="Test code (e.g. CBC001)"
-            className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none"
-          />
-          <input
-            value={form.name}
-            onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-            placeholder="Test name (e.g. Complete Blood Count)"
-            className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none"
-          />
-          <select
-            value={form.categoryId ?? ""}
-            onChange={(e) => setForm((f) => ({ ...f, categoryId: e.target.value }))}
-            className="h-11 rounded-lg border border-border bg-muted px-3 text-sm font-semibold focus:outline-none"
-          >
-            <option value="">No category</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-          <input
-            value={form.sampleType ?? ""}
-            onChange={(e) => setForm((f) => ({ ...f, sampleType: e.target.value }))}
-            placeholder="Sample type (e.g. Blood)"
-            className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none"
-          />
-          <input
-            value={form.shortDescription ?? ""}
-            onChange={(e) => setForm((f) => ({ ...f, shortDescription: e.target.value }))}
-            placeholder="Short description (optional)"
-            className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none sm:col-span-2"
-          />
-          <input
-            value={form.preparationInstructions ?? ""}
-            onChange={(e) => setForm((f) => ({ ...f, preparationInstructions: e.target.value }))}
-            placeholder="Preparation instructions (optional)"
-            className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none sm:col-span-2"
-          />
-          <input
-            type="number"
-            value={form.mrp}
-            onChange={(e) => setForm((f) => ({ ...f, mrp: Number(e.target.value) }))}
-            placeholder="MRP"
-            className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none"
-          />
-          <input
-            type="number"
-            value={form.price}
-            onChange={(e) => setForm((f) => ({ ...f, price: Number(e.target.value) }))}
-            placeholder="Selling price"
-            className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none"
-          />
-          <select
-            value={form.sampleCollection}
-            onChange={(e) => setForm((f) => ({ ...f, sampleCollection: e.target.value as TestFormDto["sampleCollection"] }))}
-            className="h-11 rounded-lg border border-border bg-muted px-3 text-sm font-semibold focus:outline-none"
-          >
-            <option value="HOME">Home collection</option>
-            <option value="LAB">Lab visit</option>
-            <option value="BOTH">Home or lab</option>
-          </select>
-          <input
-            type="number"
-            value={form.reportTimeHours}
-            onChange={(e) => setForm((f) => ({ ...f, reportTimeHours: Number(e.target.value) }))}
-            placeholder="Report time (hours)"
-            className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none"
-          />
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            Test code
+            <input
+              value={form.testCode}
+              onChange={(e) => setForm((f) => ({ ...f, testCode: e.target.value }))}
+              placeholder="Test code (e.g. CBC001)"
+              className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none font-normal text-foreground"
+            />
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            Test name
+            <input
+              value={form.name}
+              onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+              placeholder="Test name (e.g. Complete Blood Count)"
+              className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none font-normal text-foreground"
+            />
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            Category
+            <select
+              value={form.categoryId ?? ""}
+              onChange={(e) => setForm((f) => ({ ...f, categoryId: e.target.value }))}
+              className="h-11 rounded-lg border border-border bg-muted px-3 text-sm font-semibold focus:outline-none text-foreground"
+            >
+              <option value="">No category</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+            <span className="text-[11px] font-normal text-muted-foreground">Needed to show this item under its category on the website</span>
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            Sample type
+            <input
+              value={form.sampleType ?? ""}
+              onChange={(e) => setForm((f) => ({ ...f, sampleType: e.target.value }))}
+              placeholder="Sample type (e.g. Blood)"
+              className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none font-normal text-foreground"
+            />
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground sm:col-span-2">
+            Short description (optional)
+            <input
+              value={form.shortDescription ?? ""}
+              onChange={(e) => setForm((f) => ({ ...f, shortDescription: e.target.value }))}
+              placeholder="Short description (optional)"
+              className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none font-normal text-foreground"
+            />
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground sm:col-span-2">
+            Preparation instructions (optional)
+            <input
+              value={form.preparationInstructions ?? ""}
+              onChange={(e) => setForm((f) => ({ ...f, preparationInstructions: e.target.value }))}
+              placeholder="Preparation instructions (optional)"
+              className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none font-normal text-foreground"
+            />
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            MRP (₹)
+            <input
+              type="number"
+              value={form.mrp}
+              onChange={(e) => setForm((f) => ({ ...f, mrp: Number(e.target.value) }))}
+              placeholder="e.g. 999"
+              className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none font-normal text-foreground"
+            />
+            <span className="text-[11px] font-normal text-muted-foreground">Struck-through price shown on the website</span>
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            Selling price (₹)
+            <input
+              type="number"
+              value={form.price}
+              onChange={(e) => setForm((f) => ({ ...f, price: Number(e.target.value) }))}
+              placeholder="e.g. 499"
+              className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none font-normal text-foreground"
+            />
+            <span className="text-[11px] font-normal text-muted-foreground">What the customer actually pays</span>
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            Sample collection
+            <select
+              value={form.sampleCollection}
+              onChange={(e) => setForm((f) => ({ ...f, sampleCollection: e.target.value as TestFormDto["sampleCollection"] }))}
+              className="h-11 rounded-lg border border-border bg-muted px-3 text-sm font-semibold focus:outline-none text-foreground"
+            >
+              <option value="HOME">Home collection</option>
+              <option value="LAB">Lab visit</option>
+              <option value="BOTH">Home or lab</option>
+            </select>
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            Report time (hours)
+            <input
+              type="number"
+              value={form.reportTimeHours}
+              onChange={(e) => setForm((f) => ({ ...f, reportTimeHours: Number(e.target.value) }))}
+              placeholder="e.g. 24"
+              className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none font-normal text-foreground"
+            />
+          </label>
           <label className="flex items-center gap-2 text-sm font-semibold">
             <input
               type="checkbox"
@@ -311,28 +344,37 @@ function AdminTestsPage() {
             Fasting required
           </label>
           {form.fastingRequired ? (
-            <input
-              type="number"
-              value={form.fastingHours ?? ""}
-              onChange={(e) => setForm((f) => ({ ...f, fastingHours: Number(e.target.value) }))}
-              placeholder="Fasting hours"
-              className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none"
-            />
+            <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+              Fasting hours
+              <input
+                type="number"
+                value={form.fastingHours ?? ""}
+                onChange={(e) => setForm((f) => ({ ...f, fastingHours: Number(e.target.value) }))}
+                placeholder="e.g. 10"
+                className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none font-normal text-foreground"
+              />
+            </label>
           ) : null}
-          <input
-            value={form.tag ?? ""}
-            onChange={(e) => setForm((f) => ({ ...f, tag: e.target.value }))}
-            placeholder="Marketing tag (optional)"
-            className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none"
-          />
-          <select
-            value={form.status ?? "ACTIVE"}
-            onChange={(e) => setForm((f) => ({ ...f, status: e.target.value as "ACTIVE" | "INACTIVE" }))}
-            className="h-11 rounded-lg border border-border bg-muted px-3 text-sm font-semibold focus:outline-none"
-          >
-            <option value="ACTIVE">Active — visible on /tests</option>
-            <option value="INACTIVE">Inactive — hidden</option>
-          </select>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            Marketing tag (optional)
+            <input
+              value={form.tag ?? ""}
+              onChange={(e) => setForm((f) => ({ ...f, tag: e.target.value }))}
+              placeholder="Marketing tag (optional)"
+              className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none font-normal text-foreground"
+            />
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            Status
+            <select
+              value={form.status ?? "ACTIVE"}
+              onChange={(e) => setForm((f) => ({ ...f, status: e.target.value as "ACTIVE" | "INACTIVE" }))}
+              className="h-11 rounded-lg border border-border bg-muted px-3 text-sm font-semibold focus:outline-none text-foreground"
+            >
+              <option value="ACTIVE">Active — visible on /tests</option>
+              <option value="INACTIVE">Inactive — hidden</option>
+            </select>
+          </label>
 
           <CityPriceEditor rows={form.cityPrices ?? []} onChange={(cityPrices) => setForm((f) => ({ ...f, cityPrices }))} />
 

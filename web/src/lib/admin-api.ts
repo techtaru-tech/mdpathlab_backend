@@ -1026,6 +1026,7 @@ export type AdminPackage = {
   isFeatured: boolean;
   status: "ACTIVE" | "INACTIVE";
   displayParameterCount: number | null;
+  categoryId?: string | null;
   items: AdminPackageItem[];
   cityPrices: CityPriceRow[];
 };
@@ -1046,6 +1047,8 @@ export type PackageFormDto = {
   status?: "ACTIVE" | "INACTIVE" | undefined;
   /** null = count automatically from the included tests. */
   displayParameterCount?: number | null | undefined;
+  /** Needed for the package to show in the website's category menu (e.g. Thyroid). */
+  categoryId?: string | null | undefined;
   items?: { itemType: "PARAMETER" | "PROFILE"; itemId: string }[] | undefined;
   cityPrices?: CityPriceRow[] | undefined;
 };

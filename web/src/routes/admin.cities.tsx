@@ -32,18 +32,24 @@ function CityForm({
 
   return (
     <div className="mt-4 grid gap-3 rounded-2xl border border-border bg-card p-5 shadow-sm sm:grid-cols-2">
-      <input
-        value={form.name}
-        onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-        placeholder="City name (e.g. Delhi NCR)"
-        className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none"
-      />
-      <input
-        value={form.slug}
-        onChange={(e) => setForm((f) => ({ ...f, slug: e.target.value }))}
-        placeholder="Slug (optional — auto-generated from name)"
-        className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none"
-      />
+      <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+        City name
+        <input
+          value={form.name}
+          onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+          placeholder="e.g. Delhi NCR"
+          className="h-11 w-full rounded-lg border border-border bg-muted px-3 text-sm font-normal text-foreground focus:outline-none"
+        />
+      </label>
+      <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+        URL slug (optional)
+        <input
+          value={form.slug}
+          onChange={(e) => setForm((f) => ({ ...f, slug: e.target.value }))}
+          placeholder="Auto-generated from name, e.g. delhi-ncr"
+          className="h-11 w-full rounded-lg border border-border bg-muted px-3 text-sm font-normal text-foreground focus:outline-none"
+        />
+      </label>
       {error ? <p className="text-xs font-semibold text-destructive sm:col-span-2">{error}</p> : null}
       <div className="flex gap-2 sm:col-span-2">
         <ActionButton type="button" onClick={() => onSave(form)} variant="primary" size="sm" disabled={saving || !form.name.trim()}>

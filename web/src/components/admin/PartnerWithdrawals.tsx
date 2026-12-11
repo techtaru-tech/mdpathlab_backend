@@ -187,15 +187,21 @@ function WithdrawalDetail({ api, id, onChanged }: { api: WithdrawalsApi; id: str
               Approve
             </ActionButton>
           ) : (
-            <div className="flex flex-wrap items-center gap-2">
-              <input value={utr} onChange={(e) => setUtr(e.target.value.toUpperCase())} placeholder="Bank reference (UTR) after transferring" className={`${inputClass} max-w-xs`} />
+            <div className="flex flex-wrap items-end gap-2">
+              <label className="grid w-full max-w-xs gap-1 text-xs font-semibold text-muted-foreground">
+                UTR / transaction ref
+                <input value={utr} onChange={(e) => setUtr(e.target.value.toUpperCase())} placeholder="Bank reference (UTR) after transferring" className={inputClass} />
+              </label>
               <ActionButton size="sm" disabled={busy || utr.trim().length < 6} onClick={() => act(() => api.markPaid(w.id, utr.trim()), "Marked as paid — the partner has been emailed")}>
                 Mark as paid
               </ActionButton>
             </div>
           )}
-          <div className="flex flex-wrap items-center gap-2">
-            <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason for not processing (shown to the partner)" className={`${inputClass} max-w-md`} />
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="grid w-full max-w-md gap-1 text-xs font-semibold text-muted-foreground">
+              Reason for not processing
+              <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Shown to the partner" className={inputClass} />
+            </label>
             <ActionButton size="sm" variant="outline" disabled={busy || reason.trim().length < 3} onClick={() => act(() => api.reject(w.id, reason.trim()), "Not processed — the amount is back in the partner's balance")}>
               Don't process
             </ActionButton>

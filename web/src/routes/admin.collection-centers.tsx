@@ -91,24 +91,33 @@ function AdminCollectionCentersPage() {
 
       {showForm ? (
         <div className="mt-4 grid gap-3 rounded-2xl border border-border bg-card p-5 shadow-sm sm:grid-cols-2">
-          <input
-            value={form.name}
-            onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-            placeholder="Center name"
-            className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none sm:col-span-2"
-          />
-          <input
-            value={form.address}
-            onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))}
-            placeholder="Address"
-            className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none sm:col-span-2"
-          />
-          <input
-            value={form.phone}
-            onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
-            placeholder="Phone (optional)"
-            className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none"
-          />
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground sm:col-span-2">
+            Centre name
+            <input
+              value={form.name}
+              onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+              placeholder="e.g. MD Path Lab — Mansarowar"
+              className="h-11 w-full rounded-lg border border-border bg-muted px-3 text-sm font-normal text-foreground focus:outline-none"
+            />
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground sm:col-span-2">
+            Address
+            <input
+              value={form.address}
+              onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))}
+              placeholder="Full street address"
+              className="h-11 w-full rounded-lg border border-border bg-muted px-3 text-sm font-normal text-foreground focus:outline-none"
+            />
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            Phone (optional)
+            <input
+              value={form.phone}
+              onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
+              placeholder="e.g. 9876543210"
+              className="h-11 w-full rounded-lg border border-border bg-muted px-3 text-sm font-normal text-foreground focus:outline-none"
+            />
+          </label>
           {error ? <p className="text-xs font-semibold text-destructive sm:col-span-2">{error}</p> : null}
           <ActionButton type="button" onClick={handleCreate} variant="primary" size="sm" className="sm:col-span-2">
             Save

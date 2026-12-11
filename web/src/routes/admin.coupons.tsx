@@ -91,69 +91,94 @@ function CouponForm({
 
   return (
     <div className="mt-4 grid gap-3 rounded-2xl border border-border bg-card p-5 shadow-sm sm:grid-cols-2">
-      <input
-        value={form.code}
-        onChange={(e) => setForm((f) => ({ ...f, code: e.target.value.toUpperCase() }))}
-        disabled={lockCode}
-        placeholder="Coupon code (e.g. WELCOME10)"
-        className="h-11 rounded-lg border border-border bg-muted px-3 text-sm font-semibold uppercase focus:outline-none disabled:opacity-60 sm:col-span-2"
-      />
-      <select
-        value={form.type}
-        onChange={(e) => setForm((f) => ({ ...f, type: e.target.value as "PERCENT" | "FLAT" }))}
-        className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none"
-      >
-        <option value="PERCENT">Percent off</option>
-        <option value="FLAT">Flat amount off</option>
-      </select>
-      <input
-        type="number"
-        min={1}
-        value={form.value}
-        onChange={(e) => setForm((f) => ({ ...f, value: e.target.value }))}
-        placeholder={form.type === "PERCENT" ? "Value (e.g. 10 for 10%)" : "Value in ₹"}
-        className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none"
-      />
-      <input
-        type="number"
-        min={0}
-        value={form.minOrderValue}
-        onChange={(e) => setForm((f) => ({ ...f, minOrderValue: e.target.value }))}
-        placeholder="Minimum order value (optional)"
-        className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none"
-      />
-      <input
-        type="number"
-        min={0}
-        value={form.maxDiscount}
-        onChange={(e) => setForm((f) => ({ ...f, maxDiscount: e.target.value }))}
-        placeholder="Max discount cap in ₹ (optional)"
-        className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none"
-      />
-      <input
-        type="number"
-        min={1}
-        value={form.usageLimit}
-        onChange={(e) => setForm((f) => ({ ...f, usageLimit: e.target.value }))}
-        placeholder="Total usage limit, all users combined (optional)"
-        className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none"
-      />
-      <input
-        type="number"
-        min={1}
-        value={form.perUserLimit}
-        onChange={(e) => setForm((f) => ({ ...f, perUserLimit: e.target.value }))}
-        placeholder="Uses per user (optional, e.g. 1 for one-time)"
-        className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none"
-      />
-      <select
-        value={form.status}
-        onChange={(e) => setForm((f) => ({ ...f, status: e.target.value as "ACTIVE" | "INACTIVE" }))}
-        className="h-11 rounded-lg border border-border bg-muted px-3 text-sm font-semibold focus:outline-none"
-      >
-        <option value="ACTIVE">Active</option>
-        <option value="INACTIVE">Inactive</option>
-      </select>
+      <label className="grid gap-1 text-xs font-semibold text-muted-foreground sm:col-span-2">
+        Coupon code
+        <input
+          value={form.code}
+          onChange={(e) => setForm((f) => ({ ...f, code: e.target.value.toUpperCase() }))}
+          disabled={lockCode}
+          placeholder="Coupon code (e.g. WELCOME10)"
+          className="h-11 rounded-lg border border-border bg-muted px-3 text-sm font-semibold uppercase focus:outline-none disabled:opacity-60 text-foreground"
+        />
+      </label>
+      <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+        Discount type
+        <select
+          value={form.type}
+          onChange={(e) => setForm((f) => ({ ...f, type: e.target.value as "PERCENT" | "FLAT" }))}
+          className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none font-normal text-foreground"
+        >
+          <option value="PERCENT">Percent off</option>
+          <option value="FLAT">Flat amount off</option>
+        </select>
+      </label>
+      <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+        Discount value
+        <input
+          type="number"
+          min={1}
+          value={form.value}
+          onChange={(e) => setForm((f) => ({ ...f, value: e.target.value }))}
+          placeholder={form.type === "PERCENT" ? "Value (e.g. 10 for 10%)" : "Value in ₹"}
+          className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none font-normal text-foreground"
+        />
+      </label>
+      <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+        Minimum order value (₹, optional)
+        <input
+          type="number"
+          min={0}
+          value={form.minOrderValue}
+          onChange={(e) => setForm((f) => ({ ...f, minOrderValue: e.target.value }))}
+          placeholder="e.g. 500"
+          className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none font-normal text-foreground"
+        />
+      </label>
+      <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+        Max discount (₹, optional)
+        <input
+          type="number"
+          min={0}
+          value={form.maxDiscount}
+          onChange={(e) => setForm((f) => ({ ...f, maxDiscount: e.target.value }))}
+          placeholder="e.g. 200"
+          className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none font-normal text-foreground"
+        />
+      </label>
+      <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+        Total usage limit (optional)
+        <input
+          type="number"
+          min={1}
+          value={form.usageLimit}
+          onChange={(e) => setForm((f) => ({ ...f, usageLimit: e.target.value }))}
+          placeholder="e.g. 100"
+          className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none font-normal text-foreground"
+        />
+        <span className="text-[11px] font-normal text-muted-foreground">All users combined</span>
+      </label>
+      <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+        Uses per user (optional)
+        <input
+          type="number"
+          min={1}
+          value={form.perUserLimit}
+          onChange={(e) => setForm((f) => ({ ...f, perUserLimit: e.target.value }))}
+          placeholder="e.g. 1 for one-time"
+          className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none font-normal text-foreground"
+        />
+      </label>
+      <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+        Status
+        <select
+          value={form.status}
+          onChange={(e) => setForm((f) => ({ ...f, status: e.target.value as "ACTIVE" | "INACTIVE" }))}
+          className="h-11 rounded-lg border border-border bg-muted px-3 text-sm font-semibold focus:outline-none text-foreground"
+        >
+          <option value="ACTIVE">Active</option>
+          <option value="INACTIVE">Inactive</option>
+        </select>
+      </label>
       <label className="block">
         <span className="mb-1 block text-[11px] font-bold tracking-wide text-muted-foreground uppercase">Starts on (optional)</span>
         <input

@@ -86,12 +86,15 @@ function SlotForm({
 
   return (
     <div className="mt-4 grid gap-3 rounded-2xl border border-border bg-card p-5 shadow-sm sm:grid-cols-2">
-      <input
-        value={form.label}
-        onChange={(e) => setForm((f) => ({ ...f, label: e.target.value }))}
-        placeholder="Label (e.g. 07:00 AM - 08:00 AM)"
-        className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none sm:col-span-2"
-      />
+      <label className="grid gap-1 text-xs font-semibold text-muted-foreground sm:col-span-2">
+        Slot label (shown to patients)
+        <input
+          value={form.label}
+          onChange={(e) => setForm((f) => ({ ...f, label: e.target.value }))}
+          placeholder="e.g. 07:00 AM - 08:00 AM"
+          className="h-11 w-full rounded-lg border border-border bg-muted px-3 text-sm font-normal text-foreground focus:outline-none"
+        />
+      </label>
       <label className="block">
         <span className="mb-1 block text-[11px] font-bold tracking-wide text-muted-foreground uppercase">Start time</span>
         <input
@@ -110,14 +113,17 @@ function SlotForm({
           className="h-11 w-full rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none"
         />
       </label>
-      <input
-        type="number"
-        step={1}
-        value={form.sortOrder}
-        onChange={(e) => setForm((f) => ({ ...f, sortOrder: e.target.value }))}
-        placeholder="Sort order (lower shows first)"
-        className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none"
-      />
+      <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+        Sort order (lower shows first)
+        <input
+          type="number"
+          step={1}
+          value={form.sortOrder}
+          onChange={(e) => setForm((f) => ({ ...f, sortOrder: e.target.value }))}
+          placeholder="e.g. 1"
+          className="h-11 w-full rounded-lg border border-border bg-muted px-3 text-sm font-normal text-foreground focus:outline-none"
+        />
+      </label>
       <label className="flex h-11 items-center gap-2.5 rounded-lg border border-border bg-muted px-3 text-sm font-semibold">
         <input
           type="checkbox"
@@ -164,63 +170,79 @@ function ConfigForm({
 
   return (
     <div className="mt-4 grid gap-3 rounded-2xl border border-border bg-card p-5 shadow-sm sm:grid-cols-2">
-      <select
-        value={form.slotId}
-        onChange={(e) => setForm((f) => ({ ...f, slotId: e.target.value }))}
-        disabled={lockScope}
-        className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none disabled:opacity-60"
-      >
-        <option value="">Select a slot…</option>
-        {slots.map((s) => (
-          <option key={s.id} value={s.id} disabled={!s.isActive}>
-            {s.label} {s.isActive ? "" : "(inactive)"}
-          </option>
-        ))}
-      </select>
-      <input
-        type="date"
-        value={form.date}
-        onChange={(e) => setForm((f) => ({ ...f, date: e.target.value }))}
-        disabled={lockScope}
-        className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none disabled:opacity-60"
-      />
-      <select
-        value={form.scope}
-        onChange={(e) => setForm((f) => ({ ...f, scope: e.target.value as Scope, collectionCenterId: "" }))}
-        disabled={lockScope}
-        className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none disabled:opacity-60"
-      >
-        <option value="GLOBAL">Global — applies to Home and Centre alike</option>
-        <option value="HOME">Home only</option>
-        <option value="CENTER_ALL">Centre — all centres</option>
-        <option value="CENTER_SPECIFIC">Centre — one specific centre</option>
-      </select>
-      {form.scope === "CENTER_SPECIFIC" ? (
+      <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+        Time slot
         <select
-          value={form.collectionCenterId}
-          onChange={(e) => setForm((f) => ({ ...f, collectionCenterId: e.target.value }))}
+          value={form.slotId}
+          onChange={(e) => setForm((f) => ({ ...f, slotId: e.target.value }))}
           disabled={lockScope}
-          className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none disabled:opacity-60"
+          className="h-11 w-full rounded-lg border border-border bg-muted px-3 text-sm font-normal text-foreground focus:outline-none disabled:opacity-60"
         >
-          <option value="">Select a centre…</option>
-          {centres.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
+          <option value="">Select a slot…</option>
+          {slots.map((s) => (
+            <option key={s.id} value={s.id} disabled={!s.isActive}>
+              {s.label} {s.isActive ? "" : "(inactive)"}
             </option>
           ))}
         </select>
+      </label>
+      <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+        Date
+        <input
+          type="date"
+          value={form.date}
+          onChange={(e) => setForm((f) => ({ ...f, date: e.target.value }))}
+          disabled={lockScope}
+          className="h-11 w-full rounded-lg border border-border bg-muted px-3 text-sm font-normal text-foreground focus:outline-none disabled:opacity-60"
+        />
+      </label>
+      <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+        Applies to
+        <select
+          value={form.scope}
+          onChange={(e) => setForm((f) => ({ ...f, scope: e.target.value as Scope, collectionCenterId: "" }))}
+          disabled={lockScope}
+          className="h-11 w-full rounded-lg border border-border bg-muted px-3 text-sm font-normal text-foreground focus:outline-none disabled:opacity-60"
+        >
+        <option value="GLOBAL">Global — applies to Home and Centre alike</option>
+        <option value="HOME">Home only</option>
+        <option value="CENTER_ALL">Centre — all centres</option>
+          <option value="CENTER_SPECIFIC">Centre — one specific centre</option>
+        </select>
+      </label>
+      {form.scope === "CENTER_SPECIFIC" ? (
+        <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+          Collection centre
+          <select
+            value={form.collectionCenterId}
+            onChange={(e) => setForm((f) => ({ ...f, collectionCenterId: e.target.value }))}
+            disabled={lockScope}
+            className="h-11 w-full rounded-lg border border-border bg-muted px-3 text-sm font-normal text-foreground focus:outline-none disabled:opacity-60"
+          >
+            <option value="">Select a centre…</option>
+            {centres.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </label>
       ) : (
         <div />
       )}
-      <input
-        type="number"
-        min={0}
-        step={1}
-        value={form.capacity}
-        onChange={(e) => setForm((f) => ({ ...f, capacity: e.target.value }))}
-        placeholder="Capacity (0 blocks the slot entirely)"
-        className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none sm:col-span-2"
-      />
+      <label className="grid gap-1 text-xs font-semibold text-muted-foreground sm:col-span-2">
+        Capacity (max bookings in this slot)
+        <input
+          type="number"
+          min={0}
+          step={1}
+          value={form.capacity}
+          onChange={(e) => setForm((f) => ({ ...f, capacity: e.target.value }))}
+          placeholder="e.g. 10"
+          className="h-11 w-full rounded-lg border border-border bg-muted px-3 text-sm font-normal text-foreground focus:outline-none"
+        />
+        <span className="text-[11px] font-normal text-muted-foreground">0 blocks the slot entirely.</span>
+      </label>
       {error ? <p className="text-xs font-semibold text-destructive sm:col-span-2">{error}</p> : null}
       <div className="flex gap-2 sm:col-span-2">
         <ActionButton type="button" onClick={() => onSave(form)} variant="primary" size="sm" disabled={saving || !input}>

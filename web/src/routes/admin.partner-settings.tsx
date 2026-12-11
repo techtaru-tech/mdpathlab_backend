@@ -104,9 +104,15 @@ function ClinicTypes({ types, onChanged }: { types: AdminClinicType[]; onChanged
           </li>
         ))}
       </ul>
-      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
-        <input value={form.code} onChange={(e) => setForm((f) => ({ ...f, code: e.target.value }))} placeholder="CODE (e.g. EYE_HOSPITAL)" className={`${inputClass} w-48`} />
-        <input value={form.label} onChange={(e) => setForm((f) => ({ ...f, label: e.target.value }))} placeholder="Label shown to applicants" className={`${inputClass} w-64`} />
+      <div className="mt-4 flex flex-wrap items-end gap-2 border-t border-border pt-4">
+        <label className="grid w-48 gap-1 text-xs font-semibold text-muted-foreground">
+          Type code
+          <input value={form.code} onChange={(e) => setForm((f) => ({ ...f, code: e.target.value }))} placeholder="e.g. EYE_HOSPITAL" className={inputClass} />
+        </label>
+        <label className="grid w-64 gap-1 text-xs font-semibold text-muted-foreground">
+          Name shown to applicants
+          <input value={form.label} onChange={(e) => setForm((f) => ({ ...f, label: e.target.value }))} placeholder="e.g. Eye hospital" className={inputClass} />
+        </label>
         <label className="flex items-center gap-1.5 text-xs font-semibold">
           <input type="checkbox" checked={form.registrationNumberRequired} onChange={(e) => setForm((f) => ({ ...f, registrationNumberRequired: e.target.checked }))} />
           Reg. no. required
@@ -188,8 +194,11 @@ function RequirementsEditor({ types, onChanged }: { types: AdminClinicType[]; on
           </label>
         ))}
       </div>
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason for this change (audited)" className={`${inputClass} min-w-[16rem] flex-1`} />
+      <div className="mt-4 flex flex-wrap items-end gap-2">
+        <label className="grid min-w-[16rem] flex-1 gap-1 text-xs font-semibold text-muted-foreground">
+          Reason for this change
+          <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason for this change (audited)" className={inputClass} />
+        </label>
         <ActionButton size="sm" variant="navy" onClick={save} disabled={saving}>
           {saving ? "Saving…" : "Save requirements"}
         </ActionButton>

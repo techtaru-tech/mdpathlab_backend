@@ -167,7 +167,10 @@ function EmailCard({ profile, onChanged }: { profile: AdminOwnProfile; onChanged
       ) : (
         <>
           <p className="text-xs font-semibold text-success">{sent}</p>
-          <input value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" placeholder="6-digit code" className={`${inputClass} w-48`} />
+          <label className="grid w-48 gap-1 text-xs font-semibold text-muted-foreground">
+            Code from the email
+            <input value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" placeholder="6-digit code" className={inputClass} />
+          </label>
           <div className="flex flex-wrap items-center gap-3">
             <ActionButton size="sm" variant="navy" onClick={confirm} disabled={busy || code.length !== 6}>
               {busy ? "Checking…" : "Confirm new email"}

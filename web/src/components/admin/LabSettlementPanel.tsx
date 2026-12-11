@@ -154,14 +154,26 @@ function MoneyCard({ detail, onChange }: { detail: LabSettlementDetail; onChange
     <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
       <p className="text-sm font-extrabold">Record a transfer</p>
       <p className="mt-1 text-xs text-muted-foreground">After the money has moved through the bank, record it here with its UTR so the balance stays right.</p>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <select value={direction} onChange={(e) => setDirection(e.target.value as "TO_LAB" | "FROM_LAB")} className="h-10 rounded-lg border border-border bg-muted px-2 text-sm font-semibold">
-          <option value="TO_LAB">MD Path Lab paid the lab</option>
-          <option value="FROM_LAB">The lab paid MD Path Lab</option>
-        </select>
-        <input value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))} inputMode="decimal" placeholder="Amount ₹" className={`${inputClass} max-w-[9rem]`} />
-        <input value={utr} onChange={(e) => setUtr(e.target.value.toUpperCase())} placeholder="UTR / bank reference" className={`${inputClass} max-w-[14rem]`} />
-        <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note (optional)" className={`${inputClass} max-w-xs`} />
+      <div className="mt-3 flex flex-wrap items-end gap-2">
+        <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+          Who paid whom
+          <select value={direction} onChange={(e) => setDirection(e.target.value as "TO_LAB" | "FROM_LAB")} className="h-10 rounded-lg border border-border bg-muted px-2 text-sm font-semibold text-foreground">
+            <option value="TO_LAB">MD Path Lab paid the lab</option>
+            <option value="FROM_LAB">The lab paid MD Path Lab</option>
+          </select>
+        </label>
+        <label className="grid w-full max-w-[9rem] gap-1 text-xs font-semibold text-muted-foreground">
+          Amount (₹)
+          <input value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))} inputMode="decimal" placeholder="e.g. 5000" className={inputClass} />
+        </label>
+        <label className="grid w-full max-w-[14rem] gap-1 text-xs font-semibold text-muted-foreground">
+          UTR / transaction ref
+          <input value={utr} onChange={(e) => setUtr(e.target.value.toUpperCase())} placeholder="UTR / bank reference" className={inputClass} />
+        </label>
+        <label className="grid w-full max-w-xs gap-1 text-xs font-semibold text-muted-foreground">
+          Note (optional)
+          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Anything to remember" className={inputClass} />
+        </label>
         <ActionButton
           size="sm"
           variant="navy"
@@ -181,9 +193,16 @@ function MoneyCard({ detail, onChange }: { detail: LabSettlementDetail; onChange
           Record
         </ActionButton>
       </div>
-      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
-        <input value={adjAmount} onChange={(e) => setAdjAmount(e.target.value.replace(/[^\d.-]/g, ""))} placeholder="₹ (+ lab gets more / − less)" className={`${inputClass} max-w-[13rem]`} />
-        <input value={adjReason} onChange={(e) => setAdjReason(e.target.value)} placeholder="Reason for the adjustment" className={`${inputClass} max-w-md`} />
+      <div className="mt-4 flex flex-wrap items-end gap-2 border-t border-border pt-4">
+        <label className="grid w-full max-w-[13rem] gap-1 text-xs font-semibold text-muted-foreground">
+          Adjustment amount (₹)
+          <input value={adjAmount} onChange={(e) => setAdjAmount(e.target.value.replace(/[^\d.-]/g, ""))} placeholder="e.g. 500 or -500" className={inputClass} />
+          <span className="text-[11px] font-normal">+ lab gets more, − lab gets less</span>
+        </label>
+        <label className="grid w-full max-w-md gap-1 text-xs font-semibold text-muted-foreground">
+          Reason
+          <input value={adjReason} onChange={(e) => setAdjReason(e.target.value)} placeholder="Reason for the adjustment" className={inputClass} />
+        </label>
         <ActionButton
           size="sm"
           variant="outline"

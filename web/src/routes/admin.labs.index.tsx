@@ -245,74 +245,104 @@ function AdminLabsPage() {
 
       {showForm ? (
         <div className="mt-4 grid gap-3 rounded-2xl border border-border bg-card p-5 shadow-sm sm:grid-cols-2">
-          <input
-            value={form.name}
-            onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-            placeholder="Lab name (e.g. MD Path Lab — Jaipur Mansarowar)"
-            className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none sm:col-span-2"
-          />
-          <input
-            value={form.ownerName}
-            onChange={(e) => setForm((f) => ({ ...f, ownerName: e.target.value }))}
-            placeholder="Owner name (optional)"
-            className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none"
-          />
-          <input
-            value={form.phone}
-            onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
-            placeholder="Phone (10-digit mobile)"
-            className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none"
-          />
-          <input
-            value={form.email}
-            onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
-            placeholder="Login email"
-            disabled={Boolean(editingId)}
-            className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none disabled:opacity-60"
-          />
-          <input
-            value={form.password}
-            onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
-            type="password"
-            placeholder={editingId ? "New password (leave blank to keep current)" : "Login password (min 8 characters)"}
-            className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none"
-          />
-          <textarea
-            value={form.pincodesText}
-            onChange={(e) => setForm((f) => ({ ...f, pincodesText: e.target.value }))}
-            placeholder="Service pincodes, comma or space separated (e.g. 302020, 302019)"
-            rows={2}
-            className="h-auto rounded-lg border border-border bg-muted p-3 text-sm focus:outline-none sm:col-span-2"
-          />
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground sm:col-span-2">
+            Lab name
+            <input
+              value={form.name}
+              onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+              placeholder="e.g. MD Path Lab — Jaipur Mansarowar"
+              className="h-11 w-full rounded-lg border border-border bg-muted px-3 text-sm font-normal text-foreground focus:outline-none"
+            />
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            Owner name (optional)
+            <input
+              value={form.ownerName}
+              onChange={(e) => setForm((f) => ({ ...f, ownerName: e.target.value }))}
+              placeholder="e.g. Rajesh Sharma"
+              className="h-11 w-full rounded-lg border border-border bg-muted px-3 text-sm font-normal text-foreground focus:outline-none"
+            />
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            Phone (10-digit mobile)
+            <input
+              value={form.phone}
+              onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
+              placeholder="e.g. 9876543210"
+              className="h-11 w-full rounded-lg border border-border bg-muted px-3 text-sm font-normal text-foreground focus:outline-none"
+            />
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            Login email
+            <input
+              value={form.email}
+              onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
+              placeholder="e.g. lab@example.com"
+              disabled={Boolean(editingId)}
+              className="h-11 w-full rounded-lg border border-border bg-muted px-3 text-sm font-normal text-foreground focus:outline-none disabled:opacity-60"
+            />
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            {editingId ? "New password" : "Login password"}
+            <input
+              value={form.password}
+              onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
+              type="password"
+              placeholder={editingId ? "Leave blank to keep current" : "Min 8 characters"}
+              className="h-11 w-full rounded-lg border border-border bg-muted px-3 text-sm font-normal text-foreground focus:outline-none"
+            />
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground sm:col-span-2">
+            Service pincodes (comma or space separated)
+            <textarea
+              value={form.pincodesText}
+              onChange={(e) => setForm((f) => ({ ...f, pincodesText: e.target.value }))}
+              placeholder="e.g. 302020, 302019"
+              rows={2}
+              className="h-auto w-full rounded-lg border border-border bg-muted p-3 text-sm font-normal text-foreground focus:outline-none"
+            />
+          </label>
 
           <p className="text-[11px] font-bold tracking-wide text-muted-foreground uppercase sm:col-span-2">
             Report letterhead details (printed on auto-generated reports)
           </p>
-          <textarea
-            value={form.address}
-            onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))}
-            placeholder="Lab address (for report letterhead)"
-            rows={2}
-            className="h-auto rounded-lg border border-border bg-muted p-3 text-sm focus:outline-none sm:col-span-2"
-          />
-          <input
-            value={form.accreditationNumber}
-            onChange={(e) => setForm((f) => ({ ...f, accreditationNumber: e.target.value }))}
-            placeholder="NABL/CAP accreditation number (optional)"
-            className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none"
-          />
-          <input
-            value={form.pathologistName}
-            onChange={(e) => setForm((f) => ({ ...f, pathologistName: e.target.value }))}
-            placeholder="Pathologist name (for report sign-off)"
-            className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none"
-          />
-          <input
-            value={form.pathologistQualification}
-            onChange={(e) => setForm((f) => ({ ...f, pathologistQualification: e.target.value }))}
-            placeholder="Pathologist qualification (e.g. MD Pathology)"
-            className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none sm:col-span-2"
-          />
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground sm:col-span-2">
+            Lab address (for report letterhead)
+            <textarea
+              value={form.address}
+              onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))}
+              placeholder="Full lab address"
+              rows={2}
+              className="h-auto w-full rounded-lg border border-border bg-muted p-3 text-sm font-normal text-foreground focus:outline-none"
+            />
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            NABL/CAP accreditation number (optional)
+            <input
+              value={form.accreditationNumber}
+              onChange={(e) => setForm((f) => ({ ...f, accreditationNumber: e.target.value }))}
+              placeholder="e.g. MC-1234"
+              className="h-11 w-full rounded-lg border border-border bg-muted px-3 text-sm font-normal text-foreground focus:outline-none"
+            />
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            Pathologist name (for report sign-off)
+            <input
+              value={form.pathologistName}
+              onChange={(e) => setForm((f) => ({ ...f, pathologistName: e.target.value }))}
+              placeholder="e.g. Dr. A. Gupta"
+              className="h-11 w-full rounded-lg border border-border bg-muted px-3 text-sm font-normal text-foreground focus:outline-none"
+            />
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground sm:col-span-2">
+            Pathologist qualification
+            <input
+              value={form.pathologistQualification}
+              onChange={(e) => setForm((f) => ({ ...f, pathologistQualification: e.target.value }))}
+              placeholder="e.g. MD Pathology"
+              className="h-11 w-full rounded-lg border border-border bg-muted px-3 text-sm font-normal text-foreground focus:outline-none"
+            />
+          </label>
           <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted px-3 py-2 text-sm sm:col-span-2">
             <MapPin className="h-4 w-4 shrink-0 text-primary" />
             <span className="flex-1 text-xs">
@@ -344,14 +374,17 @@ function AdminLabsPage() {
           />
 
           {editingId ? (
-            <select
-              value={form.status}
-              onChange={(e) => setForm((f) => ({ ...f, status: e.target.value as "ACTIVE" | "INACTIVE" }))}
-              className="h-11 rounded-lg border border-border bg-muted px-3 text-sm font-semibold focus:outline-none"
-            >
-              <option value="ACTIVE">Active</option>
-              <option value="INACTIVE">Inactive</option>
-            </select>
+            <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+              Lab status
+              <select
+                value={form.status}
+                onChange={(e) => setForm((f) => ({ ...f, status: e.target.value as "ACTIVE" | "INACTIVE" }))}
+                className="h-11 w-full rounded-lg border border-border bg-muted px-3 text-sm font-semibold text-foreground focus:outline-none"
+              >
+                <option value="ACTIVE">Active</option>
+                <option value="INACTIVE">Inactive</option>
+              </select>
+            </label>
           ) : null}
           {error ? <p className="text-xs font-semibold text-destructive sm:col-span-2">{error}</p> : null}
           <div className="flex gap-2 sm:col-span-2">
