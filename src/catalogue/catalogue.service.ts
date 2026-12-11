@@ -163,6 +163,10 @@ function normalizeProfile(p: ProfileWithParameters, cityPrices?: CityPriceMap) {
   };
 }
 
+/** A parameter sold on its own: an original standalone one (no code), or a profile component admin has priced. */
+const STANDALONE_PARAMETER = { OR: [{ code: null }, { price: { gt: 0 } }] };
+const isStandaloneParameter = (p: { code: string | null; price: number }) => !p.code || p.price > 0;
+
 @Injectable()
 export class CatalogueService {
   constructor(private readonly prisma: PrismaService) {}
@@ -215,11 +219,10 @@ export class CatalogueService {
   }
 
   async listTests(cityId?: string) {
-    // code:null scopes this to the 8 legacy standalone rows — a Parameter with a code is an
-    // atomic marker meant only as a Profile's ProfileParameter component, never independently
-    // bookable (see prisma/schema.prisma's Parameter comment).
+    // The standalone rows (code:null), plus any coded parameter (normally only a Profile's component) once admin
+    // gives it its own price — then it shows in search and the tests list and can be booked on its own.
     const [parameters, profiles, cityPrices] = await Promise.all([
-      this.prisma.parameter.findMany({ where: { status: 'ACTIVE', code: null }, include: { category: true } }),
+      this.prisma.parameter.findMany({ where: { status: 'ACTIVE', ...STANDALONE_PARAMETER }, include: { category: true } }),
       this.prisma.profile.findMany({
         where: { status: 'ACTIVE' },
         include: { category: true, parameters: { include: { parameter: true } } },
@@ -242,7 +245,7 @@ export class CatalogueService {
       }),
     ]);
     const cityPrices = await this.loadCityPrices(cityId);
-    if (parameter && !parameter.code && this.isAvailableInCity('PARAMETER', parameter.id, cityPrices)) {
+    if (parameter && isStandaloneParameter(parameter) && this.isAvailableInCity('PARAMETER', parameter.id, cityPrices)) {
       return normalizeParameter(parameter, cityPrices);
     }
     if (profile && this.isAvailableInCity('PROFILE', profile.id, cityPrices)) {
@@ -319,7 +322,7 @@ export class CatalogueService {
         orderBy: [{ isFeatured: 'desc' }, { createdAt: 'desc' }],
         include: { items: PACKAGE_ITEMS },
       }),
-      this.prisma.parameter.findMany({ where: { status: 'ACTIVE', code: null, categoryId: { not: null } } }),
+      this.prisma.parameter.findMany({ where: { status: 'ACTIVE', ...STANDALONE_PARAMETER, categoryId: { not: null } } }),
       this.prisma.profile.findMany({
         where: { status: 'ACTIVE', categoryId: { not: null } },
         include: { parameters: true },
@@ -624,7 +627,7 @@ export class CatalogueService {
           })),
         };
       }
-      if (parameter && !parameter.code && parameter.status === 'ACTIVE' && this.isAvailableInCity('PARAMETER', parameter.id, cityPrices)) {
+      if (parameter && isStandaloneParameter(parameter) && parameter.status === 'ACTIVE' && this.isAvailableInCity('PARAMETER', parameter.id, cityPrices)) {
         const t = normalizeParameter(parameter, cityPrices);
         return {
           id: t.id,
