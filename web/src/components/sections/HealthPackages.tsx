@@ -13,7 +13,7 @@ function PackageCard({ p }: { p: Pkg }) {
   const tests = p.includedItems?.length ? p.includedItems : p.highlights;
   // Expanding only helps when the list is longer than the two lines shown; otherwise "Know more" opens the page.
   const canExpand = tests.join(", ").length > 90;
-  const discount = Math.round(100 - (p.price / p.mrp) * 100);
+  const discount = p.mrp > 0 && p.price < p.mrp ? Math.round(100 - (p.price / p.mrp) * 100) : 0;
   const reportsInShort = p.reportsIn.replace(/^Within\s+/i, "");
 
   return (
@@ -96,8 +96,12 @@ function PackageCard({ p }: { p: Pkg }) {
       <div className="pointer-events-none mt-auto bg-primary-soft p-4">
         <div className="flex flex-wrap items-baseline gap-2">
           <span className="text-xl font-extrabold text-primary">₹{p.price}</span>
-          <span className="text-xs text-muted-foreground line-through">₹{p.mrp}</span>
-          <span className="text-xs font-bold text-primary">{discount}% off</span>
+          {discount > 0 ? (
+            <>
+              <span className="text-xs text-muted-foreground line-through">₹{p.mrp}</span>
+              <span className="text-xs font-bold text-primary">{discount}% off</span>
+            </>
+          ) : null}
         </div>
         <Link
           to="/book"

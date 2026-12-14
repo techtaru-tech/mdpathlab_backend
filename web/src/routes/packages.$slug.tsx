@@ -207,7 +207,7 @@ function PackageDetail() {
   // Real PackageItem-derived list once an admin has added items; the 4 legacy packages have none
   // yet, so they fall back to the same generic breakdown the page always showed for them.
   const groups = !pkg.includedItems?.length ? packageIncludes["default"] ?? [] : [];
-  const off = Math.round(100 - (pkg.price / pkg.mrp) * 100);
+  const off = pkg.mrp > 0 && pkg.price < pkg.mrp ? Math.round(100 - (pkg.price / pkg.mrp) * 100) : 0;
   const { addToCart, adding, added, error: cartError } = useAddToCart(pkg.slug);
   const trustItems = useTrustItems(useCityCount());
   const others = packages.filter((p) => p.slug !== pkg.slug);
@@ -427,7 +427,7 @@ function PackageDetail() {
               <div className="mt-4 flex items-end gap-3">
                 <p className="text-3xl font-extrabold text-primary">₹{pkg.price}</p>
                 <p className="pb-1 text-sm text-muted-foreground line-through">₹{pkg.mrp}</p>
-                <span className="pb-1 text-xs font-bold text-success">{off}% off</span>
+                {off > 0 ? <span className="pb-1 text-xs font-bold text-success">{off}% off</span> : null}
               </div>
               <p className="mt-2 text-xs font-semibold text-success">
                 Free home collection + free doctor consultation

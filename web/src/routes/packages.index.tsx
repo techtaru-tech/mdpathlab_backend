@@ -12,6 +12,22 @@ const title = "Full Body Health Checkup Packages — MD Path Lab";
 const description =
   "Compare full body checkup packages from ₹899 with up to 94 parameters, free home collection, same-day reports and a complimentary doctor consultation.";
 
+type CardPkg = { price: number; mrp: number; highlights: string[]; includedItems?: string[] };
+
+/** Whole-percent saving on MRP; 0 when there is none (free package, MRP not set, or price at/above MRP). */
+function discountPercent(p: CardPkg): number {
+  if (!(p.mrp > 0) || p.price >= p.mrp) return 0;
+  return Math.round(100 - (p.price / p.mrp) * 100);
+}
+
+const CARD_TESTS_SHOWN = 5;
+
+/** The package's own tests (as on the home page cards), else the admin's highlights; the first few and a count. */
+function cardTests(p: CardPkg): { shown: string[]; more: number } {
+  const all = p.includedItems?.length ? p.includedItems : p.highlights;
+  return { shown: all.slice(0, CARD_TESTS_SHOWN), more: Math.max(0, all.length - CARD_TESTS_SHOWN) };
+}
+
 export const Route = createFileRoute("/packages/")({
   loader: () => catalogueApi.listPackages(),
   head: () => ({
@@ -116,14 +132,16 @@ function PackagesPage() {
                       {p.featured ? <Sparkles className="h-3 w-3" /> : null}
                       {p.badge}
                     </span>
-                    <span
-                      className={cn(
-                        "text-xs font-bold",
-                        p.featured ? "text-primary-foreground/70" : "text-muted-foreground",
-                      )}
-                    >
-                      {Math.round(100 - (p.price / p.mrp) * 100)}% off
-                    </span>
+                    {discountPercent(p) > 0 ? (
+                      <span
+                        className={cn(
+                          "text-xs font-bold",
+                          p.featured ? "text-primary-foreground/70" : "text-muted-foreground",
+                        )}
+                      >
+                        {discountPercent(p)}% off
+                      </span>
+                    ) : null}
                   </div>
 
                   <h2 className="mt-5 text-lg leading-snug font-extrabold">{p.name}</h2>
@@ -138,20 +156,23 @@ function PackagesPage() {
 
                   <div
                     className={cn(
-                      "mt-5 grid grid-cols-2 gap-3 rounded-2xl p-3 text-xs font-semibold",
+                      "mt-5 grid gap-3 rounded-2xl p-3 text-xs font-semibold",
+                      p.bestFor.trim() ? "grid-cols-2" : "grid-cols-1",
                       p.featured ? "bg-primary-foreground/10" : "bg-muted",
                     )}
                   >
-                    <span className="flex items-center gap-1.5">
-                      <Users className="h-3.5 w-3.5 shrink-0" /> {p.bestFor}
-                    </span>
+                    {p.bestFor.trim() ? (
+                      <span className="flex items-center gap-1.5">
+                        <Users className="h-3.5 w-3.5 shrink-0" /> {p.bestFor}
+                      </span>
+                    ) : null}
                     <span className="flex items-center gap-1.5">
                       <Timer className="h-3.5 w-3.5 shrink-0" /> {p.reportsIn}
                     </span>
                   </div>
 
                   <ul className="mt-5 space-y-2.5 text-sm">
-                    {p.highlights.map((h) => (
+                    {cardTests(p).shown.map((h) => (
                       <li key={h} className="flex gap-2.5">
                         <Check
                           className={cn(
@@ -162,6 +183,16 @@ function PackagesPage() {
                         <span className={p.featured ? "" : "text-muted-foreground"}>{h}</span>
                       </li>
                     ))}
+                    {cardTests(p).more > 0 ? (
+                      <li
+                        className={cn(
+                          "pl-6.5 text-xs font-bold",
+                          p.featured ? "text-secondary" : "text-primary",
+                        )}
+                      >
+                        + {cardTests(p).more} more {cardTests(p).more === 1 ? "test" : "tests"}
+                      </li>
+                    ) : null}
                   </ul>
 
                   <div className="mt-auto flex items-end justify-between gap-3 pt-7">
@@ -169,11 +200,13 @@ function PackagesPage() {
                       <p className="text-2xl font-extrabold">₹{p.price}</p>
                       <p
                         className={cn(
-                          "text-xs line-through",
+                          "text-xs",
                           p.featured ? "text-primary-foreground/60" : "text-muted-foreground",
                         )}
                       >
-                        ₹{p.mrp} · {p.parameters} tests
+                        {p.mrp > p.price ? <span className="line-through">₹{p.mrp}</span> : null}
+                        {p.mrp > p.price ? " · " : ""}
+                        {p.parameters} tests
                       </p>
                     </div>
                     <span
