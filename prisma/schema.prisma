@@ -46,6 +46,7 @@ model User {
   familyMembers          FamilyMember[]
   addresses              Address[]
   orders                 Order[]
+  paymentReceipts        PaymentReceipt[]
   homeCollectionRequests HomeCollectionRequest[]
   emailLogs              EmailLog[]
   cartItems              CartItem[]
@@ -782,6 +783,81 @@ model EmailLog {
   @@map("email_logs")
 }
 
+// ---------- Payment receipts ----------
+// One row per payment received on a booking, each with its own receipt number: the wallet part at booking, the online
+// payment, the cash / UPI collected (at the door or at the centre). A booking has at most one of each kind, and the
+// unique (orderId, kind) makes recording idempotent: the app's verify call and the payment webhook can both arrive,
+// and only the call that inserts the row sends the receipt to the patient.
+
+enum ReceiptPaymentKind {
+  WALLET
+  ONLINE
+  COLLECTION
+}
+
+enum ReceiptPaymentMode {
+  WALLET
+  ONLINE
+  CASH
+  UPI
+}
+
+model PaymentReceipt {
+  id            String             @id @default(cuid())
+  // MDR-000001, MDR-000002 … from a database sequence, so two payments can never share a number.
+  receiptNumber String             @unique @default(dbgenerated("('MDR-'::text || lpad((nextval('payment_receipt_number_seq'::regclass))::text, 6, '0'::text))"))
+  orderId       String
+  order         Order              @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind          ReceiptPaymentKind
+  mode          ReceiptPaymentMode
+  // Rupees received in this payment.
+  amount        Int
+  // Razorpay payment ID for online / UPI QR payments.
+  reference     String?
+  paidAt        DateTime
+  createdAt     DateTime           @default(now())
+  deliveries    ReceiptDelivery[]
+
+  @@unique([orderId, kind])
+  @@index([userId, paidAt])
+  @@map("payment_receipts")
+}
+
+enum ReceiptChannel {
+  WHATSAPP
+  SMS
+  EMAIL
+}
+
+enum ReceiptDeliveryStatus {
+  PENDING
+  SENT
+  FAILED
+  // Not sent, for a reason that is not an error: e.g. no email on the account, or the patient turned emails off.
+  SKIPPED
+}
+
+// Every time a receipt is sent to the patient (automatically on payment, or resent from admin), per channel.
+model ReceiptDelivery {
+  id        String                @id @default(cuid())
+  receiptId String
+  receipt   PaymentReceipt        @relation(fields: [receiptId], references: [id], onDelete: Cascade)
+  channel   ReceiptChannel
+  to        String
+  status    ReceiptDeliveryStatus @default(PENDING)
+  error     String?
+  messageId String?
+  // SYSTEM for automatic sends, else the admin's email.
+  sentBy    String
+  createdAt DateTime              @default(now())
+  updatedAt DateTime              @updatedAt
+
+  @@index([receiptId, createdAt])
+  @@map("receipt_deliveries")
+}
+
 // ---------- Home visit requests ----------
 // "Send a phlebotomist and I'll tell them what I need" — no tests are chosen up front. An admin
 // assigns a phlebotomist, who visits, and the tests are then added on the spot, which turns the
@@ -979,6 +1055,7 @@ model Order {
   phleboCommissionEntries PhleboCommissionEntry[]
   labLedgerEntries        LabLedgerEntry[]
   statusLogs              OrderStatusLog[]
+  paymentReceipts         PaymentReceipt[]
   reports                 Report[]
   prescriptions           Prescription[]
   walletTransactions      WalletTransaction[]
@@ -1399,42 +1476,53 @@ model BlogPost {
 // returned by the public GET /settings endpoint (see SettingsService.getPublic).
 
 model SiteSetting {
-  id                      String   @id @default(cuid())
-  logoUrl                 String?
-  faviconUrl              String?
-  bannerUrl               String?
-  address                 String?
-  email                   String?
-  phone                   String?
-  appStoreUrl             String?
-  playStoreUrl            String?
-  razorpayKeyId           String?
-  razorpayKeySecret       String?
-  razorpayWebhookSecret   String?
-  onlinePaymentEnabled    Boolean  @default(true)
-  codEnabled              Boolean  @default(true)
-  privacyPolicyContent    String?
-  termsConditionsContent  String?
-  aboutUsContent          String?
+  id                       String   @id @default(cuid())
+  logoUrl                  String?
+  faviconUrl               String?
+  bannerUrl                String?
+  address                  String?
+  email                    String?
+  phone                    String?
+  appStoreUrl              String?
+  playStoreUrl             String?
+  razorpayKeyId            String?
+  razorpayKeySecret        String?
+  razorpayWebhookSecret    String?
+  onlinePaymentEnabled     Boolean  @default(true)
+  codEnabled               Boolean  @default(true)
+  privacyPolicyContent     String?
+  termsConditionsContent   String?
+  aboutUsContent           String?
   // Doctor/clinic registration and referral links (Admin → Settings → Doctors & Referrals). Off by default; see
   // src/partners/feature-switches.ts.
-  referralPartnersEnabled Boolean  @default(false)
-  referralsEnabled        Boolean  @default(false)
+  referralPartnersEnabled  Boolean  @default(false)
+  referralsEnabled         Boolean  @default(false)
   // Additional collection charge: a home collection farther than farCollectionKm from its lab pays farCollectionCharge (₹).
-  farCollectionKm         Float    @default(5)
-  farCollectionCharge     Int      @default(60)
+  farCollectionKm          Float    @default(5)
+  farCollectionCharge      Int      @default(60)
   // Distance rules for the additional collection charge: [{ aboveKm, charge }] — the highest aboveKm the address is
   // beyond applies (see src/settings/collection-charge-tiers.ts). farCollectionKm/Charge mirror the first rule.
-  collectionChargeTiers   Json?
+  collectionChargeTiers    Json?
   // Go Green: reports are digital by default; printed reports cost printingCharge (₹) per booking.
-  printingCharge          Int      @default(50)
+  printingCharge           Int      @default(50)
   // Appointment reminder goes this many hours before the slot starts.
-  reminderHoursBefore     Float    @default(2)
+  reminderHoursBefore      Float    @default(2)
   // Admin-edited push/in-app message texts: { [event]: { title, body, enabled } }. Missing → built-in default.
-  messageTemplates        Json?
+  messageTemplates         Json?
   // Website page banners admin replaced: { [page]: "/uploads/page-banners/..." } (Admin -> Settings -> Website Banners).
-  pageBanners             Json?
-  updatedAt               DateTime @updatedAt
+  pageBanners              Json?
+  // Payment receipt delivery (Admin -> Settings -> Receipts). Email was already sent on every payment, so it stays on;
+  // SMS needs its DLT template (SMS_RECEIPT_DLT_CONTENT_ID); WhatsApp goes through Meta's WhatsApp Cloud API.
+  // The access token is write-only: never returned by GET /settings or the admin screens.
+  emailReceiptEnabled      Boolean  @default(true)
+  smsReceiptEnabled        Boolean  @default(false)
+  whatsappReceiptEnabled   Boolean  @default(false)
+  whatsappPhoneNumberId    String?
+  whatsappAccessToken      String?
+  // Approved Meta template: DOCUMENT header, body {{1}} patient name, {{2}} booking number, {{3}} amount paid.
+  whatsappReceiptTemplate  String   @default("payment_receipt")
+  whatsappTemplateLanguage String   @default("en")
+  updatedAt                DateTime @updatedAt
 
   @@map("site_settings")
 }

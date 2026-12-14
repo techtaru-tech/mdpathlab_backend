@@ -22,6 +22,7 @@ import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { ActionButton } from "@/components/ui-kit/ActionButton";
 import { EditBookingDialog } from "@/components/admin/booking/EditBookingDialog";
+import { OrderReceipts } from "@/components/admin/OrderReceipts";
 import {
   AdminApiError,
   adminOrdersApi,
@@ -32,6 +33,7 @@ import {
   type AdminOrderStatus,
 } from "@/lib/admin-api";
 import { apiFileUrl } from "@/lib/api";
+import { isCancellableStatus } from "@/lib/orderStatus";
 
 export const Route = createFileRoute("/admin/bookings/$orderId")({
   head: () => ({ meta: [{ title: "Booking Detail — MD Path Lab Admin" }, { name: "robots", content: "noindex" }] }),
@@ -221,7 +223,7 @@ function AdminBookingDetailPage() {
                     <Pencil className="h-4 w-4" /> Edit booking
                   </ActionButton>
                 ) : null}
-                {order.status !== "CANCELLED" ? (
+                {isCancellableStatus(order.status) ? (
                   <ActionButton
                     type="button"
                     variant="outline"
@@ -259,7 +261,7 @@ function AdminBookingDetailPage() {
             </div>
           ) : null}
 
-          {showCancelForm && order.status !== "CANCELLED" ? (
+          {showCancelForm && isCancellableStatus(order.status) ? (
             <div className="mt-4 rounded-2xl border border-destructive/30 bg-destructive/5 p-5">
               <p className="text-sm font-extrabold text-destructive">Cancel this booking</p>
               <p className="mt-1 text-xs text-muted-foreground">
@@ -392,6 +394,8 @@ function AdminBookingDetailPage() {
                   </>
                 ) : null}
               </div>
+
+              <OrderReceipts order={order} onPaymentRecorded={load} />
             </SectionCard>
 
             <SectionCard title="Ordered Items" icon={Package}>

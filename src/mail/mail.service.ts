@@ -351,38 +351,31 @@ export class MailService {
     }
   }
 
-  /** Receipt/invoice once an order is actually paid (online, wallet, or cash collected at the door). */
-  async paymentReceiptForOrder(orderId: string) {
+  /**
+   * One payment receipt, with its PDF attached (ReceiptsService decides when). Reports the outcome for the receipt's
+   * delivery history; never throws. A patient who turned emails off is skipped, as with every email.
+   */
+  async sendPaymentReceipt(
+    userId: string,
+    d: { orderId: string; orderNumber: string; receiptNumber: string; paidOn: string; mode: string; amount: number; reference: string | null },
+    pdf: Attachment,
+  ): Promise<{ status: 'SENT' | 'FAILED' | 'SKIPPED'; to: string | null; error?: string }> {
     try {
-      const o = await this.prisma.order.findUnique({ where: { id: orderId }, include: { items: true } });
-      if (!o || o.paymentStatus !== 'PAID') return;
-      const walletOnly = o.total === 0 && o.walletAmountUsed > 0;
-      const method = walletOnly ? 'MD Path Labs wallet' : o.razorpayPaymentId ? 'Online payment (Razorpay)' : o.collectionPaymentMode ? `Pay on collection (${o.collectionPaymentMode === 'UPI' ? 'UPI' : 'cash'})` : 'Paid';
-      const paidAt = o.collectedAt ?? o.updatedAt;
-      await this.sendToUser(
-        o.userId,
-        'payment-receipt',
-        (ctx) =>
-          paymentReceiptEmail({
-            ...ctx,
-            orderNumber: o.orderNumber,
-            orderId: o.id,
-            paidOn: paidAt.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }),
-            lines: o.items.map((i) => ({ name: i.itemName, price: i.price })),
-            subtotal: o.subtotal,
-            discount: o.discount,
-            collectionFee: o.collectionFee,
-            printingCharge: o.printingCharge,
-            walletUsed: walletOnly ? 0 : o.walletAmountUsed,
-            total: walletOnly ? o.walletAmountUsed : (o.collectedAmount ?? o.total),
-            method,
-            reference: o.razorpayPaymentId,
-          }),
-        o.id,
-        true,
-      );
+      const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { email: true, name: true, emailNotifications: true } });
+      if (!user?.email) return { status: 'SKIPPED', to: null, error: 'No email address on this account' };
+      const unsubscribeUrl = this.unsubscribeUrl(userId);
+      const email = paymentReceiptEmail({ name: user.name, appUrl: this.appUrl, unsubscribeUrl, contact: await this.contactLine(), ...d });
+      const opts = { userId, to: user.email, template: 'payment-receipt', email, orderId: d.orderId, unsubscribeUrl, attachments: [pdf] };
+      if (!user.emailNotifications) {
+        await this.log(opts, 'SKIPPED', { error: 'User turned email notifications off' });
+        return { status: 'SKIPPED', to: user.email, error: 'The patient turned email notifications off' };
+      }
+      const status = await this.deliver(opts);
+      const error = status === 'SKIPPED' ? 'Email is not configured on the server' : status === 'FAILED' ? 'The email could not be delivered (see Email logs)' : undefined;
+      return { status, to: user.email, ...(error ? { error } : {}) };
     } catch (err) {
-      this.logger.error(`Receipt email for order ${orderId} failed unexpectedly: ${(err as Error).message}`);
+      this.logger.error(`Receipt email ${d.receiptNumber} failed unexpectedly: ${(err as Error).message}`);
+      return { status: 'FAILED', to: null, error: (err as Error).message };
     }
   }
 

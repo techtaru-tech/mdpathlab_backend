@@ -28,7 +28,20 @@ export class SettingsService {
    * that reads this response and one that books a real order can never see different numbers.
    */
   async getPublic() {
-    const { razorpayKeySecret: _keySecret, razorpayWebhookSecret: _webhookSecret, messageTemplates: _templates, ...rest } = await this.getOrCreate();
+    const {
+      razorpayKeySecret: _keySecret,
+      razorpayWebhookSecret: _webhookSecret,
+      messageTemplates: _templates,
+      // Receipt delivery setup is admin-only (Admin → Settings → Receipts).
+      emailReceiptEnabled: _emailReceipt,
+      smsReceiptEnabled: _smsReceipt,
+      whatsappAccessToken: _waToken,
+      whatsappPhoneNumberId: _waPhone,
+      whatsappReceiptEnabled: _waOn,
+      whatsappReceiptTemplate: _waTemplate,
+      whatsappTemplateLanguage: _waLang,
+      ...rest
+    } = await this.getOrCreate();
     return {
       ...rest,
       config: {

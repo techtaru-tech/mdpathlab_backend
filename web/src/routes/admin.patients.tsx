@@ -1,11 +1,12 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { FileSpreadsheet, Pencil, Plus, Search, UserX, Users, Wallet } from "lucide-react";
+import { FileSpreadsheet, Pencil, Plus, ReceiptText, Search, UserX, Users, Wallet } from "lucide-react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { AdminPagination, usePagedList } from "@/components/admin/AdminPagination";
 import { Avatar, TableEmptyState, TableLoadingState, TableShell, Td, Th } from "@/components/admin/AdminTable";
 import { StatusBadge } from "@/components/admin/StatusBadge";
+import { PatientPayments } from "@/components/admin/PatientPayments";
 import { ActionButton } from "@/components/ui-kit/ActionButton";
 import { AdminApiError, adminPatientsApi, type AdminPatient, type CreatePatientInput } from "@/lib/admin-api";
 import { cn } from "@/lib/utils";
@@ -134,6 +135,7 @@ function AdminPatientsPage() {
   const [saving, setSaving] = useState(false);
   const [createError, setCreateError] = useState("");
   const [creditingId, setCreditingId] = useState<string | null>(null);
+  const [paymentsId, setPaymentsId] = useState<string | null>(null);
   const [creditAmount, setCreditAmount] = useState("");
   const [creditReason, setCreditReason] = useState("");
   const [creditError, setCreditError] = useState("");
@@ -416,6 +418,14 @@ function AdminPatientsPage() {
                           Credit wallet
                         </button>
                         <button
+                          onClick={() => setPaymentsId(paymentsId === p.id ? null : p.id)}
+                          aria-expanded={paymentsId === p.id}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-bold text-foreground/80 hover:border-primary/40 hover:text-primary"
+                        >
+                          <ReceiptText className="h-3.5 w-3.5" />
+                          Payments
+                        </button>
+                        <button
                           onClick={() => toggleStatus(p)}
                           className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-bold text-foreground/80 hover:border-destructive/40 hover:text-destructive"
                         >
@@ -456,6 +466,13 @@ function AdminPatientsPage() {
                           </ActionButton>
                           {creditError ? <p className="w-full text-xs font-semibold text-destructive">{creditError}</p> : null}
                         </div>
+                      </Td>
+                    </tr>
+                  ) : null}
+                  {paymentsId === p.id ? (
+                    <tr>
+                      <Td colSpan={7} className="bg-muted/30">
+                        <PatientPayments patientId={p.id} />
                       </Td>
                     </tr>
                   ) : null}

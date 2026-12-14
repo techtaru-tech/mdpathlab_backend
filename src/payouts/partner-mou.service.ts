@@ -10,11 +10,10 @@ import { DEFAULT_MOU_TERMS, fillMouTerms, mouDate, renderMouPdf } from './mou-do
 import { PayoutEmails } from './payout-emails.js';
 import { PartnerOtpService } from '../partners/partner-otp.service.js';
 import type { CreateMouDto, SetCategoriesDto } from './dto/payouts.dto.js';
+import { COMPANY_LEGAL_NAME, COMPANY_NAME } from '../common/company.js';
 
 const IST_MS = 5.5 * 3600_000;
 
-const COMPANY_NAME = 'MD Path Lab';
-const COMPANY_LEGAL_NAME = 'A unit of Madhumesh Diagnostics Pvt. Ltd.';
 const maskPhone = (phone: string) => `+91 ••••••${phone.slice(-4)}`;
 
 /** The company signature image on disk, from its /uploads/partner-documents/… URL (anything else is ignored). */

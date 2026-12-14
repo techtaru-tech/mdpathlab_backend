@@ -157,6 +157,43 @@ distance-tiered, exactly what `homeCollectionFee` describes).
 
 ---
 
+## Payment receipts and payment history
+
+Every payment gets its own receipt with a unique number (`MDR-000123`): the wallet part taken at booking, the online
+payment, and the cash / UPI collected at home or at the centre. A booking paid partly from the wallet and partly in
+cash therefore has two receipts. All endpoints use the patient token.
+
+| Endpoint | Returns |
+| --- | --- |
+| `GET /receipts?page=1&limit=20` | Payment history: `{ items, total, page, limit, totalPaid }`, newest first |
+| `GET /orders/:id/receipts` | That booking's receipts, oldest first (an empty array before any payment) |
+| `GET /receipts/:id/pdf` | The receipt PDF (`MDPathLab-Receipt-<receiptNumber>.pdf`); `?disposition=inline` to show rather than download |
+| `GET /orders/:id/receipt` | The booking's latest receipt PDF (400 with a message before any payment) |
+
+Each item looks like this:
+```json
+{
+  "id": "cmx…",
+  "receiptNumber": "MDR-000123",
+  "orderId": "cmx…",
+  "kind": "COLLECTION",
+  "mode": "CASH",
+  "amount": 700,
+  "reference": null,
+  "paidAt": "2026-12-14T06:52:18.534Z",
+  "order": { "orderNumber": "MDP-2001", "status": "REPORT_READY", "paymentStatus": "PAID", "collectionType": "CENTER" }
+}
+```
+`kind` is `WALLET` | `ONLINE` | `COLLECTION`. `mode` is `WALLET` | `ONLINE` | `CASH` | `UPI`. `reference` is the Razorpay
+payment ID for online and UPI QR payments.
+
+Suggested screens:
+- On the booking detail screen, list `GET /orders/:id/receipts` with a download button on each.
+- Add a "Payments & Receipts" screen in the account menu backed by `GET /receipts`.
+
+The patient also receives each receipt automatically, on whichever channels admin has switched on in Settings → Receipts:
+email with the PDF attached, SMS, and WhatsApp with the PDF attached.
+
 ## One thing still not built
 
 There's no admin UI to manage FAQ content yet (item 8 above) — the backend/DB side is there, just

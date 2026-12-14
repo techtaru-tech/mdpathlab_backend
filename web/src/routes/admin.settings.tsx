@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { BellRing, CreditCard, FileText, Globe, Image as ImageIcon, ImageOff, IndianRupee, ScrollText, Smartphone, Stethoscope } from "lucide-react";
+import { BellRing, CreditCard, FileText, Globe, Image as ImageIcon, ImageOff, IndianRupee, ReceiptText, ScrollText, Smartphone, Stethoscope } from "lucide-react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { AppBannersPanel } from "@/components/admin/AppBannersPanel";
 import { PageBannersPanel } from "@/components/admin/PageBannersPanel";
 import { BookingChargesPanel, MessageTemplatesPanel } from "@/components/admin/CommunicationSettings";
 import { ActionButton } from "@/components/ui-kit/ActionButton";
-import { AdminApiError, adminSettingsApi, type AdminSiteSettings } from "@/lib/admin-api";
+import { AdminApiError, adminReceiptSettingsApi, adminSettingsApi, type AdminSiteSettings, type ReceiptSettings } from "@/lib/admin-api";
 import { adminPartnersApi } from "@/lib/admin-partners-api";
 import { apiFileUrl } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -26,12 +26,164 @@ const tabs = [
   { id: "payment", label: "Payment", icon: CreditCard },
   { id: "charges", label: "Charges & Reminders", icon: IndianRupee },
   { id: "messages", label: "Messages", icon: BellRing },
+  { id: "receipts", label: "Receipts", icon: ReceiptText },
   { id: "partners", label: "Doctors & Referrals", icon: Stethoscope },
   { id: "webBanners", label: "Website Banners", icon: ImageIcon },
   { id: "appBanners", label: "App Banners", icon: Smartphone },
 ] as const;
 
 type TabId = (typeof tabs)[number]["id"];
+
+/** Admin → Settings → Receipts: which channels send the payment receipt to the patient as soon as a payment is
+ * received. Email attaches the PDF; WhatsApp sends the PDF through Meta's WhatsApp Cloud API (its access token is
+ * write-only); SMS is a text with the receipt number. Admin can always resend from the booking screen. */
+function ReceiptSettingsPanel() {
+  const [settings, setSettings] = useState<ReceiptSettings | null>(null);
+  const [emailOn, setEmailOn] = useState(true);
+  const [smsOn, setSmsOn] = useState(false);
+  const [whatsappOn, setWhatsappOn] = useState(false);
+  const [phoneNumberId, setPhoneNumberId] = useState("");
+  const [accessToken, setAccessToken] = useState("");
+  const [template, setTemplate] = useState("payment_receipt");
+  const [language, setLanguage] = useState("en");
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+
+  function apply(s: ReceiptSettings) {
+    setSettings(s);
+    setEmailOn(s.emailReceiptEnabled);
+    setSmsOn(s.smsReceiptEnabled);
+    setWhatsappOn(s.whatsappReceiptEnabled);
+    setPhoneNumberId(s.whatsappPhoneNumberId ?? "");
+    setTemplate(s.whatsappReceiptTemplate);
+    setLanguage(s.whatsappTemplateLanguage);
+    setAccessToken("");
+  }
+
+  useEffect(() => {
+    adminReceiptSettingsApi
+      .get()
+      .then(apply)
+      .catch((err: unknown) => setMessage({ ok: false, text: err instanceof Error ? err.message : "Couldn't load these settings" }));
+  }, []);
+
+  async function save() {
+    if (whatsappOn && (!phoneNumberId.trim() || (!settings?.hasWhatsappAccessToken && !accessToken.trim()))) {
+      setMessage({ ok: false, text: "To switch WhatsApp receipts on, enter the phone number ID and the access token." });
+      return;
+    }
+    setSaving(true);
+    setMessage(null);
+    try {
+      apply(
+        await adminReceiptSettingsApi.update({
+          emailReceiptEnabled: emailOn,
+          smsReceiptEnabled: smsOn,
+          whatsappReceiptEnabled: whatsappOn,
+          whatsappPhoneNumberId: phoneNumberId.trim(),
+          ...(accessToken.trim() ? { whatsappAccessToken: accessToken.trim() } : {}),
+          whatsappReceiptTemplate: template.trim(),
+          whatsappTemplateLanguage: language.trim(),
+        }),
+      );
+      setMessage({ ok: true, text: "Saved." });
+    } catch (err) {
+      setMessage({ ok: false, text: err instanceof Error ? err.message : "Couldn't save" });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (!settings) {
+    return message ? <p className="mt-6 text-sm font-semibold text-destructive">{message.text}</p> : <div className="mt-6 h-40 animate-pulse rounded-2xl bg-muted" />;
+  }
+
+  const input = "h-11 w-full rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none";
+  const toggle = (label: string, help: React.ReactNode, checked: boolean, onChange: (v: boolean) => void) => (
+    <label className="flex items-center justify-between gap-3 rounded-xl border border-border bg-muted px-4 py-3">
+      <span>
+        <span className="block text-sm font-bold">{label}</span>
+        <span className="block text-xs text-muted-foreground">{help}</span>
+      </span>
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="h-5 w-5 shrink-0 accent-primary" />
+    </label>
+  );
+
+  return (
+    <div className="mt-6 space-y-5 rounded-2xl border border-border bg-card p-6 shadow-sm">
+      <div>
+        <p className="text-sm font-bold">Send the payment receipt automatically</p>
+        <p className="text-xs text-muted-foreground">
+          Every payment — online, wallet, or cash / UPI at collection or at the centre — gets its own receipt number. When a payment is
+          received, the receipt goes to the patient on each channel switched on below. Patients can also download every receipt from their
+          booking and payment history, and you can view, print, download or resend any receipt from the booking page.
+        </p>
+      </div>
+
+      {toggle("Email (PDF attached)", "Sent to the patient's email, if their account has one.", emailOn, setEmailOn)}
+      {toggle(
+        "SMS",
+        settings.smsTemplateReady ? (
+          "A text with the amount, booking number and receipt number."
+        ) : (
+          <>
+            <span className="font-semibold text-destructive">Not ready:</span> the receipt SMS template must be registered on DLT and its
+            Content ID set on the server (SMS_RECEIPT_DLT_CONTENT_ID). Text: “MD PATH LAB - Payment of Rs {"{#var#}"} received for booking{" "}
+            {"{#var#}"}. Receipt no. {"{#var#}"}. Download your receipt from the app or website.”
+          </>
+        ),
+        smsOn,
+        setSmsOn,
+      )}
+      {toggle("WhatsApp (PDF attached)", "Sent with Meta's WhatsApp Cloud API — fill in the details below.", whatsappOn, setWhatsappOn)}
+
+      <div className="grid gap-5 sm:grid-cols-2">
+        <label className="block">
+          <span className="mb-1.5 block text-xs font-bold text-muted-foreground uppercase">WhatsApp phone number ID</span>
+          <input value={phoneNumberId} onChange={(e) => setPhoneNumberId(e.target.value)} placeholder="e.g. 1466277283233141" className={input} />
+          <span className="mt-1 block text-[11px] text-muted-foreground">Meta → WhatsApp → API setup (not the phone number itself)</span>
+        </label>
+        <label className="block">
+          <span className="mb-1.5 block text-xs font-bold text-muted-foreground uppercase">WhatsApp access token</span>
+          <input
+            type="password"
+            value={accessToken}
+            onChange={(e) => setAccessToken(e.target.value)}
+            placeholder={settings.hasWhatsappAccessToken ? "Saved — leave blank to keep it" : "Not set"}
+            className={input}
+            autoComplete="off"
+          />
+          <span className="mt-1 block text-[11px] text-muted-foreground">A permanent System User token with WhatsApp messaging permission</span>
+        </label>
+        <label className="block">
+          <span className="mb-1.5 block text-xs font-bold text-muted-foreground uppercase">Template name</span>
+          <input value={template} onChange={(e) => setTemplate(e.target.value)} placeholder="payment_receipt" className={input} />
+        </label>
+        <label className="block">
+          <span className="mb-1.5 block text-xs font-bold text-muted-foreground uppercase">Template language</span>
+          <input value={language} onChange={(e) => setLanguage(e.target.value)} placeholder="en" className={input} />
+        </label>
+      </div>
+
+      <div className="rounded-xl bg-primary-soft p-4 text-xs text-foreground">
+        <p className="font-bold text-primary">The WhatsApp template must be approved in Meta first (category: Utility)</p>
+        <ul className="mt-2 list-disc space-y-1 pl-4">
+          <li>Header: <b>Document</b> (the receipt PDF is attached automatically)</li>
+          <li>
+            Body with exactly three variables, for example: <i>Hi {"{{1}}"}, thank you for your payment for booking {"{{2}}"}. Amount
+            received: {"{{3}}"}. Your payment receipt is attached.</i>
+          </li>
+          <li>{"{{1}}"} = patient name, {"{{2}}"} = booking number, {"{{3}}"} = amount of this payment</li>
+        </ul>
+      </div>
+
+      {message ? <p className={message.ok ? "text-xs font-semibold text-success" : "text-xs font-semibold text-destructive"}>{message.text}</p> : null}
+      <ActionButton type="button" variant="primary" size="sm" disabled={saving} onClick={save}>
+        {saving ? "Saving…" : "Save receipt settings"}
+      </ActionButton>
+    </div>
+  );
+}
 
 // defaultUrl: what the website shows when nothing has been uploaded here (e.g. the built-in logo), shown so the
 // admin sees what is live.
@@ -369,6 +521,7 @@ function AdminSettingsPage() {
       {tab === "appBanners" ? <AppBannersPanel /> : null}
 
       {tab === "partners" ? <PartnerSwitchesPanel /> : null}
+      {tab === "receipts" ? <ReceiptSettingsPanel /> : null}
 
       {tab === "charges" ? <BookingChargesPanel /> : null}
 

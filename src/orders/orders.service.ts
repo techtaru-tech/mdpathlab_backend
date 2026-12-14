@@ -14,6 +14,7 @@ import { WalletService } from '../wallet/wallet.service.js';
 import { LabsService } from '../labs/labs.service.js';
 import { MailService } from '../mail/mail.service.js';
 import { cancelOrderOnce } from './cancel-order.js';
+import { ReceiptsService } from '../receipts/receipts.service.js';
 import { SmsService } from '../sms/sms.service.js';
 import { MessageTemplatesService } from '../notifications/message-templates.js';
 import { isPastIstSlot } from '../common/ist-time.js';
@@ -125,6 +126,7 @@ export class OrdersService {
     private readonly mail: MailService,
     private readonly sms: SmsService,
     private readonly templates: MessageTemplatesService,
+    private readonly receipts: ReceiptsService,
   ) {}
 
   /**
@@ -690,7 +692,8 @@ export class OrdersService {
     // Fire-and-forget: MailService/SmsService never throw, and must not delay the response.
     void this.mail.bookingConfirmedForOrder(order.id);
     void this.sms.bookingConfirmedForOrder(order.id);
-    if (order.paymentStatus === 'PAID') void this.mail.paymentReceiptForOrder(order.id);
+    // A receipt for each payment taken at booking: online, and the wallet part (also on a pay-at-collection booking).
+    void this.receipts.onPaymentReceived(order.id);
   }
 
   /**

@@ -55,3 +55,15 @@ describe('AdminOrdersController.updateStatus — new phlebotomist assignments', 
     expect(tx.order.update).not.toHaveBeenCalled();
   });
 });
+
+describe('AdminOrdersController — cancelling a completed booking', () => {
+  it.each(['SAMPLE_COLLECTED', 'IN_LAB', 'REPORT_READY'])('refuses to cancel a %s booking (Cancel button and status dropdown)', async (status) => {
+    const { controller, req } = setup();
+    const prisma = (controller as unknown as { prisma: { order: { findUnique: jest.Mock }; $transaction: jest.Mock } }).prisma;
+    prisma.order.findUnique.mockResolvedValue({ id: 'o1', status, items: [] });
+
+    await expect(controller.cancel(req, 'o1', { reason: 'mistake' })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(controller.updateStatus(req, 'o1', { status: 'CANCELLED' })).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+});

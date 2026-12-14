@@ -23,14 +23,14 @@ function make(opts: { qr?: Record<string, unknown> | null; orderOpen?: boolean }
   };
   const gateway = { audit: jest.fn() };
   const notifications = { notifyUser: jest.fn(), notifyPhlebotomist: jest.fn(), notifyAdmins: jest.fn() };
-  const mail = { paymentReceiptForOrder: jest.fn() };
-  const service = new CollectionQrService(prisma as never, gateway as never, notifications as never, mail as never);
-  return { service, tx, notifications, mail, gateway };
+  const receipts = { onPaymentReceived: jest.fn() };
+  const service = new CollectionQrService(prisma as never, gateway as never, notifications as never, receipts as never);
+  return { service, tx, notifications, gateway, receipts };
 }
 
 describe('CollectionQrService.settle', () => {
   it('marks the booking paid by UPI and tells patient + phlebotomist', async () => {
-    const { service, tx, notifications, mail } = make();
+    const { service, tx, notifications, receipts } = make();
     expect(await service.settle('qr_1', 'pay_1', 50000, 'webhook')).toBe(true);
     expect(tx.order.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ collectedAmount: 500, collectionPaymentMode: 'UPI', paymentStatus: 'PAID' }) }),
@@ -38,7 +38,7 @@ describe('CollectionQrService.settle', () => {
     expect(tx.collectionUpiQr.update).toHaveBeenCalledWith({ where: { id: 'q1' }, data: { status: 'PAID' } });
     expect(notifications.notifyUser).toHaveBeenCalled();
     expect(notifications.notifyPhlebotomist).toHaveBeenCalled();
-    expect(mail.paymentReceiptForOrder).toHaveBeenCalledWith('o1');
+    expect(receipts.onPaymentReceived).toHaveBeenCalledWith('o1');
   });
 
   it('a second delivery of the same payment changes nothing', async () => {

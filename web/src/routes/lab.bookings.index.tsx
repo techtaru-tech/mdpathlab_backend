@@ -24,7 +24,7 @@ import {
   type LabOrder,
   type LabPhlebotomist,
 } from "@/lib/lab-api";
-import { ORDER_STATUS_META } from "@/lib/orderStatus";
+import { ORDER_STATUS_META, isCancellableStatus } from "@/lib/orderStatus";
 import { assignmentAttention } from "@/lib/assignmentAttention";
 
 export const Route = createFileRoute("/lab/bookings/")({
@@ -87,10 +87,17 @@ function LabBookingsPage() {
   }, []);
 
   async function handleStatusChange(order: LabOrder, status: string) {
+    // Cancelling is never a one-click dropdown change: ask for a reason and a confirmation first.
+    let note = "";
+    if (status === "CANCELLED") {
+      note = window.prompt(`Cancel booking ${order.orderNumber}?\n\nCancellation reason (required):`)?.trim() ?? "";
+      if (!note) return;
+      if (!window.confirm(`Cancel booking ${order.orderNumber}? This cannot be undone.`)) return;
+    }
     setSavingId(order.id);
     setRowError(null);
     try {
-      const updated = await labOrdersApi.updateStatus(order.id, { status });
+      const updated = await labOrdersApi.updateStatus(order.id, note ? { status, note } : { status });
       setOrders((prev) => prev.map((o) => (o.id === order.id ? updated : o)));
     } catch (err) {
       setRowError({
@@ -300,7 +307,10 @@ function LabBookingsPage() {
                       {o.status === "PENDING_PAYMENT" || o.status === "REPORT_READY" ? (
                         <option value={o.status}>{ORDER_STATUS_META[o.status].label}</option>
                       ) : null}
-                      {STATUS_OPTIONS.map((s) => (
+                      {STATUS_OPTIONS.filter(
+                        // "Cancelled" only while the booking can still be cancelled (before collection).
+                        (s) => s !== "CANCELLED" || o.status === "CANCELLED" || isCancellableStatus(o.status),
+                      ).map((s) => (
                         <option key={s} value={s}>
                           {ORDER_STATUS_META[s].label}
                         </option>

@@ -20,7 +20,8 @@ export type OrderSmsKind =
   | 'phleboEta'
   | 'phleboDelay'
   | 'bookingReactivated'
-  | 'addOnConfirmed';
+  | 'addOnConfirmed'
+  | 'paymentReceipt';
 const ORDER_SMS: Record<OrderSmsKind, { env: string; text: string }> = {
   bookingConfirmed: { env: 'SMS_BOOKING_DLT_CONTENT_ID', text: 'MD PATH LAB - Your test is booked with ID no. {#var#} Our team will contact you soon for sample collection.' },
   sampleOtp: { env: 'SMS_SAMPLE_OTP_DLT_CONTENT_ID', text: 'MD PATH LAB - Your sample collection OTP is {#var#}. Share it with the phlebotomist only at the time of collection.' },
@@ -44,6 +45,11 @@ const ORDER_SMS: Record<OrderSmsKind, { env: string; text: string }> = {
     text: 'MD PATH LAB - Your booking {#var#} has been reactivated. Sample collection is scheduled on {#var#}. Thank you for choosing MD Path Lab.',
   },
   addOnConfirmed: { env: 'SMS_ADDON_CONFIRMED_DLT_CONTENT_ID', text: 'MD PATH LAB - Additional tests are added to your booking {#var#}. New total is Rs {#var#}.' },
+  // Awaiting DLT registration (MDPLBS header). Sent by ReceiptsService.sendReceiptSms(), not orderSms().
+  paymentReceipt: {
+    env: 'SMS_RECEIPT_DLT_CONTENT_ID',
+    text: 'MD PATH LAB - Payment of Rs {#var#} received for booking {#var#}. Receipt no. {#var#}. Download your receipt from the app or website.',
+  },
 };
 
 /** Every patient SMS template, for the admin Messages screen (text is fixed by DLT; only shows if it is switched on). */
@@ -147,7 +153,9 @@ export class SmsService {
       if (!order?.user.phone) return;
 
       let vars: string[];
-      if (kind === 'sampleOtp') {
+      if (kind === 'paymentReceipt') {
+        return; // needs the receipt — see sendPaymentReceipt()
+      } else if (kind === 'sampleOtp') {
         if (!extra.code) return;
         vars = [extra.code];
       } else if (kind === 'phleboAssigned') {
@@ -180,6 +188,21 @@ export class SmsService {
     } catch (err) {
       this.logger.error(`${kind} SMS for order ${orderId} failed: ${(err as Error).message}`);
     }
+  }
+
+  /**
+   * The payment receipt SMS. Unlike orderSms() it reports the outcome (the receipt's delivery history shows it), so it
+   * throws SmsSendError when SMS or its DLT template isn't set up, or the gateway refuses.
+   */
+  async sendPaymentReceipt(phone: string, d: { amount: number; orderNumber: string; receiptNumber: string }): Promise<void> {
+    const template = ORDER_SMS.paymentReceipt;
+    const contentId = this.config.get<string>(template.env);
+    if (!this.isConfigured()) throw new SmsSendError('SMS gateway is not configured on the server');
+    if (!contentId) throw new SmsSendError(`The receipt SMS template is not registered yet (${template.env} is not set)`);
+    const vars = [d.amount.toLocaleString('en-IN'), d.orderNumber, d.receiptNumber].map(fit);
+    let i = 0;
+    const text = template.text.replace(/\{#var#\}/g, () => vars[i++] ?? '');
+    await this.send(phone, text, contentId, this.config.get<string>('SMS_ORDER_SENDER_ID') || ORDER_SENDER_DEFAULT);
   }
 
   /** SMS to a phlebotomist about one of their bookings. Best-effort and never throws, like orderSms(). */

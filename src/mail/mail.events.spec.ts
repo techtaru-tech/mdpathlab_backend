@@ -48,36 +48,27 @@ function setup(opts: { order?: Record<string, unknown>; alreadySent?: boolean; b
 describe('MailService events', () => {
   beforeEach(() => sendMail.mockReset().mockResolvedValue({ messageId: '<m@example.com>' }));
 
-  it('receipt/invoice lists every item and the amount actually paid', async () => {
+  const receipt = { orderId: 'o1', orderNumber: 'MDP-1', receiptNumber: 'MDR-000007', paidOn: '07 Oct 2026', mode: 'Cash', amount: 900, reference: null };
+  const pdf = { filename: 'MDPathLab-Receipt-MDR-000007.pdf', content: Buffer.from('%PDF-1.4') };
+
+  it('payment receipt: the PDF is attached and the email names the receipt, booking and amount', async () => {
     const { service, logs } = setup();
-    await service.paymentReceiptForOrder('o1');
+    expect(await service.sendPaymentReceipt('u1', receipt, pdf)).toEqual({ status: 'SENT', to: 'ravi@gmail.com' });
     const mail = sendMail.mock.calls[0][0];
-    expect(mail.subject).toContain('Payment receipt');
-    for (const text of ['INV-MDP-1', 'CBC Test', 'Lipid Profile', 'pay_ABC123', 'Online payment (Razorpay)']) expect(mail.html).toContain(text);
-    expect(mail.text).toContain('Amount paid: ₹900');
+    expect(mail.subject).toBe('Payment receipt MDR-000007 — booking MDP-1');
+    for (const text of ['MDR-000007', 'MDP-1', '₹900', 'Cash']) expect(mail.html).toContain(text);
+    expect(mail.attachments).toEqual([pdf]);
     expect(logs[0]).toMatchObject({ status: 'SENT', template: 'payment-receipt', orderId: 'o1' });
   });
 
-  it('never sends a receipt for an unpaid order, and never twice for the same order', async () => {
-    await setup({ order: { paymentStatus: 'PENDING' } }).service.paymentReceiptForOrder('o1');
+  it('payment receipt: skipped, with the reason, when there is no email or the patient turned emails off', async () => {
+    const noEmail = setup();
+    noEmail.prisma.user.findUnique.mockResolvedValue({ email: null, name: 'Ravi', emailNotifications: true });
+    expect(await noEmail.service.sendPaymentReceipt('u1', receipt, pdf)).toMatchObject({ status: 'SKIPPED', error: 'No email address on this account' });
+    const off = setup();
+    off.prisma.user.findUnique.mockResolvedValue({ email: 'ravi@gmail.com', name: 'Ravi', emailNotifications: false });
+    expect(await off.service.sendPaymentReceipt('u1', receipt, pdf)).toMatchObject({ status: 'SKIPPED' });
     expect(sendMail).not.toHaveBeenCalled();
-    await setup({ alreadySent: true }).service.paymentReceiptForOrder('o1');
-    expect(sendMail).not.toHaveBeenCalled();
-  });
-
-  it('cash collected at the door is shown as pay-on-collection, using the amount collected', async () => {
-    const { service } = setup({ order: { razorpayPaymentId: null, paymentMethod: 'COD', collectionPaymentMode: 'CASH', collectedAmount: 900, collectedAt: new Date('2026-10-08T05:00:00Z') } });
-    await service.paymentReceiptForOrder('o1');
-    expect(sendMail.mock.calls[0][0].html).toContain('Pay on collection (cash)');
-  });
-
-  it('a wallet-only booking is a receipt for the wallet amount, not ₹0', async () => {
-    const { service } = setup({ order: { razorpayPaymentId: null, total: 0, walletAmountUsed: 900 } });
-    await service.paymentReceiptForOrder('o1');
-    const mail = sendMail.mock.calls[0][0];
-    expect(mail.html).toContain('MD Path Labs wallet');
-    expect(mail.text).toContain('Amount paid: ₹900');
-    expect(mail.text).not.toContain('Paid from wallet');
   });
 
   it('cancellation only promises a wallet refund when money was really returned', async () => {
@@ -126,7 +117,7 @@ describe('new email templates', () => {
     expect(w.html).not.toContain('<b>Ravi</b>');
     const c = orderCancelledEmail({ ...ctx, orderNumber: 'MDP-1', orderId: 'o1', reason: '<script>x</script>', walletRefunded: 0, wasPaid: false });
     expect(c.html).not.toContain('<script>');
-    const r = paymentReceiptEmail({ ...ctx, orderNumber: 'MDP-1', orderId: 'o1', paidOn: '7 Oct 2026', lines: [{ name: '<img src=x>', price: 100 }], subtotal: 100, discount: 0, collectionFee: 0, walletUsed: 0, total: 100, method: 'Online' });
+    const r = paymentReceiptEmail({ ...ctx, orderNumber: 'MDP-1', orderId: 'o1', receiptNumber: 'MDR-1', paidOn: '7 Oct 2026', mode: 'Online', amount: 100, reference: '<img src=x>' });
     expect(r.html).not.toContain('<img src=x>');
   });
 

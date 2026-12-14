@@ -16,6 +16,7 @@ import {
 } from "@/lib/admin-api";
 import { apiFileUrl } from "@/lib/api";
 import { assignmentAttention } from "@/lib/assignmentAttention";
+import { isCancellableStatus } from "@/lib/orderStatus";
 
 export const Route = createFileRoute("/admin/bookings/")({
   head: () => ({ meta: [{ title: "Bookings — MD Path Lab Admin" }, { name: "robots", content: "noindex" }] }),
@@ -102,10 +103,21 @@ function AdminBookingsPage() {
   }, []);
 
   async function handleStatusChange(order: AdminOrder, status: AdminOrderStatus) {
+    // Cancelling is never a one-click dropdown change: it tells the patient, refunds the wallet and cannot be
+    // undone, so it asks for a reason and a confirmation like the booking page's Cancel button.
+    let reason = "";
+    if (status === "CANCELLED") {
+      reason = window.prompt(`Cancel booking ${order.orderNumber}?\n\nCancellation reason (required):`)?.trim() ?? "";
+      if (!reason) return;
+      if (!window.confirm(`Cancel booking ${order.orderNumber}? This cannot be undone.`)) return;
+    }
     setSavingId(order.id);
     setActionError("");
     try {
-      const updated = await adminOrdersApi.updateStatus(order.id, { status });
+      const updated =
+        status === "CANCELLED"
+          ? await adminOrdersApi.cancel(order.id, reason)
+          : await adminOrdersApi.updateStatus(order.id, { status });
       setOrders((prev) => prev.map((o) => (o.id === order.id ? updated : o)));
     } catch (err) {
       setActionError(err instanceof AdminApiError ? err.message : "Couldn't update status");
@@ -303,7 +315,10 @@ function AdminBookingsPage() {
                     onChange={(e) => handleStatusChange(o, e.target.value as AdminOrderStatus)}
                     className="h-9 w-full rounded-lg border border-border bg-muted px-2.5 text-xs font-semibold focus:outline-none"
                   >
-                    {STATUSES.map((s) => (
+                    {STATUSES.filter(
+                      // "Cancelled" is offered only while the booking can still be cancelled (before collection).
+                      (s) => s !== "CANCELLED" || o.status === "CANCELLED" || isCancellableStatus(o.status),
+                    ).map((s) => (
                       <option key={s} value={s}>
                         {statusLabel[s]}
                       </option>

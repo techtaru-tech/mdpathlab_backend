@@ -21,3 +21,12 @@ export const ORDER_STATUS_TIMELINE: OrderStatus[] = [
   "IN_LAB",
   "REPORT_READY",
 ];
+
+// A booking can be cancelled only before its sample is collected — same rule as the backend
+// (src/orders/cancel-order.ts CANCELLABLE_STATUSES). Collected / in lab / report released is a
+// completed service, so admin and lab screens don't offer Cancel for it.
+export const CANCELLABLE_ORDER_STATUSES: readonly string[] = ["PENDING_PAYMENT", "CONFIRMED", "PHLEBOTOMIST_ASSIGNED"];
+
+export function isCancellableStatus(status: string): boolean {
+  return CANCELLABLE_ORDER_STATUSES.includes(status);
+}

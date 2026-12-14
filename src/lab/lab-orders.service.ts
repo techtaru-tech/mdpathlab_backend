@@ -3,7 +3,7 @@ import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { MailService } from '../mail/mail.service.js';
 import { omitCollectionOtp } from '../common/strip-secrets.js';
-import { cancelOrderOnce } from '../orders/cancel-order.js';
+import { assertCancellable, cancelOrderOnce } from '../orders/cancel-order.js';
 import { reactivateOrderOnce } from '../orders/reactivate-order.js';
 import { SlotsService } from '../slots/slots.service.js';
 import { WalletService } from '../wallet/wallet.service.js';
@@ -91,7 +91,11 @@ export class LabOrdersService {
     if (!order || order.labId !== labId) throw new NotFoundException('Order not found');
     if (order.status === 'CANCELLED') throw new BadRequestException('This order is cancelled and can no longer be updated');
     // Cancelling must refund the wallet exactly like the patient's own cancel does.
-    if (status === 'CANCELLED') return this.cancelAsLab(labId, order.id, note);
+    if (status === 'CANCELLED') {
+      // Only before the sample is collected — same rule as admin (see CANCELLABLE_STATUSES).
+      assertCancellable(order.status);
+      return this.cancelAsLab(labId, order.id, note);
+    }
     if ((STATUS_RANK[status] ?? 0) < (STATUS_RANK[order.status] ?? 0)) {
       throw new BadRequestException('An order cannot be moved back to an earlier status');
     }

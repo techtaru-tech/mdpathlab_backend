@@ -31,6 +31,49 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   return body as T;
 }
 
+/** Saves a PDF the API sends (with the patient's token) as a file download; the API's message on failure. */
+async function downloadPdf(path: string, fileName: string): Promise<void> {
+  const options = authed();
+  const res = await fetch(`${API_URL}${path}`, options);
+  if (!res.ok) {
+    if (res.status === 401) handleUnauthorized("patient", options, () => session.clear());
+    const body = await res.json().catch(() => null);
+    const message = body?.message ?? "Couldn't download the file — please try again";
+    throw new ApiError(Array.isArray(message) ? message[0] : message, res.status);
+  }
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** One payment received on a booking, with its own receipt number (wallet part, online payment, cash / UPI). */
+export type PaymentReceipt = {
+  id: string;
+  receiptNumber: string;
+  orderId: string;
+  kind: "WALLET" | "ONLINE" | "COLLECTION";
+  mode: "WALLET" | "ONLINE" | "CASH" | "UPI";
+  amount: number;
+  reference: string | null;
+  paidAt: string;
+  order: { orderNumber: string; status: string; paymentStatus: string; collectionType: "HOME" | "CENTER" };
+};
+export type PaymentHistory = { items: PaymentReceipt[]; total: number; page: number; limit: number; totalPaid: number };
+
+export const RECEIPT_MODE_LABEL: Record<PaymentReceipt["mode"], string> = { WALLET: "Wallet", ONLINE: "Paid online", CASH: "Cash", UPI: "UPI" };
+
+export const receiptsApi = {
+  /** Payment history: every payment, newest first. */
+  history: (page = 1) => request<PaymentHistory>(`/receipts?page=${page}&limit=20`, authed()),
+  forOrder: (orderId: string) => request<PaymentReceipt[]>(`/orders/${orderId}/receipts`, authed()),
+  download: (r: Pick<PaymentReceipt, "id" | "receiptNumber">) => downloadPdf(`/receipts/${r.id}/pdf`, `MDPathLab-Receipt-${r.receiptNumber}.pdf`),
+};
+
 function authed(options?: RequestInit): RequestInit {
   const token = session.getToken();
   return { ...options, headers: { ...options?.headers, ...(token ? { Authorization: `Bearer ${token}` } : {}) } };
@@ -484,6 +527,7 @@ export const ordersApi = {
   get: (id: string) => request<Order>(`/orders/${id}`, authed()),
   cancel: (id: string, reason?: string) =>
     request<Order>(`/orders/${id}/cancel`, authed({ method: "POST", body: JSON.stringify({ ...(reason ? { reason } : {}) }) })),
+  // The payment receipt PDF of a paid booking — downloaded straight to the device.
   // Once per booking, after the sample is collected.
   ratePhlebotomist: (id: string, dto: { rating: number; comment?: string }) =>
     request<{ id: string; rating: number; comment: string | null; createdAt: string }>(`/orders/${id}/phlebotomist-rating`, authed({ method: "POST", body: JSON.stringify(dto) })),

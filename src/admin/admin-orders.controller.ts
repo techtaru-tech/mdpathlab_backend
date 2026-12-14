@@ -3,7 +3,7 @@ import type { Prisma } from '@prisma/client';
 import { AdminAuthGuard } from './admin-auth.guard.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { MailService } from '../mail/mail.service.js';
-import { cancelOrderOnce } from '../orders/cancel-order.js';
+import { assertCancellable, cancelOrderOnce } from '../orders/cancel-order.js';
 import { WalletService } from '../wallet/wallet.service.js';
 import { SmsService } from '../sms/sms.service.js';
 import { MessageTemplatesService } from '../notifications/message-templates.js';
@@ -276,8 +276,7 @@ export class AdminOrdersController {
   }
 
   /**
-   * Mirrors the patient-facing OrdersService.cancel() rule exactly (the only existing
-   * cancellation rule in this codebase: an order already CANCELLED cannot be cancelled again) —
+   * Admin can cancel a booking until its sample is collected (see CANCELLABLE_STATUSES) —
    * admin cancellation is deliberately not window-limited like the patient one, since admin is
    * the reviewing authority handling requests that may arrive after the patient's own cutoff.
    * Reason is mandatory here (unlike updateStatus's optional `note`), per the FSD's "Enter
@@ -287,7 +286,8 @@ export class AdminOrdersController {
   async cancel(@Req() req: any, @Param('id') id: string, @Body() dto: CancelOrderDto) {
     const order = await this.prisma.order.findUnique({ where: { id } });
     if (!order) throw new NotFoundException('Order not found');
-    if (order.status === 'CANCELLED') throw new BadRequestException('Order is already cancelled');
+    // Only before the sample is collected — a collected / reported booking is a completed service.
+    assertCancellable(order.status);
 
     const outcome = await cancelOrderOnce(this.prisma, this.wallet, {
       orderId: id,

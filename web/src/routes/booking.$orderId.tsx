@@ -20,6 +20,7 @@ import {
 import { ActionButton } from "@/components/ui-kit/ActionButton";
 import { StatusTimeline } from "@/components/booking/StatusTimeline";
 import { apiFileUrl, ApiError, ordersApi, reviewsApi, type Order, type OrderAddOn } from "@/lib/api";
+import { BookingReceipts } from "@/components/receipts/ReceiptList";
 import { useAuthed } from "@/lib/useAuthed";
 import { ORDER_STATUS_META } from "@/lib/orderStatus";
 import { payForOrder } from "@/lib/payment";
@@ -583,6 +584,7 @@ function BookingDetailPage() {
                   {order.printedReport ? "Printed reports requested — the lab will call you about courier / postage charges" : "Go Green — digital reports"}
                 </p>
               </div>
+              <BookingReceipts orderId={order.id} refreshKey={`${order.paymentStatus}:${order.total}`} />
             </div>
 
             <div className="flex flex-col gap-2">

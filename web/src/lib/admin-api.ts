@@ -324,6 +324,8 @@ export type AdminOrder = {
   // Pay-at-Collection payment recording (FSD §2.4) — set by the phlebotomist payment-collection
   // endpoint; null until then, and only ever applicable to paymentMethod: "COD" bookings.
   collectedAmount: number | null;
+  // Tests added at the door (already in total); on a prepaid booking this is what is still owed at collection.
+  addOnTotal?: number;
   collectionPaymentMode: "CASH" | "UPI" | null;
   collectedAt: string | null;
   scheduledDate: string | null;
@@ -394,6 +396,10 @@ export const adminOrdersApi = {
     request<AdminOrder>(`/admin/orders/${id}/status`, adminAuthed({ method: "PATCH", body: JSON.stringify(dto) })),
   cancel: (id: string, reason: string) =>
     request<AdminOrder>(`/admin/orders/${id}/cancel`, adminAuthed({ method: "POST", body: JSON.stringify({ reason }) })),
+  // Payment receipts (one per payment) and recording cash / UPI taken at the centre.
+  receipts: (id: string) => request<AdminReceipt[]>(`/admin/orders/${id}/receipts`, adminAuthed()),
+  recordPayment: (id: string, mode: "CASH" | "UPI") =>
+    request<{ amount: number; mode: "CASH" | "UPI"; collectedAt: string }>(`/admin/orders/${id}/record-payment`, adminAuthed({ method: "POST", body: JSON.stringify({ mode }) })),
   quote: (dto: AdminCreateBookingInput) =>
     request<AdminBookingQuote>("/admin/orders/quote", adminAuthed({ method: "POST", body: JSON.stringify(dto) })),
   create: (dto: AdminCreateBookingInput) => request<AdminOrder>("/admin/orders", adminAuthed({ method: "POST", body: JSON.stringify(dto) })),
@@ -402,6 +408,115 @@ export const adminOrdersApi = {
       `/admin/orders/${id}`,
       adminAuthed({ method: "PATCH", body: JSON.stringify(dto) }),
     ),
+};
+
+export type ReceiptChannel = "EMAIL" | "SMS" | "WHATSAPP";
+export type ReceiptDelivery = {
+  id: string;
+  channel: ReceiptChannel;
+  to: string;
+  status: "PENDING" | "SENT" | "FAILED" | "SKIPPED";
+  error: string | null;
+  sentBy: string;
+  createdAt: string;
+};
+/** One payment received on a booking, with its own receipt number. */
+export type PaymentReceipt = {
+  id: string;
+  receiptNumber: string;
+  orderId: string;
+  kind: "WALLET" | "ONLINE" | "COLLECTION";
+  mode: "WALLET" | "ONLINE" | "CASH" | "UPI";
+  amount: number;
+  reference: string | null;
+  paidAt: string;
+  order: { orderNumber: string; status: string; paymentStatus: string; collectionType: "HOME" | "CENTER" };
+};
+export type AdminReceipt = PaymentReceipt & { deliveries: ReceiptDelivery[] };
+export type PaymentHistory = { items: PaymentReceipt[]; total: number; page: number; limit: number; totalPaid: number };
+
+export const RECEIPT_MODE_LABEL: Record<PaymentReceipt["mode"], string> = { WALLET: "Wallet", ONLINE: "Online", CASH: "Cash", UPI: "UPI" };
+
+async function fetchAdminPdf(path: string): Promise<Blob> {
+  const token = adminSession.getToken();
+  const res = await fetch(`${API_URL}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    const message = body?.message ?? "Couldn't load the PDF";
+    throw new AdminApiError(Array.isArray(message) ? message[0] : message, res.status);
+  }
+  return res.blob();
+}
+
+export const adminReceiptsApi = {
+  forPatient: (patientId: string, page = 1) => request<PaymentHistory>(`/admin/patients/${patientId}/receipts?page=${page}&limit=20`, adminAuthed()),
+  send: (receiptId: string, channel: ReceiptChannel) =>
+    request<ReceiptDelivery>(`/admin/receipts/${receiptId}/send`, adminAuthed({ method: "POST", body: JSON.stringify({ channel }) })),
+
+  async download(r: Pick<PaymentReceipt, "id" | "receiptNumber">): Promise<void> {
+    const url = URL.createObjectURL(await fetchAdminPdf(`/admin/receipts/${r.id}/pdf`));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `MDPathLab-Receipt-${r.receiptNumber}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  },
+
+  /** Opens the PDF in a new tab. The tab is opened before the fetch so the browser doesn't block it as a pop-up. */
+  async view(r: Pick<PaymentReceipt, "id">): Promise<void> {
+    const tab = window.open("", "_blank");
+    try {
+      const url = URL.createObjectURL(await fetchAdminPdf(`/admin/receipts/${r.id}/pdf?disposition=inline`));
+      if (tab) tab.location.href = url;
+      else window.location.href = url;
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (err) {
+      tab?.close();
+      throw err;
+    }
+  },
+
+  /** Opens the browser's print dialog for the PDF, without leaving the page. */
+  async print(r: Pick<PaymentReceipt, "id">): Promise<void> {
+    const url = URL.createObjectURL(await fetchAdminPdf(`/admin/receipts/${r.id}/pdf?disposition=inline`));
+    const frame = document.createElement("iframe");
+    frame.style.position = "fixed";
+    frame.style.width = "0";
+    frame.style.height = "0";
+    frame.style.border = "0";
+    frame.src = url;
+    frame.onload = () => {
+      frame.contentWindow?.focus();
+      frame.contentWindow?.print();
+      setTimeout(() => {
+        frame.remove();
+        URL.revokeObjectURL(url);
+      }, 60_000);
+    };
+    document.body.appendChild(frame);
+  },
+};
+
+// Admin → Settings → Receipts. The WhatsApp access token is write-only: only hasWhatsappAccessToken comes back.
+export type ReceiptSettings = {
+  emailReceiptEnabled: boolean;
+  smsReceiptEnabled: boolean;
+  smsTemplateReady: boolean;
+  whatsappReceiptEnabled: boolean;
+  whatsappPhoneNumberId: string | null;
+  hasWhatsappAccessToken: boolean;
+  whatsappReceiptTemplate: string;
+  whatsappTemplateLanguage: string;
+};
+export type ReceiptSettingsInput = Partial<Omit<ReceiptSettings, "hasWhatsappAccessToken" | "smsTemplateReady" | "whatsappPhoneNumberId">> & {
+  whatsappPhoneNumberId?: string;
+  whatsappAccessToken?: string;
+};
+export const adminReceiptSettingsApi = {
+  get: () => request<ReceiptSettings>("/admin/settings/receipts", adminAuthed()),
+  update: (dto: ReceiptSettingsInput) => request<ReceiptSettings>("/admin/settings/receipts", adminAuthed({ method: "PUT", body: JSON.stringify(dto) })),
 };
 
 export const adminReportsApi = {

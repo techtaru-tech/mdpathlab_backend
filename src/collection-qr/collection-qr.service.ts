@@ -1,9 +1,9 @@
 import { BadRequestException, Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import type { CollectionUpiQr, Order } from '@prisma/client';
-import { MailService } from '../mail/mail.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { describeGatewayError, RazorpayGateway } from '../payments/razorpay-gateway.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { ReceiptsService } from '../receipts/receipts.service.js';
 import { upiLinkFromPoster, writePlainQr } from './plain-qr.js';
 
 // How long one QR stays payable. Razorpay needs close_by at least a few minutes ahead.
@@ -43,7 +43,7 @@ export class CollectionQrService {
     private readonly prisma: PrismaService,
     private readonly gateway: RazorpayGateway,
     private readonly notifications: NotificationsService,
-    private readonly mail: MailService,
+    private readonly receipts: ReceiptsService,
   ) {}
 
   private async ownBooking(phlebotomistId: string, orderId: string) {
@@ -172,7 +172,7 @@ export class CollectionQrService {
         body: `Order ${q.order.orderNumber} — ₹${q.amount} received`,
         data: { type: 'COLLECTION_PAYMENT', orderId: q.orderId, status: 'PAID' },
       });
-      void this.mail.paymentReceiptForOrder(q.orderId);
+      void this.receipts.onPaymentReceived(q.orderId);
     } else {
       await this.notifications.notifyAdmins({
         title: 'Extra UPI payment — refund needed',

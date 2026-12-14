@@ -255,47 +255,32 @@ export function welcomeEmail(c: Common & { bonus?: number }): RenderedEmail {
   return { subject, html, text };
 }
 
-export type InvoiceLine = { name: string; price: number };
-
+/** The payment receipt email; the receipt itself (every test, the bill, how it was paid) is the attached PDF. */
 export function paymentReceiptEmail(
-  c: Common & {
-    orderNumber: string;
-    orderId: string;
-    paidOn: string;
-    lines: InvoiceLine[];
-    subtotal: number;
-    discount: number;
-    collectionFee: number;
-    printingCharge?: number;
-    walletUsed: number;
-    total: number;
-    method: string;
-    reference?: string | null;
-  },
+  c: Common & { orderNumber: string; orderId: string; receiptNumber: string; paidOn: string; mode: string; amount: number; reference?: string | null },
 ): RenderedEmail {
   const url = `${c.appUrl}/booking/${c.orderId}`;
-  const invoiceNo = `INV-${c.orderNumber}`;
-  const subject = `Payment receipt — ${c.orderNumber}`;
-  const lineRows = c.lines
-    .map((l) => `<tr><td style="padding:6px 0;font-size:14px">${escapeHtml(l.name)}</td><td align="right" style="padding:6px 0;font-size:14px">${escapeHtml(inr(l.price))}</td></tr>`)
-    .join('');
-  const sumRow = (label: string, value: string, bold = false) =>
-    `<tr><td style="padding:4px 0;font-size:14px;${bold ? 'font-weight:700' : 'color:#6b7a86'}">${escapeHtml(label)}</td><td align="right" style="padding:4px 0;font-size:14px;${bold ? 'font-weight:700' : ''}">${escapeHtml(value)}</td></tr>`;
+  const subject = `Payment receipt ${c.receiptNumber} — booking ${c.orderNumber}`;
   const html = layout({
-    preheader: `Receipt for order ${c.orderNumber} — ${inr(c.total)}`,
+    preheader: `${inr(c.amount)} received for booking ${c.orderNumber}`,
     heading: 'Payment receipt',
     bodyHtml:
       hello(c.name) +
-      p('Thank you. We have received your payment. This email is your invoice for the booking below.') +
-      table(row('Invoice number', invoiceNo) + row('Order number', c.orderNumber) + row('Date', c.paidOn) + row('Payment method', c.method) + (c.reference ? row('Reference', c.reference) : '')) +
-      `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 4px;border-bottom:1px solid #e6ecf0"><tr><td style="padding:6px 0;font-size:12px;font-weight:700;color:#6b7a86;text-transform:uppercase">Item</td><td align="right" style="padding:6px 0;font-size:12px;font-weight:700;color:#6b7a86;text-transform:uppercase">Price</td></tr>${lineRows}</table>` +
-      `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 14px">${sumRow('Subtotal', inr(c.subtotal))}${c.discount > 0 ? sumRow('Discount', '− ' + inr(c.discount)) : ''}${c.collectionFee > 0 ? sumRow('Additional collection charge', inr(c.collectionFee)) : ''}${(c.printingCharge ?? 0) > 0 ? sumRow('Printing charge (printed reports)', inr(c.printingCharge ?? 0)) : ''}${c.walletUsed > 0 ? sumRow('Paid from wallet', '− ' + inr(c.walletUsed)) : ''}${sumRow('Amount paid', inr(c.total), true)}</table>`,
+      p(`Thank you. We have received your payment of <strong>${escapeHtml(inr(c.amount))}</strong>. Your payment receipt is attached to this email as a PDF.`) +
+      table(
+        row('Receipt number', c.receiptNumber) +
+          row('Booking number', c.orderNumber) +
+          row('Payment date', c.paidOn) +
+          row('Payment mode', c.mode) +
+          (c.reference ? row('Reference', c.reference) : '') +
+          row('Amount received', inr(c.amount)),
+      ) +
+      p('You can also download it any time from your booking on our website and app.'),
     cta: { label: 'View booking', url },
     unsubscribeUrl: c.unsubscribeUrl,
     contact: c.contact,
   });
-  const textLines = c.lines.map((l) => `  ${l.name}  ${inr(l.price)}`).join('\n');
-  const text = `Hi ${c.name ?? 'there'},\n\nPayment receipt (invoice ${invoiceNo})\nOrder: ${c.orderNumber}\nDate: ${c.paidOn}\nMethod: ${c.method}${c.reference ? `\nReference: ${c.reference}` : ''}\n\n${textLines}\n\nSubtotal: ${inr(c.subtotal)}${c.discount > 0 ? `\nDiscount: -${inr(c.discount)}` : ''}${c.collectionFee > 0 ? `\nAdditional collection charge: ${inr(c.collectionFee)}` : ''}${(c.printingCharge ?? 0) > 0 ? `\nPrinting charge: ${inr(c.printingCharge ?? 0)}` : ''}${c.walletUsed > 0 ? `\nPaid from wallet: -${inr(c.walletUsed)}` : ''}\nAmount paid: ${inr(c.total)}\n\n${url}\n\nStop these emails: ${c.unsubscribeUrl}`;
+  const text = `Hi ${c.name ?? 'there'},\n\nWe have received your payment of ${inr(c.amount)}. Your payment receipt is attached as a PDF.\n\nReceipt number: ${c.receiptNumber}\nBooking number: ${c.orderNumber}\nPayment date: ${c.paidOn}\nPayment mode: ${c.mode}${c.reference ? `\nReference: ${c.reference}` : ''}\nAmount received: ${inr(c.amount)}\n\n${url}\n\nStop these emails: ${c.unsubscribeUrl}`;
   return { subject, html, text };
 }
 

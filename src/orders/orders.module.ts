@@ -15,9 +15,10 @@ import { CheckoutSessionsService } from './checkout-sessions.service.js';
 import { PhlebotomistRatingService } from './phlebotomist-rating.service.js';
 import { AppointmentReminderSweeper } from './appointment-reminder.sweeper.js';
 import { RazorpayGatewayModule } from '../payments/razorpay-gateway.module.js';
+import { ReceiptsModule } from '../receipts/receipts.module.js';
 
 @Module({
-  imports: [AuthModule, CatalogueModule, CouponsModule, SlotsModule, SettingsModule, NotificationsModule, WalletModule, LabsModule, MailModule, SmsModule, RazorpayGatewayModule],
+  imports: [AuthModule, CatalogueModule, CouponsModule, SlotsModule, SettingsModule, NotificationsModule, WalletModule, LabsModule, MailModule, SmsModule, RazorpayGatewayModule, ReceiptsModule],
   controllers: [OrdersController, ReportsController],
   providers: [OrdersService, CheckoutSessionsService, PhlebotomistRatingService, AppointmentReminderSweeper],
   exports: [OrdersService, CheckoutSessionsService],

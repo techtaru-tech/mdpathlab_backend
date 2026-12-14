@@ -25,9 +25,11 @@ const storage = diskStorage({
 });
 
 // razorpayKeySecret / razorpayWebhookSecret are write-only: the admin screen only needs to know they are set.
-function maskSecrets<T extends { razorpayKeySecret: string | null; razorpayWebhookSecret: string | null }>(s: T) {
+function maskSecrets<T extends { razorpayKeySecret: string | null; razorpayWebhookSecret: string | null; whatsappAccessToken: string | null }>(s: T) {
   return {
     ...s,
+    // Managed in Settings → WhatsApp; never sent back.
+    whatsappAccessToken: null,
     razorpayKeySecret: null,
     razorpayWebhookSecret: null,
     hasRazorpayKeySecret: Boolean(s.razorpayKeySecret),

@@ -18,7 +18,7 @@ import {
   type LabReport,
   type LabResultRow,
 } from "@/lib/lab-api";
-import { ORDER_STATUS_META } from "@/lib/orderStatus";
+import { ORDER_STATUS_META, isCancellableStatus } from "@/lib/orderStatus";
 import { assignmentAttention } from "@/lib/assignmentAttention";
 
 export const Route = createFileRoute("/lab/bookings/$orderId")({
@@ -228,6 +228,13 @@ function LabBookingDetailPage() {
 
   async function handleUpdate() {
     if (!order) return;
+    if (nextStatus === "CANCELLED" && order.status !== "CANCELLED") {
+      if (!note.trim()) {
+        setError("Please enter a cancellation reason in the note.");
+        return;
+      }
+      if (!window.confirm(`Cancel booking ${order.orderNumber}? This cannot be undone.`)) return;
+    }
     setSaving(true);
     setError("");
     try {
@@ -462,7 +469,10 @@ function LabBookingDetailPage() {
                 disabled={order.status === "CANCELLED"}
                 className="h-11 w-full rounded-lg border border-border bg-muted px-3 text-sm font-semibold focus:outline-none disabled:opacity-60"
               >
-                {STATUS_OPTIONS.map((s) => (
+                {STATUS_OPTIONS.filter(
+                  // "Cancelled" only while the booking can still be cancelled (before collection).
+                  (s) => s !== "CANCELLED" || order.status === "CANCELLED" || isCancellableStatus(order.status),
+                ).map((s) => (
                   <option key={s} value={s}>
                     {ORDER_STATUS_META[s].label}
                   </option>

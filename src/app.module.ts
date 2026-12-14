@@ -46,6 +46,7 @@ import { PayoutsModule } from './payouts/payouts.module.js';
 import { PhleboCommissionModule } from './phlebo-commission/phlebo-commission.module.js';
 import { LabSettlementsModule } from './lab-settlements/lab-settlements.module.js';
 import { PartnerBookingsModule } from './partner-bookings/partner-bookings.module.js';
+import { ReceiptsModule } from './receipts/receipts.module.js';
 
 @Module({
   imports: [
@@ -94,6 +95,7 @@ import { PartnerBookingsModule } from './partner-bookings/partner-bookings.modul
     PhleboCommissionModule,
     LabSettlementsModule,
     PartnerBookingsModule,
+    ReceiptsModule,
   ],
   controllers: [AppController],
   providers: [AppService, { provide: APP_GUARD, useClass: ThrottlerGuard }, { provide: APP_INTERCEPTOR, useClass: SignUploadUrlsInterceptor }],

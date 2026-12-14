@@ -9,9 +9,10 @@ import { PaymentsService } from './payments.service.js';
 import { OrdersModule } from '../orders/orders.module.js';
 import { RazorpayGatewayModule } from './razorpay-gateway.module.js';
 import { CollectionQrModule } from '../collection-qr/collection-qr.module.js';
+import { ReceiptsModule } from '../receipts/receipts.module.js';
 
 @Module({
-  imports: [AuthModule, SettingsModule, MailModule, SmsModule, NotificationsModule, OrdersModule, RazorpayGatewayModule, CollectionQrModule],
+  imports: [AuthModule, SettingsModule, MailModule, SmsModule, NotificationsModule, OrdersModule, RazorpayGatewayModule, CollectionQrModule, ReceiptsModule],
   controllers: [PaymentsController, RazorpayWebhookController],
   providers: [PaymentsService],
 })

@@ -26,11 +26,13 @@ import {
   Trash2,
   User,
   Users,
+  ReceiptText,
   Wallet as WalletIcon,
   X,
 } from "lucide-react";
 import { ActionButton } from "@/components/ui-kit/ActionButton";
 import { MyHomeVisits } from "@/components/home-visit/MyHomeVisits";
+import { PaymentHistoryList } from "@/components/receipts/ReceiptList";
 import {
   apiFileUrl,
   ApiError,
@@ -84,6 +86,7 @@ const navSections = [
   { id: "home-visits", label: "My Home Visits", icon: HomeIcon },
   { id: "reports", label: "My Reports", icon: FileCheck2 },
   { id: "wallet", label: "Wallet", icon: WalletIcon },
+  { id: "payments", label: "Payments & Receipts", icon: ReceiptText },
   { id: "coupons", label: "My Coupons", icon: Ticket },
   { id: "prescriptions", label: "My Prescriptions", icon: FileText },
   { id: "family", label: "Family Members", icon: Users },
@@ -685,6 +688,7 @@ function DashboardPage() {
     "home-visits": "Track your visits",
     reports: `${reportsReadyCount} ready`,
     wallet: `₹${walletBalance} balance`,
+    payments: "Download receipts",
     coupons: `${coupons.length} active`,
     prescriptions: `${prescriptions.length} uploaded`,
     family: `${familyMembers.length} added`,
@@ -987,6 +991,12 @@ function DashboardPage() {
                       No reports yet — they'll show up here once a sample has been collected and processed.
                     </p>
                   )}
+                </SectionShell>
+              ) : null}
+
+              {activeSection === "payments" ? (
+                <SectionShell title="Payments & Receipts">
+                  <PaymentHistoryList />
                 </SectionShell>
               ) : null}
 

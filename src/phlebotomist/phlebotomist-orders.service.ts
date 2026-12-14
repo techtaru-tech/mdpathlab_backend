@@ -10,6 +10,7 @@ import { CollectionQrService } from '../collection-qr/collection-qr.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { todayIstDateString } from '../common/ist-time.js';
 import { toPhlebotomistStatusLabel } from './phlebotomist-status.js';
+import { ReceiptsService } from '../receipts/receipts.service.js';
 
 const ASSIGNMENT_LIST_SELECT = {
   id: true,
@@ -53,6 +54,7 @@ export class PhlebotomistOrdersService {
     private readonly sms: SmsService,
     private readonly templates: MessageTemplatesService,
     private readonly collectionQr: CollectionQrService,
+    private readonly receipts: ReceiptsService,
   ) {}
 
   /**
@@ -290,8 +292,8 @@ export class PhlebotomistOrdersService {
       body: `Order ${updated.orderNumber} — ₹${amount} received by your phlebotomist (${paymentMode === 'CASH' ? 'cash' : 'UPI'})`,
       data: { type: 'PAYMENT', orderId, status: 'PAID' },
     });
-    // Fire-and-forget: MailService never throws, and email must never slow this response.
-    void this.mail.paymentReceiptForOrder(orderId);
+    // The receipt (email / SMS / WhatsApp). Fire-and-forget: it never throws and must never slow this response.
+    void this.receipts.onPaymentReceived(orderId);
 
     return { ...omitCollectionOtp(updated), phlebotomistStatus: toPhlebotomistStatusLabel(updated.status) };
   }

@@ -5,6 +5,7 @@ import { ConfigService } from '@nestjs/config';
 import Razorpay from 'razorpay';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { ReceiptsService } from '../receipts/receipts.service.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { MailService } from '../mail/mail.service.js';
 import { SmsService } from '../sms/sms.service.js';
@@ -37,6 +38,7 @@ export class PaymentsService {
     private readonly notifications: NotificationsService,
     private readonly sessions: CheckoutSessionsService,
     private readonly collectionQr: CollectionQrService,
+    private readonly receipts: ReceiptsService,
   ) {}
 
   /**
@@ -181,7 +183,7 @@ export class PaymentsService {
     if (newlyPaid) {
       void this.mail.bookingConfirmedForOrder(orderId);
       void this.sms.bookingConfirmedForOrder(orderId);
-      void this.mail.paymentReceiptForOrder(orderId);
+      void this.receipts.onPaymentReceived(orderId);
     }
     return result;
   }
