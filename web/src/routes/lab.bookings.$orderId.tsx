@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { OrderReceipts } from "@/components/admin/OrderReceipts";
+import { labReceiptsApi } from "@/lib/lab-api";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, Check, FileText, Upload } from "lucide-react";
 import { LabLayout } from "@/components/lab/LabLayout";
@@ -359,6 +361,7 @@ function LabBookingDetailPage() {
                 ? "PRINTED REPORT requested — patient agreed to pay courier / postage. Call the patient to confirm the address and charges, then send the printed report."
                 : "Go Green — digital report only"}
             </p>
+            <OrderReceipts order={order} onPaymentRecorded={load} api={labReceiptsApi} />
           </div>
 
           <div className="rounded-2xl border border-border bg-card p-6">

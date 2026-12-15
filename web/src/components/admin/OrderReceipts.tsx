@@ -15,11 +15,38 @@ import {
 const CHANNEL_LABEL: Record<ReceiptChannel, string> = { EMAIL: "Email", SMS: "SMS", WHATSAPP: "WhatsApp" };
 const CHANNEL_ICON = { EMAIL: Mail, SMS: MessageSquare, WHATSAPP: MessageCircle } as const;
 
-const errorText = (err: unknown, fallback: string) => (err instanceof AdminApiError ? err.message : fallback);
+const errorText = (err: unknown, fallback: string) => (err instanceof AdminApiError || err instanceof Error ? err.message || fallback : fallback);
+
+/** Where the receipts come from: admin's endpoints by default, the lab portal passes its own. */
+export type OrderReceiptsApi = {
+  list: (orderId: string) => Promise<AdminReceipt[]>;
+  recordPayment: (orderId: string, mode: "CASH" | "UPI") => Promise<unknown>;
+  send: (receiptId: string, channel: ReceiptChannel) => Promise<ReceiptDelivery>;
+  view: (r: Pick<AdminReceipt, "id">) => Promise<void>;
+  print: (r: Pick<AdminReceipt, "id">) => Promise<void>;
+  download: (r: Pick<AdminReceipt, "id" | "receiptNumber">) => Promise<void>;
+};
+
+const ADMIN_API: OrderReceiptsApi = {
+  list: (id) => adminOrdersApi.receipts(id),
+  recordPayment: (id, mode) => adminOrdersApi.recordPayment(id, mode),
+  send: (id, channel) => adminReceiptsApi.send(id, channel),
+  view: (r) => adminReceiptsApi.view(r),
+  print: (r) => adminReceiptsApi.print(r),
+  download: (r) => adminReceiptsApi.download(r),
+};
+
+/** The booking fields this card needs (admin's and the lab's booking both have them). */
+type ReceiptOrder = Pick<AdminOrder, "id" | "orderNumber" | "status" | "paymentMethod" | "total"> & {
+  paymentStatus?: string;
+  collectedAmount?: number | null;
+  addOnTotal?: number | null;
+  user: { phone: string };
+};
 
 /** What admin can still record as received on this booking (the same amounts the phlebotomist app records). */
-function amountDue(order: AdminOrder): number {
-  if (order.status === "CANCELLED" || order.status === "PENDING_PAYMENT" || order.collectedAmount !== null) return 0;
+function amountDue(order: ReceiptOrder): number {
+  if (order.status === "CANCELLED" || order.status === "PENDING_PAYMENT" || (order.collectedAmount ?? null) !== null) return 0;
   return order.paymentMethod === "COD" ? order.total : (order.addOnTotal ?? 0);
 }
 
@@ -40,15 +67,15 @@ function DeliveryLine({ d }: { d: ReceiptDelivery }) {
  * download, and resend by email / SMS / WhatsApp, with where each was sent. Also records cash / UPI taken at the
  * centre, which issues the receipt.
  */
-export function OrderReceipts({ order, onPaymentRecorded }: { order: AdminOrder; onPaymentRecorded: () => void }) {
+export function OrderReceipts({ order, onPaymentRecorded, api = ADMIN_API }: { order: ReceiptOrder; onPaymentRecorded: () => void; api?: OrderReceiptsApi }) {
   const [receipts, setReceipts] = useState<AdminReceipt[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const due = amountDue(order);
 
   function load() {
-    adminOrdersApi
-      .receipts(order.id)
+    api
+      .list(order.id)
       .then(setReceipts)
       .catch((err) => {
         setReceipts([]);
@@ -76,7 +103,7 @@ export function OrderReceipts({ order, onPaymentRecorded }: { order: AdminOrder;
     void run(
       `${r.id}:${channel}`,
       async () => {
-        const d = await adminReceiptsApi.send(r.id, channel);
+        const d = await api.send(r.id, channel);
         setMessage(
           d.status === "SENT"
             ? { ok: true, text: `Receipt ${r.receiptNumber} sent by ${CHANNEL_LABEL[channel]} to ${d.to}.` }
@@ -93,7 +120,7 @@ export function OrderReceipts({ order, onPaymentRecorded }: { order: AdminOrder;
     void run(
       `record:${mode}`,
       async () => {
-        await adminOrdersApi.recordPayment(order.id, mode);
+        await api.recordPayment(order.id, mode);
         setMessage({ ok: true, text: `₹${due} recorded. The receipt has been issued.` });
         onPaymentRecorded();
       },
@@ -141,13 +168,13 @@ export function OrderReceipts({ order, onPaymentRecorded }: { order: AdminOrder;
                 {r.reference ? ` · ${r.reference}` : ""}
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5">
-                <ActionButton type="button" variant="outline" size="sm" className="h-8 px-3 text-xs" disabled={busy !== null} onClick={() => void run(`${r.id}:view`, () => adminReceiptsApi.view(r), "Couldn't open the receipt")}>
+                <ActionButton type="button" variant="outline" size="sm" className="h-8 px-3 text-xs" disabled={busy !== null} onClick={() => void run(`${r.id}:view`, () => api.view(r), "Couldn't open the receipt")}>
                   <Eye className="h-3.5 w-3.5" /> View
                 </ActionButton>
-                <ActionButton type="button" variant="outline" size="sm" className="h-8 px-3 text-xs" disabled={busy !== null} onClick={() => void run(`${r.id}:print`, () => adminReceiptsApi.print(r), "Couldn't print the receipt")}>
+                <ActionButton type="button" variant="outline" size="sm" className="h-8 px-3 text-xs" disabled={busy !== null} onClick={() => void run(`${r.id}:print`, () => api.print(r), "Couldn't print the receipt")}>
                   <Printer className="h-3.5 w-3.5" /> {busy === `${r.id}:print` ? "Preparing…" : "Print"}
                 </ActionButton>
-                <ActionButton type="button" variant="outline" size="sm" className="h-8 px-3 text-xs" disabled={busy !== null} onClick={() => void run(`${r.id}:download`, () => adminReceiptsApi.download(r), "Couldn't download the receipt")}>
+                <ActionButton type="button" variant="outline" size="sm" className="h-8 px-3 text-xs" disabled={busy !== null} onClick={() => void run(`${r.id}:download`, () => api.download(r), "Couldn't download the receipt")}>
                   <Download className="h-3.5 w-3.5" /> Download
                 </ActionButton>
                 {(["WHATSAPP", "SMS", "EMAIL"] as const).map((c) => {

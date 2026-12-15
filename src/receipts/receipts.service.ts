@@ -316,7 +316,7 @@ export class ReceiptsService {
    * app): the full amount of a pay-at-collection booking, or what was added at the door on a prepaid one — the same
    * amounts the phlebotomist app records. Then the receipt goes out like any other payment.
    */
-  async recordCollection(orderId: string, mode: 'CASH' | 'UPI', adminEmail: string) {
+  async recordCollection(orderId: string, mode: 'CASH' | 'UPI', adminEmail: string, recordedBy: 'admin' | 'lab' = 'admin') {
     const order = await this.prisma.order.findUnique({ where: { id: orderId } });
     if (!order) throw new NotFoundException('Order not found');
     if (order.status === 'CANCELLED') throw new BadRequestException('This booking is cancelled');
@@ -333,7 +333,7 @@ export class ReceiptsService {
     });
     if (updated.count !== 1) throw new BadRequestException('Payment has already been recorded for this booking');
     await this.prisma.orderStatusLog.create({
-      data: { orderId, status: order.status, note: `₹${amount} received ${where} (${mode === 'CASH' ? 'cash' : 'UPI'}) — recorded by admin`, changedBy: adminEmail },
+      data: { orderId, status: order.status, note: `₹${amount} received ${where} (${mode === 'CASH' ? 'cash' : 'UPI'}) — recorded by ${recordedBy}`, changedBy: adminEmail },
     });
     await this.onPaymentReceived(orderId);
     return { amount, mode, collectedAt: now };

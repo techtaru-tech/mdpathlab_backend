@@ -1,8 +1,9 @@
-import { Body, Controller, Get, Param, Post, Put, Query, Req, StreamableFile, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, NotFoundException, Param, Post, Put, Query, Req, StreamableFile, UseGuards } from '@nestjs/common';
 import { Type } from 'class-transformer';
 import { IsBoolean, IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { AdminAuthGuard } from '../admin/admin-auth.guard.js';
+import { LabAuthGuard } from '../lab-auth/lab-auth.guard.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { SmsService } from '../sms/sms.service.js';
@@ -198,5 +199,53 @@ export class AdminReceiptSettingsController {
       },
     });
     return this.view(updated);
+  }
+}
+
+/**
+ * Lab portal → booking → Payment receipts: the same as admin's, for the lab's own bookings only (another lab's
+ * booking or receipt looks like a missing one).
+ */
+@Controller('lab')
+@UseGuards(LabAuthGuard)
+export class LabReceiptsController {
+  constructor(
+    private readonly receipts: ReceiptsService,
+    private readonly prisma: PrismaService,
+  ) {}
+
+  private async ownOrder(req: any, orderId: string) {
+    const order = await this.prisma.order.findUnique({ where: { id: orderId }, select: { labId: true } });
+    if (!order || order.labId !== req.lab.labId) throw new NotFoundException('Order not found');
+  }
+
+  private async ownReceipt(req: any, receiptId: string) {
+    const r = await this.prisma.paymentReceipt.findUnique({ where: { id: receiptId }, select: { order: { select: { labId: true } } } });
+    if (!r || r.order.labId !== req.lab.labId) throw new NotFoundException('Receipt not found');
+  }
+
+  @Get('orders/:id/receipts')
+  async forOrder(@Req() req: any, @Param('id') id: string) {
+    await this.ownOrder(req, id);
+    return this.receipts.listForOrderAdmin(id);
+  }
+
+  /** Cash / UPI the lab took at its centre (or outside the phlebotomist app); the receipt goes out. */
+  @Post('orders/:id/record-payment')
+  async recordPayment(@Req() req: any, @Param('id') id: string, @Body() dto: RecordPaymentDto) {
+    await this.ownOrder(req, id);
+    return this.receipts.recordCollection(id, dto.mode, `${req.lab.email} (lab)`, 'lab');
+  }
+
+  @Get('receipts/:id/pdf')
+  async pdf(@Req() req: any, @Param('id') id: string, @Query() q: PdfQueryDto) {
+    await this.ownReceipt(req, id);
+    return pdfFile(await this.receipts.pdfForAdmin(id), q.disposition === 'inline');
+  }
+
+  @Post('receipts/:id/send')
+  async resend(@Req() req: any, @Param('id') id: string, @Body() dto: ResendReceiptDto) {
+    await this.ownReceipt(req, id);
+    return this.receipts.resend(id, dto.channel, `${req.lab.email} (lab)`);
   }
 }

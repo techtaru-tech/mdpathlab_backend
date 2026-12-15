@@ -3,6 +3,7 @@ import { handleUnauthorized } from "@/lib/unauthorized";
 import type { CareersManagerApi, JobApplication, ManagedJobOpening } from "@/lib/api";
 import type { BookForPatientApi } from "@/components/booking/BookForPatient";
 import type { NearbyCentre } from "@/lib/api";
+import { pdfActions } from "@/lib/receipt-pdf";
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3001";
 
 export class LabApiError extends Error {
@@ -97,6 +98,10 @@ export type LabOrder = {
     | "REPORT_READY"
     | "CANCELLED";
   paymentMethod: "ONLINE" | "COD";
+  // For Payment receipts: what's been received and what's still due.
+  paymentStatus?: string;
+  collectedAmount?: number | null;
+  addOnTotal?: number | null;
   collectionType: "HOME" | "CENTER";
   collectionCenterId: string | null;
   scheduledDate: string | null;
@@ -486,4 +491,24 @@ export const labCareersApi: CareersManagerApi = {
       `/lab/careers/applications/${id}`,
       labAuthed({ method: "PATCH", body: JSON.stringify({ status }) }),
     ),
+};
+
+// Booking → Payment receipts (same as admin's, for this lab's own bookings).
+async function fetchLabPdf(path: string): Promise<Blob> {
+  const token = labSession.getToken();
+  const res = await fetch(`${API_URL}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  if (!res.ok) {
+    if (res.status === 401) handleUnauthorized("lab", undefined, () => labSession.clear());
+    const body = await res.json().catch(() => null);
+    const message = body?.message ?? "Couldn't load the PDF";
+    throw new LabApiError(Array.isArray(message) ? message[0] : message, res.status);
+  }
+  return res.blob();
+}
+
+export const labReceiptsApi: import("@/components/admin/OrderReceipts").OrderReceiptsApi = {
+  list: (orderId) => request(`/lab/orders/${orderId}/receipts`, labAuthed()),
+  recordPayment: (orderId, mode) => request(`/lab/orders/${orderId}/record-payment`, labAuthed({ method: "POST", body: JSON.stringify({ mode }) })),
+  send: (receiptId, channel) => request(`/lab/receipts/${receiptId}/send`, labAuthed({ method: "POST", body: JSON.stringify({ channel }) })),
+  ...pdfActions((id, inline) => fetchLabPdf(`/lab/receipts/${id}/pdf${inline ? "?disposition=inline" : ""}`)),
 };
