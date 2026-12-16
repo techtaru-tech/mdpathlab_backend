@@ -24,7 +24,7 @@ import { AdminAuthGuard } from './admin-auth.guard.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { parseDay } from '../health-banners/health-banners.js';
 
-export const SEASONAL_LIMITS = { title: 30, cardTitle: 18, maxItems: 10 } as const;
+export const SEASONAL_LIMITS = { title: 30, cardTitle: 12, cardSubtitle: 12, maxItems: 10 } as const;
 
 const ALLOWED_IMAGE_TYPES = new Set(['image/png', 'image/webp', 'image/jpeg']);
 const UPLOAD_DIR = join(process.cwd(), 'uploads', 'seasonal');
@@ -38,6 +38,7 @@ const removeFile = (url: string | null) => (url ? unlink(join(process.cwd(), url
 class SeasonalItemDto {
   @IsString() packageId!: string;
   @IsOptional() @IsString() @MaxLength(SEASONAL_LIMITS.cardTitle) cardTitle?: string | null;
+  @IsOptional() @IsString() @MaxLength(SEASONAL_LIMITS.cardSubtitle) cardSubtitle?: string | null;
 }
 
 export class SeasonalSectionDto {
@@ -81,7 +82,7 @@ export class AdminSeasonalSectionsController {
         cityIds,
         isActive: dto.isActive ?? true,
         sortOrder: await this.prisma.seasonalSection.count(),
-        items: { create: items.map((i, n) => ({ packageId: i.packageId, cardTitle: i.cardTitle, sortOrder: n })) },
+        items: { create: items.map((i, n) => ({ packageId: i.packageId, cardTitle: i.cardTitle, cardSubtitle: i.cardSubtitle, sortOrder: n })) },
       },
       include: WITH_ITEMS,
     });
@@ -107,8 +108,8 @@ export class AdminSeasonalSectionsController {
         for (const [n, i] of items.entries()) {
           await tx.seasonalSectionItem.upsert({
             where: { sectionId_packageId: { sectionId: id, packageId: i.packageId } },
-            create: { sectionId: id, packageId: i.packageId, cardTitle: i.cardTitle, sortOrder: n },
-            update: { cardTitle: i.cardTitle, sortOrder: n },
+            create: { sectionId: id, packageId: i.packageId, cardTitle: i.cardTitle, cardSubtitle: i.cardSubtitle, sortOrder: n },
+            update: { cardTitle: i.cardTitle, cardSubtitle: i.cardSubtitle, sortOrder: n },
           });
         }
       }
@@ -161,7 +162,7 @@ export class AdminSeasonalSectionsController {
       const found = await this.prisma.package.count({ where: { id: { in: ids } } });
       if (found !== ids.length) throw new BadRequestException('One or more packages do not exist');
     }
-    return items.map((i) => ({ packageId: i.packageId, cardTitle: i.cardTitle?.trim() || null }));
+    return items.map((i) => ({ packageId: i.packageId, cardTitle: i.cardTitle?.trim() || null, cardSubtitle: i.cardSubtitle?.trim() || null }));
   }
 
   private async checkCities(cityIds: string[]) {

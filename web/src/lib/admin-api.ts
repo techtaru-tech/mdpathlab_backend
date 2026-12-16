@@ -1586,6 +1586,7 @@ export type AdminSeasonalItem = {
   id: string;
   packageId: string;
   cardTitle: string | null;
+  cardSubtitle: string | null;
   imageUrl: string | null;
   sortOrder: number;
   package: { id: string; name: string; slug: string; imageUrl: string | null; status: "ACTIVE" | "INACTIVE" };
@@ -1608,7 +1609,7 @@ export type SeasonalSectionInput = {
   endDate: string;
   cityIds: string[];
   isActive: boolean;
-  items: { packageId: string; cardTitle: string | null }[];
+  items: { packageId: string; cardTitle: string | null; cardSubtitle: string | null }[];
 };
 
 export const adminSeasonalApi = {
@@ -1625,6 +1626,54 @@ export const adminSeasonalApi = {
   clearImage: (id: string, packageId: string) =>
     request<{ ok: boolean }>(`/admin/seasonal-sections/${id}/items/${packageId}/image`, adminAuthed({ method: "DELETE" })),
   remove: (id: string) => request<{ ok: boolean }>(`/admin/seasonal-sections/${id}`, adminAuthed({ method: "DELETE" })),
+};
+
+// ---------- Home header theme (app Home top background) ----------
+
+export type AdminHomeTheme = {
+  id: string;
+  name: string;
+  backgroundImageUrl: string | null;
+  gradient: string[];
+  textColor: string | null;
+  startDate: string;
+  endDate: string;
+  cityIds: string[];
+  sortOrder: number;
+  isActive: boolean;
+};
+
+export type HomeThemeInput = {
+  name: string;
+  gradient: string[];
+  textColor: string;
+  startDate: string;
+  endDate: string;
+  cityIds: string[];
+  isActive: boolean;
+  removeImage?: boolean;
+};
+
+const homeThemeForm = (dto: Partial<HomeThemeInput>, image?: File | null) => {
+  const form = new FormData();
+  if (image) form.append("image", image);
+  if (dto.name !== undefined) form.append("name", dto.name);
+  if (dto.gradient !== undefined) form.append("gradient", JSON.stringify(dto.gradient));
+  if (dto.textColor !== undefined) form.append("textColor", dto.textColor);
+  if (dto.startDate !== undefined) form.append("startDate", dto.startDate);
+  if (dto.endDate !== undefined) form.append("endDate", dto.endDate);
+  if (dto.cityIds !== undefined) form.append("cityIds", JSON.stringify(dto.cityIds));
+  if (dto.isActive !== undefined) form.append("isActive", String(dto.isActive));
+  if (dto.removeImage) form.append("removeImage", "true");
+  return form;
+};
+
+export const adminHomeThemesApi = {
+  list: () => request<AdminHomeTheme[]>("/admin/home-themes", adminAuthed()),
+  create: (dto: HomeThemeInput, image?: File | null) => uploadRequest<AdminHomeTheme>("/admin/home-themes", "POST", homeThemeForm(dto, image)),
+  update: (id: string, dto: Partial<HomeThemeInput>, image?: File | null) =>
+    uploadRequest<AdminHomeTheme>(`/admin/home-themes/${id}`, "PATCH", homeThemeForm(dto, image)),
+  remove: (id: string) => request<{ ok: boolean }>(`/admin/home-themes/${id}`, adminAuthed({ method: "DELETE" })),
 };
 
 // ---------- Home visit requests ("send a phlebotomist") ----------

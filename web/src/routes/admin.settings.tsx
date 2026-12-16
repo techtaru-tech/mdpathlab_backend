@@ -6,6 +6,7 @@ import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { AppBannersPanel } from "@/components/admin/AppBannersPanel";
 import { HealthBannersPanel } from "@/components/admin/HealthBannersPanel";
 import { SeasonalPackagesPanel } from "@/components/admin/SeasonalPackagesPanel";
+import { HomeThemesPanel } from "@/components/admin/HomeThemesPanel";
 import { PageBannersPanel } from "@/components/admin/PageBannersPanel";
 import { BookingChargesPanel, MessageTemplatesPanel } from "@/components/admin/CommunicationSettings";
 import { ActionButton } from "@/components/ui-kit/ActionButton";
@@ -32,6 +33,7 @@ const tabs = [
   { id: "partners", label: "Doctors & Referrals", icon: Stethoscope },
   { id: "webBanners", label: "Website Banners", icon: ImageIcon },
   { id: "appBanners", label: "App Banners", icon: Smartphone },
+  { id: "homeHeader", label: "App Home Header", icon: Smartphone },
   { id: "seasonal", label: "Seasonal Packages", icon: Smartphone },
   { id: "healthBanners", label: "Health Banners", icon: Smartphone },
 ] as const;
@@ -523,6 +525,7 @@ function AdminSettingsPage() {
 
       {tab === "webBanners" ? <PageBannersPanel /> : null}
       {tab === "appBanners" ? <AppBannersPanel /> : null}
+      {tab === "homeHeader" ? <HomeThemesPanel /> : null}
       {tab === "seasonal" ? <SeasonalPackagesPanel /> : null}
       {tab === "healthBanners" ? <HealthBannersPanel /> : null}
 

@@ -13,7 +13,7 @@ import {
 } from "@/lib/admin-api";
 
 const TITLE_MAX = 30;
-const CARD_TITLE_MAX = 18;
+const CARD_TITLE_MAX = 12;
 const MAX_ITEMS = 10;
 
 const day = (iso: string) => iso.slice(0, 10);
@@ -78,7 +78,7 @@ export function SeasonalPackagesPanel() {
       endDate: day(s.endDate),
       cityIds: s.cityIds,
       isActive: s.isActive,
-      items: s.items.map((i) => ({ packageId: i.packageId, cardTitle: i.cardTitle })),
+      items: s.items.map((i) => ({ packageId: i.packageId, cardTitle: i.cardTitle, cardSubtitle: i.cardSubtitle })),
     });
     setPick("");
     setError("");
@@ -86,7 +86,7 @@ export function SeasonalPackagesPanel() {
 
   function addPackage() {
     if (!pick || form.items.some((i) => i.packageId === pick) || form.items.length >= MAX_ITEMS) return;
-    setForm({ ...form, items: [...form.items, { packageId: pick, cardTitle: null }] });
+    setForm({ ...form, items: [...form.items, { packageId: pick, cardTitle: null, cardSubtitle: null }] });
     setPick("");
   }
 
@@ -105,7 +105,7 @@ export function SeasonalPackagesPanel() {
     if (form.endDate < form.startDate) return setError("End date cannot be before the start date");
     setBusy(true);
     try {
-      const dto = { ...form, items: form.items.map((i) => ({ packageId: i.packageId, cardTitle: i.cardTitle?.trim() || null })) };
+      const dto = { ...form, items: form.items.map((i) => ({ packageId: i.packageId, cardTitle: i.cardTitle?.trim() || null, cardSubtitle: i.cardSubtitle?.trim() || null })) };
       if (editing === "new") {
         const created = await adminSeasonalApi.create(dto);
         setSections((prev) => [...prev, created]);
@@ -203,7 +203,7 @@ export function SeasonalPackagesPanel() {
           <h3 className="text-sm font-extrabold">{editing === "new" ? "New seasonal section" : "Edit seasonal section"}</h3>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             <label className="block md:col-span-2">
-              <span className={labelCls}>Section title * (max {TITLE_MAX} characters)</span>
+              <span className={labelCls}>Section name * (max {TITLE_MAX} characters — for admin; the app doesn't show it)</span>
               <input
                 className={inputCls}
                 value={form.title}
@@ -284,18 +284,32 @@ export function SeasonalPackagesPanel() {
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-xs font-bold">{p?.name ?? "Unknown package"}</p>
-                          <label className="mt-1 block">
-                            <span className="sr-only">Name on the card</span>
-                            <input
-                              className="h-8 w-full max-w-[240px] rounded-md border border-border bg-background px-2 text-xs outline-none focus:border-primary"
-                              maxLength={CARD_TITLE_MAX}
-                              value={item.cardTitle ?? ""}
-                              placeholder={`Name on card, e.g. Heart Health (max ${CARD_TITLE_MAX})`}
-                              onChange={(e) =>
-                                setForm({ ...form, items: form.items.map((x, n) => (n === i ? { ...x, cardTitle: e.target.value } : x)) })
-                              }
-                            />
-                          </label>
+                          <div className="mt-1 flex flex-wrap gap-2">
+                            <label className="block">
+                              <span className="block text-[10px] font-bold text-foreground/70">Card line 1 (bold)</span>
+                              <input
+                                className="h-8 w-36 rounded-md border border-border bg-background px-2 text-xs outline-none focus:border-primary"
+                                maxLength={CARD_TITLE_MAX}
+                                value={item.cardTitle ?? ""}
+                                placeholder={`e.g. Heart (max ${CARD_TITLE_MAX})`}
+                                onChange={(e) =>
+                                  setForm({ ...form, items: form.items.map((x, n) => (n === i ? { ...x, cardTitle: e.target.value } : x)) })
+                                }
+                              />
+                            </label>
+                            <label className="block">
+                              <span className="block text-[10px] font-bold text-foreground/70">Card line 2 (optional)</span>
+                              <input
+                                className="h-8 w-36 rounded-md border border-border bg-background px-2 text-xs outline-none focus:border-primary"
+                                maxLength={CARD_TITLE_MAX}
+                                value={item.cardSubtitle ?? ""}
+                                placeholder="e.g. Health — else test count"
+                                onChange={(e) =>
+                                  setForm({ ...form, items: form.items.map((x, n) => (n === i ? { ...x, cardSubtitle: e.target.value } : x)) })
+                                }
+                              />
+                            </label>
+                          </div>
                         </div>
                         <div className="flex items-center gap-1.5">
                           {saved ? (
@@ -390,7 +404,7 @@ export function SeasonalPackagesPanel() {
                     {s.cityIds.length === 0 ? "All cities" : s.cityIds.map((id) => cityName.get(id) ?? "Unknown city").join(", ")} · {s.items.length}{" "}
                     package{s.items.length === 1 ? "" : "s"}
                   </p>
-                  <p className="mt-0.5 truncate text-muted-foreground">{s.items.map((i) => i.cardTitle || i.package.name).join(", ")}</p>
+                  <p className="mt-0.5 truncate text-muted-foreground">{s.items.map((i) => [i.cardTitle || i.package.name, i.cardSubtitle].filter(Boolean).join(" ")).join(", ")}</p>
                   <p className={`mt-1 font-bold ${st.cls}`}>{st.label}</p>
                 </div>
                 <div className="flex items-center gap-1.5">

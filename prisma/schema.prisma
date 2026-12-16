@@ -2627,12 +2627,38 @@ model SeasonalSectionItem {
   section   SeasonalSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
   packageId String
   package   Package         @relation(fields: [packageId], references: [id], onDelete: Cascade)
-  // Short name on the card (e.g. "Heart Health"); null = the package's name.
-  cardTitle String?
+  // Card's bold first line (e.g. "Heart"); null = the package's name.
+  cardTitle    String?
+  // Card's lighter second line (e.g. "Health"); null = the app shows the test count.
+  cardSubtitle String?
   // The card's picture (transparent PNG, ~200x200); null = the package's image.
   imageUrl  String?
   sortOrder Int             @default(0)
 
   @@unique([sectionId, packageId])
   @@map("seasonal_section_items")
+}
+
+// ---------- Home header theme (customer app) ----------
+// The background behind the app Home's top area (greeting, city, search, seasonal cards): an image plus fallback
+// gradient colours and the text colour on top. First live one (dates, cities) by sortOrder → GET /home → theme.
+
+model HomeTheme {
+  id                 String   @id @default(cuid())
+  // Admin's label, e.g. "Winter 2026"; not sent to the app.
+  name               String
+  backgroundImageUrl String?
+  // Up to 3 hex colours (#RRGGBB), top to bottom.
+  gradient           String[] @default([])
+  textColor          String?
+  startDate          DateTime @db.Date
+  endDate            DateTime @db.Date
+  cityIds            String[] @default([])
+  sortOrder          Int      @default(0)
+  isActive           Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([isActive, startDate, endDate])
+  @@map("home_themes")
 }

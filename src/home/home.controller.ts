@@ -39,7 +39,7 @@ export class HomeController {
     const placeholder = process.env.HOME_PLACEHOLDER_IMAGE_URL ?? `${base}/uploads/placeholder.png`;
     const img = (url?: string | null) => (!url ? placeholder : /^https?:\/\//i.test(url) ? url : `${base}${url.startsWith('/') ? '' : '/'}${url}`);
 
-    const [serviceClosed, banners, healthBanners, seasonal, categories, tests, packages, radiology, coupons, bookingCounts] = await Promise.all([
+    const [serviceClosed, banners, healthBanners, seasonal, theme, categories, tests, packages, radiology, coupons, bookingCounts] = await Promise.all([
       this.catalogue.isCityClosed(cityId),
       this.prisma.appBanner.findMany({ where: { status: 'ACTIVE' }, orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }], take: HOME_LIMITS.banners }),
       this.prisma.healthBanner.findMany({
@@ -52,6 +52,10 @@ export class HomeController {
         where: liveHealthBannersWhere(cityId) as Prisma.SeasonalSectionWhereInput,
         orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
         include: { items: { orderBy: { sortOrder: 'asc' } } },
+      }),
+      this.prisma.homeTheme.findFirst({
+        where: liveHealthBannersWhere(cityId) as Prisma.HomeThemeWhereInput,
+        orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
       }),
       this.catalogue.listCategories(cityId),
       this.catalogue.listTests(cityId),
@@ -84,6 +88,8 @@ export class HomeController {
         itemType: 'PACKAGE' as const,
         slug: p.slug,
         title: i.cardTitle || p.name,
+        // Second card line; null = the app shows the test count.
+        subtitle: i.cardSubtitle ?? null,
         imageUrl: img(i.imageUrl || p.imageUrl),
         price: p.price,
         mrp: p.mrp,
@@ -105,6 +111,17 @@ export class HomeController {
       // Seasonal health slider: live today in this city, in admin's order. `[]` when none (the app hides the slider).
       // linkType: PACKAGE / TEST → linkValue is the slug for GET /catalogue/items/:slug; CATEGORY → category id;
       // PACKAGES → the packages list (null); URL → https link; NONE → not tappable (null).
+      // Background of the Home header (image + fallback gradient + text colour). Left out when none is live (app's teal).
+      ...(theme
+        ? {
+            theme: {
+              backgroundImage: theme.backgroundImageUrl ? img(theme.backgroundImageUrl) : null,
+              gradient: theme.gradient.length ? theme.gradient : null,
+              textColor: theme.textColor ?? null,
+            },
+          }
+        : {}),
+
       // Top-of-Home package row ("Winter Health Offers"). Left out entirely when nothing is live (the app hides it).
       ...(seasonal && seasonalItems.length ? { seasonalPackages: { title: seasonal.title, items: seasonalItems } } : {}),
 
