@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { RichText } from "@/components/RichText";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import {
   ArrowRight,
@@ -252,8 +253,14 @@ function PackageDetail() {
                       {pkg.badge}
                     </span>
                   ) : null}
-                  <h1 className="mt-2 text-xl font-extrabold sm:text-2xl">{pkg.name}</h1>
-                  {pkg.subtitle ? <p className="mt-1.5 text-sm text-muted-foreground">{pkg.subtitle}</p> : null}
+                  <h1 className="mt-2 text-xl font-extrabold sm:text-2xl">
+                    <RichText text={pkg.name} rich={pkg.nameRich} lightRest />
+                  </h1>
+                  {pkg.subtitle ? (
+                    <p className="mt-1.5 text-sm text-muted-foreground">
+                      <RichText text={pkg.subtitle} rich={pkg.subtitleRich} />
+                    </p>
+                  ) : null}
                 </div>
                 <div className="shrink-0 rounded-2xl bg-primary-soft px-4 py-3 text-center">
                   <p className="text-3xl font-extrabold text-primary">{pkg.parameters}</p>

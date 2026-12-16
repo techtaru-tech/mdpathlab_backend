@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { RichText } from "@/components/RichText";
 import { ArrowRight, Clock, Droplets, FlaskConical, Utensils } from "lucide-react";
 import type { Test } from "@/data/site";
 import { SectionHeading } from "@/components/ui-kit/SectionHeading";
@@ -49,7 +50,9 @@ export function PopularTests({ tests, totalTestsCount }: { tests: Test[]; totalT
                   ) : null}
                 </div>
 
-                <h3 className="pointer-events-none mt-5 text-base leading-snug font-bold">{t.name}</h3>
+                <h3 className="pointer-events-none mt-5 text-base leading-snug font-bold">
+                  <RichText text={t.name} rich={t.nameRich} lightRest />
+                </h3>
                 <p className="pointer-events-none mt-2 text-xs font-semibold text-muted-foreground">
                   Includes {t.parameters} {t.parameters === 1 ? "parameter" : "parameters"}
                 </p>

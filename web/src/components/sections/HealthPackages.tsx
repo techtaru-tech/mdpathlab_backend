@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { RichText } from "@/components/RichText";
 import { Link } from "@tanstack/react-router";
 import { PackageCheck, Sparkles } from "lucide-react";
 import type { Pkg } from "@/data/site";
@@ -44,7 +45,9 @@ function PackageCard({ p }: { p: Pkg }) {
             {p.featured ? <Sparkles className="h-3 w-3" /> : null}
             {p.badge}
           </span>
-          <h3 className="mt-1.5 text-base leading-snug font-extrabold text-balance">{p.name}</h3>
+          <h3 className="mt-1.5 text-base leading-snug font-extrabold text-balance">
+            <RichText text={p.name} rich={p.nameRich} lightRest />
+          </h3>
         </div>
         <div className="shrink-0 rounded-xl bg-primary-soft px-3 py-1.5 text-center">
           <p className="text-xl font-extrabold text-primary">{p.parameters}</p>

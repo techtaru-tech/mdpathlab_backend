@@ -9,9 +9,11 @@ type ApiTest = {
   itemType: "PARAMETER" | "PROFILE";
   id: string;
   name: string;
+  nameRich?: string | null;
   slug: string;
   testCode: string | null;
   shortDescription: string | null;
+  shortDescriptionRich?: string | null;
   sampleType: string | null;
   preparationInstructions: string | null;
   category: { id: string; name: string; slug: string } | null;
@@ -55,8 +57,10 @@ export type ApiCategory = {
 type ApiPackage = {
   id: string;
   name: string;
+  nameRich?: string | null;
   slug: string;
   subtitle: string | null;
+  subtitleRich?: string | null;
   mrp: number;
   price: number;
   reportTimeHours: number;
@@ -123,6 +127,9 @@ function formatFasting(required: boolean, hours: number | null): string {
 function toTest(p: ApiTest): Test {
   return {
     name: p.name,
+    nameRich: p.nameRich ?? null,
+    shortDescription: p.shortDescription,
+    shortDescriptionRich: p.shortDescriptionRich ?? null,
     slug: p.slug,
     parameters: p.displayParameterCount ?? (p.parametersCovered.length || 1),
     price: p.price,
@@ -164,8 +171,10 @@ function toPkg(p: ApiPackage): Pkg {
     .filter((name): name is string => Boolean(name));
   return {
     name: p.name,
+    nameRich: p.nameRich ?? null,
     slug: p.slug,
     subtitle: p.subtitle ?? "",
+    subtitleRich: p.subtitleRich ?? null,
     // Counted automatically by the API from the included tests (older API builds: admin number, else tests).
     parameters: p.parameterCount ?? p.displayParameterCount ?? includedItems.length,
     price: p.price,

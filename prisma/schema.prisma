@@ -239,6 +239,8 @@ model Category {
 model Parameter {
   id                    String               @id @default(cuid())
   name                  String
+  // Same text with **bold** marks from admin (Ctrl+B) for the website; null = no bold. The plain field stays mark-free.
+  nameRich              String?
   slug                  String               @unique
   imageUrl              String?
   // Stable admin-facing marker code (distinct from the URL slug and the internal id) — used to
@@ -247,6 +249,7 @@ model Parameter {
   // behavior for "no code assigned yet", unlike the NULL-as-a-real-scope-value cases elsewhere.
   code                  String?              @unique
   shortDescription      String?
+  shortDescriptionRich  String?
   mrp                   Int
   price                 Int
   sampleCollection      SampleCollectionMode @default(HOME)
@@ -285,12 +288,15 @@ model Parameter {
 model Profile {
   id                      String               @id @default(cuid())
   name                    String
+  // Same text with **bold** marks from admin (Ctrl+B) for the website; null = no bold. The plain field stays mark-free.
+  nameRich                String?
   slug                    String               @unique
   imageUrl                String?
   // Stable admin-facing test code (e.g. "CBC001") — the FSD's "Test Code". Required: every new
   // Test needs one, and the table starts empty so there's no backfill concern.
   testCode                String               @unique
   shortDescription        String?
+  shortDescriptionRich    String?
   // Free text, e.g. "Blood", "Urine" — no existing field represented this; genuinely new.
   sampleType              String?
   // Prep beyond fasting (which fastingRequired/fastingHours below already cover), e.g. "Avoid
@@ -364,9 +370,12 @@ model Package {
   id                    String          @id @default(cuid())
   seasonalItems         SeasonalSectionItem[]
   name                  String
+  // Same text with **bold** marks from admin (Ctrl+B) for the website; null = no bold. The plain field stays mark-free.
+  nameRich              String?
   slug                  String          @unique
   imageUrl              String?
   subtitle              String?
+  subtitleRich          String?
   mrp                   Int
   price                 Int
   reportTimeHours       Int

@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { RichText } from "@/components/RichText";
 import { useEffect, useState } from "react";
 import { Check, FileText, Home, Sparkles, Timer, Users } from "lucide-react";
 import { ImageBanner } from "@/components/ui-kit/ImageBanner";
@@ -144,14 +145,16 @@ function PackagesPage() {
                     ) : null}
                   </div>
 
-                  <h2 className="mt-5 text-lg leading-snug font-extrabold">{p.name}</h2>
+                  <h2 className="mt-5 text-lg leading-snug font-extrabold">
+                    <RichText text={p.name} rich={p.nameRich} lightRest />
+                  </h2>
                   <p
                     className={cn(
                       "mt-2 text-sm",
                       p.featured ? "text-primary-foreground/70" : "text-muted-foreground",
                     )}
                   >
-                    {p.subtitle}
+                    <RichText text={p.subtitle} rich={p.subtitleRich} />
                   </p>
 
                   <div

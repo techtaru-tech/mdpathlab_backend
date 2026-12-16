@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { RichText } from "@/components/RichText";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { BadgeCheck, Check, Clock, FlaskConical, ShieldCheck, ShoppingCart, Utensils } from "lucide-react";
 import { catalogueApi } from "@/lib/catalogue";
@@ -69,6 +70,7 @@ function TestDetail() {
         crumb={test.name}
         eyebrow="Lab test"
         title={test.name}
+        titleNode={<RichText text={test.name} rich={test.nameRich} lightRest />}
         description={`A NABL-accredited ${test.name} covering ${test.parameters} ${test.parameters === 1 ? "parameter" : "parameters"}, collected free at your home and verified by an MD Pathologist.`}
       />
 
@@ -92,6 +94,11 @@ function TestDetail() {
                   </div>
                 ))}
               </div>
+              {test.shortDescription ? (
+                <p className="mt-6 text-sm leading-relaxed text-foreground">
+                  <RichText text={test.shortDescription} rich={test.shortDescriptionRich} />
+                </p>
+              ) : null}
               <p className="mt-6 text-sm leading-relaxed text-muted-foreground">
                 {test.parametersCovered?.length
                   ? `The ${test.name} covers ${test.parametersCovered.join(", ")}. Samples are barcoded at collection, transported in temperature-controlled boxes and processed on fully automated Roche and Siemens analysers. You receive a digital report on WhatsApp, email and in the MD Path Lab app with reference ranges and trend charts.`

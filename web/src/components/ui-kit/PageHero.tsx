@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, type LucideIcon } from "lucide-react";
 import { ImageBanner } from "@/components/ui-kit/ImageBanner";
@@ -11,6 +11,7 @@ import { usePageBanner, type PageBannerKey } from "@/lib/page-banners";
 export function PageHero({
   eyebrow,
   title,
+  titleNode,
   description,
   crumb,
   banner,
@@ -19,6 +20,8 @@ export function PageHero({
 }: {
   eyebrow: string;
   title: string;
+  /** Rendered heading in place of `title` (e.g. with admin's bold words); `title` stays the plain text. */
+  titleNode?: ReactNode | undefined;
   description: string;
   crumb: string;
   /** Which page's banner picture (admin can replace it in Settings → Website Banners). */
@@ -57,7 +60,7 @@ export function PageHero({
           {eyebrow}
         </p>
         <h1 className="text-balance-tight mt-4 max-w-3xl text-3xl leading-[1.1] sm:text-4xl lg:text-5xl">
-          {title}
+          {titleNode ?? title}
         </h1>
         <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
           {description}

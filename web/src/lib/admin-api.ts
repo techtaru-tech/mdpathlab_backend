@@ -930,9 +930,11 @@ export type CityPriceRow = { cityId: string; mrp: number; price: number };
 export type AdminParameter = {
   id: string;
   name: string;
+  nameRich?: string | null;
   code: string | null;
   slug: string;
   shortDescription: string | null;
+  shortDescriptionRich?: string | null;
   mrp: number;
   price: number;
   sampleCollection: "HOME" | "LAB" | "BOTH";
@@ -1026,8 +1028,10 @@ export type AdminTest = {
   id: string;
   testCode: string;
   name: string;
+  nameRich?: string | null;
   slug: string;
   shortDescription: string | null;
+  shortDescriptionRich?: string | null;
   sampleType: string | null;
   preparationInstructions: string | null;
   mrp: number;
@@ -1131,8 +1135,10 @@ export type AdminPackageItem = { itemType: "PARAMETER" | "PROFILE"; parameter: A
 export type AdminPackage = {
   id: string;
   name: string;
+  nameRich?: string | null;
   slug: string;
   subtitle: string | null;
+  subtitleRich?: string | null;
   mrp: number;
   price: number;
   reportTimeHours: number;

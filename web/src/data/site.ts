@@ -1,5 +1,9 @@
 export type Test = {
   name: string;
+  /** Name with admin's **bold** marks (null/absent = nothing bold). */
+  nameRich?: string | null;
+  shortDescription?: string | null;
+  shortDescriptionRich?: string | null;
   slug: string;
   parameters: number;
   price: number;
@@ -99,8 +103,10 @@ export const popularTests: Test[] = withSlug(popularTestsRaw);
 
 export type Pkg = {
   name: string;
+  nameRich?: string | null;
   slug: string;
   subtitle: string;
+  subtitleRich?: string | null;
   parameters: number;
   price: number;
   mrp: number;

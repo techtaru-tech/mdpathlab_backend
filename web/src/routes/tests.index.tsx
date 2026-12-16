@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { RichText } from "@/components/RichText";
 import { useEffect, useMemo, useState } from "react";
 import { z } from "zod";
 import { Clock, Droplets, Package, Search, Utensils, X } from "lucide-react";
@@ -185,7 +186,9 @@ function TestsPage() {
                       <Package className="h-4 w-4" />
                     </span>
                     <span className="min-w-0">
-                      <span className="block text-sm leading-snug font-bold">{p.name}</span>
+                      <span className="block text-sm leading-snug font-bold">
+                        <RichText text={p.name} rich={p.nameRich} lightRest />
+                      </span>
                       <span className="mt-0.5 block text-xs text-muted-foreground">
                         {p.parameters} parameters · <span className="font-bold text-primary">₹{p.price}</span>
                       </span>

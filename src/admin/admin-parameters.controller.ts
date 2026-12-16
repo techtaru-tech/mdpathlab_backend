@@ -1,4 +1,5 @@
 import { BadRequestException, Body, Controller, Delete, Get, Param, Patch, Post, Query, Res, UseGuards, UseInterceptors, UploadedFile } from '@nestjs/common';
+import { splitRichFields } from '../common/rich-text.js';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
 import type { Response } from 'express';
@@ -10,6 +11,8 @@ import { CatalogueValidationService } from './catalogue-validation.service.js';
 import { slugify } from '../common/slugify.js';
 import { rankBySearch } from '../catalogue/catalogue-search.js';
 import { UpsertParameterDto } from './dto/upsert-parameter.dto.js';
+
+const RICH: [string, string][] = [['name', 'nameRich'], ['shortDescription', 'shortDescriptionRich']];
 
 const CSV_COLUMNS = [
   'code',
@@ -71,6 +74,7 @@ export class AdminParametersController {
 
   @Post()
   async create(@Body() dto: UpsertParameterDto) {
+    splitRichFields(dto, RICH);
     this.validation.assertPricing(dto.mrp, dto.price);
     await this.validation.assertCategoryExists(dto.categoryId);
     await this.validation.assertCityPrices(dto.cityPrices);
@@ -91,6 +95,7 @@ export class AdminParametersController {
 
   @Patch(':id')
   async update(@Param('id') id: string, @Body() dto: UpsertParameterDto) {
+    splitRichFields(dto, RICH);
     this.validation.assertPricing(dto.mrp, dto.price);
     await this.validation.assertCategoryExists(dto.categoryId);
     await this.validation.assertCityPrices(dto.cityPrices);

@@ -1,4 +1,5 @@
 import { BadRequestException, Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { splitRichFields } from '../common/rich-text.js';
 import { AdminAuthGuard } from './admin-auth.guard.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { slugify } from '../common/slugify.js';
@@ -43,6 +44,7 @@ export class AdminPackagesController {
 
   @Post()
   async create(@Body() dto: UpsertPackageDto) {
+    splitRichFields(dto, [['name', 'nameRich'], ['subtitle', 'subtitleRich']]);
     if (dto.price > dto.mrp) throw new BadRequestException('Selling price cannot be greater than MRP');
     await this.validation.assertCityPrices(dto.cityPrices);
     const slug = dto.slug?.trim() || slugify(dto.name);
@@ -71,6 +73,7 @@ export class AdminPackagesController {
 
   @Patch(':id')
   async update(@Param('id') id: string, @Body() dto: UpsertPackageDto) {
+    splitRichFields(dto, [['name', 'nameRich'], ['subtitle', 'subtitleRich']]);
     if (dto.price > dto.mrp) throw new BadRequestException('Selling price cannot be greater than MRP');
     await this.validation.assertCityPrices(dto.cityPrices);
     if (dto.slug) {
