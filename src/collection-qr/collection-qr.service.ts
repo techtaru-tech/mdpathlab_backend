@@ -77,6 +77,7 @@ export class CollectionQrService {
   async create(phlebotomistId: string, orderId: string, publicBase = '') {
     const order = await this.ownBooking(phlebotomistId, orderId);
     const amount = amountDueAtDoor(order);
+    if (await this.prisma.paymentReceipt.count({ where: { orderId, kind: 'PART' } })) throw new BadRequestException('This booking is being paid in parts at the centre — record the rest of the payment there');
 
     const existing = await this.prisma.collectionUpiQr.findFirst({
       where: { orderId, status: 'ACTIVE', amount, expiresAt: { gt: new Date(Date.now() + 60_000) } },

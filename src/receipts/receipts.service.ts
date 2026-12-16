@@ -38,6 +38,21 @@ const RECEIPT_SELECT = {
   order: { select: { orderNumber: true, status: true, paymentStatus: true, collectionType: true } },
 } satisfies Prisma.PaymentReceiptSelect;
 
+/** To collect at the centre / door, paid so far in parts, still due. */
+export function dueOf(order: {
+  paymentMethod: string;
+  total: number;
+  addOnTotal: number;
+  collectedAmount: number | null;
+  collectionPaymentMode: string | null;
+  paymentReceipts?: { amount: number }[];
+}) {
+  const toCollect = order.paymentMethod === 'COD' ? order.total : order.addOnTotal;
+  const paidInParts = (order.paymentReceipts ?? []).reduce((sum, r) => sum + r.amount, 0);
+  const settled = order.collectedAmount !== null || order.collectionPaymentMode !== null;
+  return { toCollect, paidInParts, due: settled ? 0 : Math.max(0, toCollect - paidInParts) };
+}
+
 const CHANNELS: ReceiptChannel[] = ['EMAIL', 'SMS', 'WHATSAPP'];
 
 /**
@@ -74,7 +89,10 @@ export class ReceiptsService {
     const order = await this.prisma.order.findUnique({ where: { id: orderId }, include: { paymentReceipts: { select: { kind: true } } } });
     if (!order) return [];
     const have = new Set(order.paymentReceipts.map((r) => r.kind));
-    const missing = paymentsFromOrder(order, live ? new Date() : order.createdAt).filter((p) => !have.has(p.kind));
+    // A booking paid in parts already has a receipt for every part: no separate COLLECTION receipt for the whole.
+    const missing = paymentsFromOrder(order, live ? new Date() : order.createdAt).filter(
+      (p) => !have.has(p.kind) && !(p.kind === 'COLLECTION' && have.has('PART')),
+    );
     const created: PaymentReceipt[] = [];
     for (const p of missing) {
       let reference = p.reference;
@@ -104,6 +122,15 @@ export class ReceiptsService {
   async onPaymentReceived(orderId: string): Promise<void> {
     try {
       const created = await this.recordPayments(orderId, true);
+      await this.sendNew(created);
+    } catch (err) {
+      this.logger.error(`Receipt for order ${orderId} failed unexpectedly: ${(err as Error).message}`);
+    }
+  }
+
+  /** Sends new receipts on the channels switched on in settings. */
+  private async sendNew(created: PaymentReceipt[]): Promise<void> {
+    try {
       if (!created.length) return;
       const s = await this.settings.getOrCreate();
       const on: ReceiptChannel[] = [
@@ -115,7 +142,7 @@ export class ReceiptsService {
         for (const channel of on) await this.deliver(receipt.id, channel, 'SYSTEM');
       }
     } catch (err) {
-      this.logger.error(`Receipt for order ${orderId} failed unexpectedly: ${(err as Error).message}`);
+      this.logger.error(`Sending receipts failed unexpectedly: ${(err as Error).message}`);
     }
   }
 
@@ -311,31 +338,86 @@ export class ReceiptsService {
 
   // ---------------------------------------------------------------- payment taken by the lab
 
+  /** What the centre has to collect on a booking: the full bill of a pay-at-collection booking, or what was added at
+   * the door on a prepaid one; how much of it has been paid in parts; and what is still due. */
+  async collectionDue(orderId: string) {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      select: { paymentMethod: true, total: true, addOnTotal: true, collectedAmount: true, collectionPaymentMode: true, paymentReceipts: { where: { kind: 'PART' }, select: { amount: true } } },
+    });
+    if (!order) throw new NotFoundException('Order not found');
+    return dueOf(order);
+  }
+
   /**
-   * Admin records the money taken at the centre (or any pay-at-collection booking settled outside the phlebotomist
-   * app): the full amount of a pay-at-collection booking, or what was added at the door on a prepaid one — the same
-   * amounts the phlebotomist app records. Then the receipt goes out like any other payment.
+   * Admin / lab records money taken at the centre (or a pay-at-collection booking settled outside the phlebotomist
+   * app). `amount` left out = everything still due, as before. A smaller amount is a part payment (e.g. half now, half
+   * when the report is ready) — centre visits only, since the phlebotomist app collects home visits in one go. Each
+   * part gets its own receipt; the last part (the rest of the bill) marks the booking paid.
    */
-  async recordCollection(orderId: string, mode: 'CASH' | 'UPI', adminEmail: string, recordedBy: 'admin' | 'lab' = 'admin') {
-    const order = await this.prisma.order.findUnique({ where: { id: orderId } });
+  async recordCollection(orderId: string, mode: 'CASH' | 'UPI', adminEmail: string, recordedBy: 'admin' | 'lab' = 'admin', amount?: number) {
+    const order = await this.prisma.order.findUnique({ where: { id: orderId }, include: { paymentReceipts: { where: { kind: 'PART' }, select: { amount: true } } } });
     if (!order) throw new NotFoundException('Order not found');
     if (order.status === 'CANCELLED') throw new BadRequestException('This booking is cancelled');
     if (order.status === 'PENDING_PAYMENT') throw new BadRequestException('This booking is still waiting for its online payment');
     if (order.collectedAmount !== null || order.collectionPaymentMode !== null) throw new BadRequestException('Payment has already been recorded for this booking');
-    const amount = order.paymentMethod === 'COD' ? order.total : order.addOnTotal;
-    if (amount <= 0) throw new BadRequestException('Nothing is due on this booking');
-
-    const now = new Date();
+    const { toCollect, paidInParts, due } = dueOf(order);
+    if (due <= 0) throw new BadRequestException('Nothing is due on this booking');
+    const pay = amount ?? due;
+    if (!Number.isInteger(pay) || pay < 1) throw new BadRequestException('Enter an amount of at least ₹1');
+    if (pay > due) throw new BadRequestException(`Only ₹${due} is due on this booking`);
     const where = order.collectionType === 'HOME' ? 'at home collection' : 'at the centre';
-    const updated = await this.prisma.order.updateMany({
-      where: { id: orderId, collectedAmount: null, collectionPaymentMode: null, status: { notIn: ['CANCELLED', 'PENDING_PAYMENT'] } },
-      data: { collectedAmount: amount, collectionPaymentMode: mode, collectedAt: now, paymentStatus: 'PAID' },
+    const how = mode === 'CASH' ? 'cash' : 'UPI';
+
+    // The whole bill in one go, as before: one COLLECTION receipt.
+    if (paidInParts === 0 && pay === due) {
+      const now = new Date();
+      const updated = await this.prisma.order.updateMany({
+        where: { id: orderId, collectedAmount: null, collectionPaymentMode: null, status: { notIn: ['CANCELLED', 'PENDING_PAYMENT'] } },
+        data: { collectedAmount: pay, collectionPaymentMode: mode, collectedAt: now, paymentStatus: 'PAID' },
+      });
+      if (updated.count !== 1) throw new BadRequestException('Payment has already been recorded for this booking');
+      await this.prisma.orderStatusLog.create({
+        data: { orderId, status: order.status, note: `₹${pay} received ${where} (${how}) — recorded by ${recordedBy}`, changedBy: adminEmail },
+      });
+      await this.onPaymentReceived(orderId);
+      return { amount: pay, mode, collectedAt: now, paidSoFar: pay, due: 0 };
+    }
+
+    if (order.collectionType === 'HOME') throw new BadRequestException('Part payments are only for centre visits');
+
+    // A part. The row lock keeps two people recording at once from taking more than is due.
+    const result = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM orders WHERE id = ${orderId} FOR UPDATE`;
+      const fresh = await tx.order.findUnique({
+        where: { id: orderId },
+        select: { status: true, collectedAmount: true, collectionPaymentMode: true, paymentReceipts: { where: { kind: 'PART' }, select: { amount: true } } },
+      });
+      if (!fresh || fresh.status === 'CANCELLED' || fresh.collectedAmount !== null || fresh.collectionPaymentMode !== null) {
+        throw new BadRequestException('Payment has already been recorded for this booking');
+      }
+      const paid = fresh.paymentReceipts.reduce((sum, r) => sum + r.amount, 0);
+      const left = toCollect - paid;
+      if (pay > left) throw new BadRequestException(`Only ₹${left} is due on this booking`);
+      const now = new Date();
+      const receipt = await tx.paymentReceipt.create({ data: { orderId, userId: order.userId, kind: 'PART', mode, amount: pay, paidAt: now } });
+      const final = pay === left;
+      if (final) {
+        // Fully paid: the booking reads like one paid at collection (mode = the last part's).
+        await tx.order.update({ where: { id: orderId }, data: { collectedAmount: toCollect, collectionPaymentMode: mode, collectedAt: now, paymentStatus: 'PAID' } });
+      }
+      const rest = left - pay;
+      await tx.orderStatusLog.create({
+        data: {
+          orderId,
+          status: order.status,
+          note: `₹${pay} part payment received ${where} (${how}) — ${final ? 'fully paid' : `₹${rest} still due`} — recorded by ${recordedBy}`,
+          changedBy: adminEmail,
+        },
+      });
+      return { receipt, now, paidSoFar: paid + pay, due: rest };
     });
-    if (updated.count !== 1) throw new BadRequestException('Payment has already been recorded for this booking');
-    await this.prisma.orderStatusLog.create({
-      data: { orderId, status: order.status, note: `₹${amount} received ${where} (${mode === 'CASH' ? 'cash' : 'UPI'}) — recorded by ${recordedBy}`, changedBy: adminEmail },
-    });
-    await this.onPaymentReceived(orderId);
-    return { amount, mode, collectedAt: now };
+    await this.sendNew([result.receipt]);
+    return { amount: pay, mode, collectedAt: result.now, paidSoFar: result.paidSoFar, due: result.due };
   }
 }

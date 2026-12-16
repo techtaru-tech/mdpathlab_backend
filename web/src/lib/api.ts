@@ -56,7 +56,7 @@ export type PaymentReceipt = {
   id: string;
   receiptNumber: string;
   orderId: string;
-  kind: "WALLET" | "ONLINE" | "COLLECTION";
+  kind: "WALLET" | "ONLINE" | "COLLECTION" | "PART";
   mode: "WALLET" | "ONLINE" | "CASH" | "UPI";
   amount: number;
   reference: string | null;

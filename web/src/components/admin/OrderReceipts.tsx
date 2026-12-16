@@ -20,7 +20,8 @@ const errorText = (err: unknown, fallback: string) => (err instanceof AdminApiEr
 /** Where the receipts come from: admin's endpoints by default, the lab portal passes its own. */
 export type OrderReceiptsApi = {
   list: (orderId: string) => Promise<AdminReceipt[]>;
-  recordPayment: (orderId: string, mode: "CASH" | "UPI") => Promise<unknown>;
+  /** `amount` left out = everything still due; less = a part payment (centre visits). */
+  recordPayment: (orderId: string, mode: "CASH" | "UPI", amount?: number) => Promise<unknown>;
   send: (receiptId: string, channel: ReceiptChannel) => Promise<ReceiptDelivery>;
   view: (r: Pick<AdminReceipt, "id">) => Promise<void>;
   print: (r: Pick<AdminReceipt, "id">) => Promise<void>;
@@ -29,7 +30,7 @@ export type OrderReceiptsApi = {
 
 const ADMIN_API: OrderReceiptsApi = {
   list: (id) => adminOrdersApi.receipts(id),
-  recordPayment: (id, mode) => adminOrdersApi.recordPayment(id, mode),
+  recordPayment: (id, mode, amount) => adminOrdersApi.recordPayment(id, mode, amount),
   send: (id, channel) => adminReceiptsApi.send(id, channel),
   view: (r) => adminReceiptsApi.view(r),
   print: (r) => adminReceiptsApi.print(r),
@@ -41,13 +42,17 @@ type ReceiptOrder = Pick<AdminOrder, "id" | "orderNumber" | "status" | "paymentM
   paymentStatus?: string;
   collectedAmount?: number | null;
   addOnTotal?: number | null;
+  collectionType?: "HOME" | "CENTER" | string | null;
   user: { phone: string };
 };
 
-/** What admin can still record as received on this booking (the same amounts the phlebotomist app records). */
-function amountDue(order: ReceiptOrder): number {
-  if (order.status === "CANCELLED" || order.status === "PENDING_PAYMENT" || (order.collectedAmount ?? null) !== null) return 0;
-  return order.paymentMethod === "COD" ? order.total : (order.addOnTotal ?? 0);
+/** What there is to collect on this booking (the same amounts the phlebotomist app records), what has been paid in
+ * parts so far, and what is still due. */
+function collection(order: ReceiptOrder, receipts: AdminReceipt[] | null) {
+  const toCollect = order.paymentMethod === "COD" ? order.total : (order.addOnTotal ?? 0);
+  const paidInParts = (receipts ?? []).filter((r) => r.kind === "PART").reduce((s, r) => s + r.amount, 0);
+  const closed = order.status === "CANCELLED" || order.status === "PENDING_PAYMENT" || (order.collectedAmount ?? null) !== null;
+  return { toCollect, paidInParts, due: closed || receipts === null ? 0 : Math.max(0, toCollect - paidInParts) };
 }
 
 function DeliveryLine({ d }: { d: ReceiptDelivery }) {
@@ -71,7 +76,11 @@ export function OrderReceipts({ order, onPaymentRecorded, api = ADMIN_API }: { o
   const [receipts, setReceipts] = useState<AdminReceipt[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
-  const due = amountDue(order);
+  const { toCollect, paidInParts, due } = collection(order, receipts);
+  // Part payments: centre visits only (the phlebotomist app collects home visits in one go).
+  const canSplit = order.collectionType !== "HOME";
+  const [amountText, setAmountText] = useState("");
+  useEffect(() => setAmountText(due > 0 ? String(due) : ""), [due]);
 
   function load() {
     api
@@ -116,12 +125,22 @@ export function OrderReceipts({ order, onPaymentRecorded, api = ADMIN_API }: { o
   }
 
   function recordPayment(mode: "CASH" | "UPI") {
-    if (!window.confirm(`Record ₹${due} received by ${mode === "CASH" ? "cash" : "UPI"} for ${order.orderNumber}? The patient gets the receipt.`)) return;
+    const amount = canSplit ? Number(amountText) : due;
+    if (!Number.isInteger(amount) || amount < 1) return setMessage({ ok: false, text: "Enter the amount received (whole rupees)." });
+    if (amount > due) return setMessage({ ok: false, text: `Only ₹${due} is due on this booking.` });
+    const rest = due - amount;
+    const how = mode === "CASH" ? "cash" : "UPI";
+    const question =
+      rest > 0
+        ? `Record a part payment of ₹${amount} by ${how} for ${order.orderNumber}? ₹${rest} will still be due. The patient gets a receipt for ₹${amount}.`
+        : `Record ₹${amount} received by ${how} for ${order.orderNumber}? The patient gets the receipt.`;
+    if (!window.confirm(question)) return;
     void run(
       `record:${mode}`,
       async () => {
-        await api.recordPayment(order.id, mode);
-        setMessage({ ok: true, text: `₹${due} recorded. The receipt has been issued.` });
+        await api.recordPayment(order.id, mode, amount);
+        setMessage({ ok: true, text: rest > 0 ? `₹${amount} recorded, ₹${rest} still due. The receipt has been issued.` : `₹${amount} recorded — fully paid. The receipt has been issued.` });
+        load();
         onPaymentRecorded();
       },
       "Couldn't record the payment",
@@ -135,9 +154,33 @@ export function OrderReceipts({ order, onPaymentRecorded, api = ADMIN_API }: { o
       {due > 0 ? (
         <div className="mt-3 rounded-lg border border-dashed border-primary/30 bg-card p-3">
           <p className="text-sm font-semibold">
-            ₹{due} {order.paymentMethod === "COD" ? "to be paid" : "due for tests added at collection"}
+            ₹{due} {paidInParts > 0 ? "still due" : order.paymentMethod === "COD" ? "to be paid" : "due for tests added at collection"}
           </p>
-          <p className="text-xs text-muted-foreground">Received it at the centre or outside the phlebotomist app? Record it here to issue the receipt.</p>
+          {paidInParts > 0 ? (
+            <p className="text-xs font-semibold text-success">
+              ₹{paidInParts} of ₹{toCollect} paid so far (part payments)
+            </p>
+          ) : null}
+          <p className="text-xs text-muted-foreground">
+            Received it at the centre or outside the phlebotomist app? Record it here to issue the receipt.
+            {canSplit ? " Taking only part now (e.g. half now, the rest when the report is ready)? Enter that amount — each part gets its own receipt." : ""}
+          </p>
+          {canSplit ? (
+            <label className="mt-2 block max-w-[220px]">
+              <span className="mb-1 block text-xs font-bold text-foreground/80">Amount received now (₹)</span>
+              <input
+                type="number"
+                min={1}
+                max={due}
+                step={1}
+                inputMode="numeric"
+                value={amountText}
+                onChange={(e) => setAmountText(e.target.value)}
+                placeholder={`Up to ₹${due}`}
+                className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-primary"
+              />
+            </label>
+          ) : null}
           <div className="mt-2 flex flex-wrap gap-2">
             <ActionButton type="button" variant="navy" size="sm" disabled={busy !== null} onClick={() => recordPayment("CASH")}>
               <IndianRupee className="h-4 w-4" /> {busy === "record:CASH" ? "Recording…" : "Received in cash"}
@@ -159,7 +202,7 @@ export function OrderReceipts({ order, onPaymentRecorded, api = ADMIN_API }: { o
             <div key={r.id} className="rounded-lg border border-border bg-card p-3">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <p className="text-sm font-bold">
-                  {r.receiptNumber} <span className="font-normal text-muted-foreground">· {RECEIPT_MODE_LABEL[r.mode]}</span>
+                  {r.receiptNumber} <span className="font-normal text-muted-foreground">· {RECEIPT_MODE_LABEL[r.mode]}{r.kind === "PART" ? " · part payment" : ""}</span>
                 </p>
                 <p className="text-sm font-extrabold">₹{r.amount.toLocaleString("en-IN")}</p>
               </div>

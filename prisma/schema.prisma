@@ -793,6 +793,8 @@ enum ReceiptPaymentKind {
   WALLET
   ONLINE
   COLLECTION
+  // A part payment taken at the centre (lab / admin): pay some now, the rest later. Any number per booking.
+  PART
 }
 
 enum ReceiptPaymentMode {
@@ -820,7 +822,8 @@ model PaymentReceipt {
   createdAt     DateTime           @default(now())
   deliveries    ReceiptDelivery[]
 
-  @@unique([orderId, kind])
+  // One receipt per kind for WALLET / ONLINE / COLLECTION (a partial unique index in the migration); PART repeats.
+  @@index([orderId])
   @@index([userId, paidAt])
   @@map("payment_receipts")
 }

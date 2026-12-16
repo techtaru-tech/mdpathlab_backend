@@ -398,8 +398,11 @@ export const adminOrdersApi = {
     request<AdminOrder>(`/admin/orders/${id}/cancel`, adminAuthed({ method: "POST", body: JSON.stringify({ reason }) })),
   // Payment receipts (one per payment) and recording cash / UPI taken at the centre.
   receipts: (id: string) => request<AdminReceipt[]>(`/admin/orders/${id}/receipts`, adminAuthed()),
-  recordPayment: (id: string, mode: "CASH" | "UPI") =>
-    request<{ amount: number; mode: "CASH" | "UPI"; collectedAt: string }>(`/admin/orders/${id}/record-payment`, adminAuthed({ method: "POST", body: JSON.stringify({ mode }) })),
+  recordPayment: (id: string, mode: "CASH" | "UPI", amount?: number) =>
+    request<{ amount: number; mode: "CASH" | "UPI"; collectedAt: string; paidSoFar: number; due: number }>(
+      `/admin/orders/${id}/record-payment`,
+      adminAuthed({ method: "POST", body: JSON.stringify({ mode, ...(amount !== undefined ? { amount } : {}) }) }),
+    ),
   quote: (dto: AdminCreateBookingInput) =>
     request<AdminBookingQuote>("/admin/orders/quote", adminAuthed({ method: "POST", body: JSON.stringify(dto) })),
   create: (dto: AdminCreateBookingInput) => request<AdminOrder>("/admin/orders", adminAuthed({ method: "POST", body: JSON.stringify(dto) })),
@@ -425,7 +428,7 @@ export type PaymentReceipt = {
   id: string;
   receiptNumber: string;
   orderId: string;
-  kind: "WALLET" | "ONLINE" | "COLLECTION";
+  kind: "WALLET" | "ONLINE" | "COLLECTION" | "PART";
   mode: "WALLET" | "ONLINE" | "CASH" | "UPI";
   amount: number;
   reference: string | null;

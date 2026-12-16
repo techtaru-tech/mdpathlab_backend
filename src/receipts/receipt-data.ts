@@ -44,11 +44,11 @@ export type ReceiptOrder = {
 
 export type ReceiptPayment = { label: string; detail: string | null; amount: number; current: boolean };
 
-export type PaymentKind = 'WALLET' | 'ONLINE' | 'COLLECTION';
+export type PaymentKind = 'WALLET' | 'ONLINE' | 'COLLECTION' | 'PART';
 export type PaymentMode = 'WALLET' | 'ONLINE' | 'CASH' | 'UPI';
 
 /** One payment received on a booking — one receipt (PaymentReceipt row) each. */
-export type OrderPayment = { kind: PaymentKind; mode: PaymentMode; amount: number; reference: string | null; paidAt: Date };
+export type OrderPayment = { kind: PaymentKind; mode: PaymentMode; amount: number; reference: string | null; paidAt: Date; receiptNumber?: string };
 
 /** The stored receipt a PDF is for. */
 export type ReceiptRecord = OrderPayment & { receiptNumber: string };
@@ -115,11 +115,12 @@ export function paymentsFromOrder(o: PaymentSource, onlinePaidAt: Date = o.creat
   return out;
 }
 
-const PAYMENT_ORDER: Record<PaymentKind, number> = { WALLET: 0, ONLINE: 1, COLLECTION: 2 };
+const PAYMENT_ORDER: Record<PaymentKind, number> = { WALLET: 0, ONLINE: 1, COLLECTION: 2, PART: 2 };
 
 function paymentLabel(p: OrderPayment, collectionType: ReceiptOrder['collectionType']): string {
   if (p.kind === 'WALLET') return 'Paid from MD Path Labs wallet';
   if (p.kind === 'ONLINE') return 'Paid online (Razorpay)';
+  if (p.kind === 'PART') return `Part payment ${collectionType === 'HOME' ? 'at home collection' : 'at the centre'} (${p.mode === 'UPI' ? 'UPI' : 'cash'})`;
   return `Paid ${collectionType === 'HOME' ? 'at home collection' : 'at the centre'} (${p.mode === 'UPI' ? 'UPI' : 'cash'})`;
 }
 
@@ -131,17 +132,24 @@ export function buildReceipt(o: ReceiptOrder, receipt: ReceiptRecord, stored: Or
   const grandTotal = o.total + o.walletAmountUsed;
 
   // The stored receipts are the record; the booking's fields fill in any payment not stored yet.
+  // WALLET / ONLINE / COLLECTION are one per booking; PART (instalments at the centre) can be many. A booking paid in
+  // parts has no COLLECTION payment: its parts are the collection.
+  const parts = new Map<string, OrderPayment>();
+  for (const p of stored) if (p.kind === 'PART') parts.set(p.receiptNumber ?? `${p.paidAt.getTime()}-${p.amount}`, p);
+  if (receipt.kind === 'PART') parts.set(receipt.receiptNumber, receipt);
   const byKind = new Map<PaymentKind, OrderPayment>();
-  for (const p of paymentsFromOrder(o)) byKind.set(p.kind, p);
-  for (const p of stored) byKind.set(p.kind, p);
-  byKind.set(receipt.kind, receipt);
-  const payments: ReceiptPayment[] = [...byKind.values()]
-    .sort((a, b) => PAYMENT_ORDER[a.kind] - PAYMENT_ORDER[b.kind])
+  for (const p of paymentsFromOrder(o)) if (!(p.kind === 'COLLECTION' && parts.size)) byKind.set(p.kind, p);
+  for (const p of stored) if (p.kind !== 'PART') byKind.set(p.kind, p);
+  if (receipt.kind !== 'PART') byKind.set(receipt.kind, receipt);
+  const payments: ReceiptPayment[] = [...byKind.values(), ...parts.values()]
+    .sort((a, b) => PAYMENT_ORDER[a.kind] - PAYMENT_ORDER[b.kind] || a.paidAt.getTime() - b.paidAt.getTime())
     .map((p) => ({
       label: paymentLabel(p, o.collectionType),
-      detail: [formatDateTime(p.paidAt), p.reference ? `ID ${p.reference}` : null].filter(Boolean).join('  ·  '),
+      detail: [formatDateTime(p.paidAt), p.receiptNumber && p.kind === 'PART' ? p.receiptNumber : null, p.reference ? `ID ${p.reference}` : null]
+        .filter(Boolean)
+        .join('  ·  '),
       amount: p.amount,
-      current: p.kind === receipt.kind,
+      current: p.kind === 'PART' ? p.receiptNumber === receipt.receiptNumber : p.kind === receipt.kind,
     }));
   const totalPaid = payments.reduce((s, p) => s + p.amount, 0);
   const balanceDue = Math.max(0, grandTotal - totalPaid);

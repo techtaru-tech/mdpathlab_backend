@@ -508,7 +508,8 @@ async function fetchLabPdf(path: string): Promise<Blob> {
 
 export const labReceiptsApi: import("@/components/admin/OrderReceipts").OrderReceiptsApi = {
   list: (orderId) => request(`/lab/orders/${orderId}/receipts`, labAuthed()),
-  recordPayment: (orderId, mode) => request(`/lab/orders/${orderId}/record-payment`, labAuthed({ method: "POST", body: JSON.stringify({ mode }) })),
+  recordPayment: (orderId, mode, amount) =>
+    request(`/lab/orders/${orderId}/record-payment`, labAuthed({ method: "POST", body: JSON.stringify({ mode, ...(amount !== undefined ? { amount } : {}) }) })),
   send: (receiptId, channel) => request(`/lab/receipts/${receiptId}/send`, labAuthed({ method: "POST", body: JSON.stringify({ channel }) })),
   ...pdfActions((id, inline) => fetchLabPdf(`/lab/receipts/${id}/pdf${inline ? "?disposition=inline" : ""}`)),
 };

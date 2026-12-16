@@ -81,6 +81,13 @@ export class ResendReceiptDto {
 export class RecordPaymentDto {
   @IsIn(['CASH', 'UPI'])
   mode!: 'CASH' | 'UPI';
+
+  /** Rupees taken now. Left out = everything still due; less = a part payment (centre visits). */
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(10000000)
+  amount?: number;
 }
 
 @Controller('admin')
@@ -97,7 +104,13 @@ export class AdminReceiptsController {
   /** Records cash / UPI taken at the centre (or outside the phlebotomist app); the receipt goes out. */
   @Post('orders/:id/record-payment')
   recordPayment(@Req() req: any, @Param('id') id: string, @Body() dto: RecordPaymentDto) {
-    return this.receipts.recordCollection(id, dto.mode, req.admin.email);
+    return this.receipts.recordCollection(id, dto.mode, req.admin.email, 'admin', dto.amount);
+  }
+
+  /** To collect at the centre, paid so far in parts, still due. */
+  @Get('orders/:id/collection-due')
+  due(@Param('id') id: string) {
+    return this.receipts.collectionDue(id);
   }
 
   /** A patient's payment history. */
@@ -234,7 +247,13 @@ export class LabReceiptsController {
   @Post('orders/:id/record-payment')
   async recordPayment(@Req() req: any, @Param('id') id: string, @Body() dto: RecordPaymentDto) {
     await this.ownOrder(req, id);
-    return this.receipts.recordCollection(id, dto.mode, `${req.lab.email} (lab)`, 'lab');
+    return this.receipts.recordCollection(id, dto.mode, `${req.lab.email} (lab)`, 'lab', dto.amount);
+  }
+
+  @Get('orders/:id/collection-due')
+  async due(@Req() req: any, @Param('id') id: string) {
+    await this.ownOrder(req, id);
+    return this.receipts.collectionDue(id);
   }
 
   @Get('receipts/:id/pdf')

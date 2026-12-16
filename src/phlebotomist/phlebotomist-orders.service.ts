@@ -275,6 +275,9 @@ export class PhlebotomistOrdersService {
     if (order.collectedAmount !== null || order.collectionPaymentMode !== null) {
       throw new BadRequestException('Payment has already been recorded for this booking');
     }
+    if (await this.prisma.paymentReceipt.count({ where: { orderId, kind: 'PART' } })) {
+      throw new BadRequestException('This booking is being paid in parts at the centre — record the rest of the payment there');
+    }
 
     const updated = await this.prisma.order.update({
       where: { id: orderId },

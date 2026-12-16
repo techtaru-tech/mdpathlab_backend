@@ -1,6 +1,6 @@
 import { amountInWords, buildReceipt, paymentsFromOrder, type ReceiptOrder, type ReceiptRecord } from './receipt-data';
 import { renderReceiptPdf } from './receipt-pdf';
-import { ReceiptsService } from './receipts.service';
+import { dueOf, ReceiptsService } from './receipts.service';
 import { toWhatsappNumber } from './whatsapp-cloud';
 
 function order(over: Partial<ReceiptOrder> = {}): ReceiptOrder {
@@ -283,5 +283,30 @@ describe('ReceiptsService', () => {
   it('admin cannot record a payment twice, or on a cancelled booking', async () => {
     await expect(setup().service.recordCollection('o1', 'CASH', 'a')).rejects.toThrow('Payment has already been recorded');
     await expect(setup({}, { status: 'CANCELLED', collectedAmount: null, collectionPaymentMode: null }).service.recordCollection('o1', 'UPI', 'a')).rejects.toThrow('cancelled');
+  });
+});
+
+describe('part payments at the centre', () => {
+  const p1: ReceiptRecord = { receiptNumber: 'MDR-000020', kind: 'PART', mode: 'CASH', amount: 700, reference: null, paidAt: new Date('2026-12-11T03:00:00Z') };
+  const p2: ReceiptRecord = { receiptNumber: 'MDR-000021', kind: 'PART', mode: 'UPI', amount: 760, reference: null, paidAt: new Date('2026-12-12T09:00:00Z') };
+  const centre = (over: Partial<ReceiptOrder> = {}) => order({ collectionType: 'CENTER', ...over });
+
+  it('first half: this part marked, the rest shown as due', () => {
+    const r = buildReceipt(centre({ paymentStatus: 'PENDING', collectedAmount: null, collectionPaymentMode: null, collectedAt: null }), p1, [p1]);
+    expect(r.payments).toEqual([expect.objectContaining({ label: 'Part payment at the centre (cash)', amount: 700, current: true })]);
+    expect(r).toMatchObject({ totalPaid: 700, balanceDue: 760, statusLabel: 'PARTLY PAID' });
+  });
+
+  it('second half: both parts listed in order, no separate collection line, fully paid', () => {
+    const r = buildReceipt(centre({ collectionPaymentMode: 'UPI' }), p2, [p1, p2]);
+    expect(r.payments.map((p) => [p.amount, p.current])).toEqual([[700, false], [760, true]]);
+    expect(r).toMatchObject({ totalPaid: 1460, balanceDue: 0, statusLabel: 'PAID' });
+  });
+
+  it('due: what to collect minus the parts, nothing once settled', () => {
+    const base = { paymentMethod: 'COD', total: 1460, addOnTotal: 0, collectedAmount: null, collectionPaymentMode: null };
+    expect(dueOf({ ...base, paymentReceipts: [{ amount: 700 }] })).toEqual({ toCollect: 1460, paidInParts: 700, due: 760 });
+    expect(dueOf({ ...base, paymentMethod: 'ONLINE', addOnTotal: 200 })).toEqual({ toCollect: 200, paidInParts: 0, due: 200 });
+    expect(dueOf({ ...base, collectedAmount: 1460, collectionPaymentMode: 'CASH' }).due).toBe(0);
   });
 });
