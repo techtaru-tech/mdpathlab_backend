@@ -362,6 +362,7 @@ model ProfileParameter {
 // A health package bundling profiles and/or parameters (e.g. Full Body Checkup).
 model Package {
   id                    String          @id @default(cuid())
+  seasonalItems         SeasonalSectionItem[]
   name                  String
   slug                  String          @unique
   imageUrl              String?
@@ -2597,4 +2598,41 @@ model HealthBanner {
 
   @@index([isActive, startDate, endDate])
   @@map("health_banners")
+}
+
+// ---------- Seasonal packages (customer app Home, top section) ----------
+// "Winter Health Offers": a titled row of package cards at the top of the app's Home. Live between startDate and
+// endDate (India dates, both days included) in the chosen cities (empty = every city); the first live one by
+// sortOrder is shown (GET /home → seasonalPackages).
+
+model SeasonalSection {
+  id        String                @id @default(cuid())
+  title     String
+  startDate DateTime              @db.Date
+  endDate   DateTime              @db.Date
+  cityIds   String[]              @default([])
+  sortOrder Int                   @default(0)
+  isActive  Boolean               @default(true)
+  createdAt DateTime              @default(now())
+  updatedAt DateTime              @updatedAt
+  items     SeasonalSectionItem[]
+
+  @@index([isActive, startDate, endDate])
+  @@map("seasonal_sections")
+}
+
+model SeasonalSectionItem {
+  id        String          @id @default(cuid())
+  sectionId String
+  section   SeasonalSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  packageId String
+  package   Package         @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  // Short name on the card (e.g. "Heart Health"); null = the package's name.
+  cardTitle String?
+  // The card's picture (transparent PNG, ~200x200); null = the package's image.
+  imageUrl  String?
+  sortOrder Int             @default(0)
+
+  @@unique([sectionId, packageId])
+  @@map("seasonal_section_items")
 }

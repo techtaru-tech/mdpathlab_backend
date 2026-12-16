@@ -5,6 +5,7 @@ import { CatalogueService } from '../catalogue/catalogue.service.js';
 import { CouponsService } from '../coupons/coupons.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { liveHealthBannersWhere } from '../health-banners/health-banners.js';
+import type { Prisma } from '@prisma/client';
 
 // How many entries each Home section returns. The app renders whatever it gets, so these are the
 // single place the numbers are decided.
@@ -38,13 +39,19 @@ export class HomeController {
     const placeholder = process.env.HOME_PLACEHOLDER_IMAGE_URL ?? `${base}/uploads/placeholder.png`;
     const img = (url?: string | null) => (!url ? placeholder : /^https?:\/\//i.test(url) ? url : `${base}${url.startsWith('/') ? '' : '/'}${url}`);
 
-    const [serviceClosed, banners, healthBanners, categories, tests, packages, radiology, coupons, bookingCounts] = await Promise.all([
+    const [serviceClosed, banners, healthBanners, seasonal, categories, tests, packages, radiology, coupons, bookingCounts] = await Promise.all([
       this.catalogue.isCityClosed(cityId),
       this.prisma.appBanner.findMany({ where: { status: 'ACTIVE' }, orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }], take: HOME_LIMITS.banners }),
       this.prisma.healthBanner.findMany({
         where: liveHealthBannersWhere(cityId),
         orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
         take: HOME_LIMITS.healthBanners,
+      }),
+      // Same live rules as health banners: active, today within the season, this city (or every city).
+      this.prisma.seasonalSection.findFirst({
+        where: liveHealthBannersWhere(cityId) as Prisma.SeasonalSectionWhereInput,
+        orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+        include: { items: { orderBy: { sortOrder: 'asc' } } },
       }),
       this.catalogue.listCategories(cityId),
       this.catalogue.listTests(cityId),
@@ -66,6 +73,23 @@ export class HomeController {
         .map((r, i) => ({ r, i, n: countOf(type(r), r.id) }))
         .sort((a, b) => b.n - a.n || a.i - b.i);
 
+    // The seasonal row: the section's packages in admin's order, only those on sale in this city (city prices applied).
+    const packageById = new Map(packages.map((p) => [p.id, p]));
+    const seasonalItems = (seasonal?.items ?? [])
+      .map((i) => ({ i, p: packageById.get(i.packageId) }))
+      .filter((x): x is { i: (typeof x)['i']; p: NonNullable<(typeof x)['p']> } => Boolean(x.p))
+      .slice(0, 10)
+      .map(({ i, p }) => ({
+        id: p.id,
+        itemType: 'PACKAGE' as const,
+        slug: p.slug,
+        title: i.cardTitle || p.name,
+        imageUrl: img(i.imageUrl || p.imageUrl),
+        price: p.price,
+        mrp: p.mrp,
+        parameterCount: p.displayParameterCount ?? p.items.length,
+      }));
+
     const rankedPackages = rank(packages, () => 'PACKAGE').slice(0, HOME_LIMITS.popularPackages);
     const rankedTests = rank(tests, (t) => t.itemType).slice(0, HOME_LIMITS.popularTests);
     const rankedRadiology = rank(radiology, () => 'RADIOLOGY').slice(0, HOME_LIMITS.radiology);
@@ -81,6 +105,9 @@ export class HomeController {
       // Seasonal health slider: live today in this city, in admin's order. `[]` when none (the app hides the slider).
       // linkType: PACKAGE / TEST → linkValue is the slug for GET /catalogue/items/:slug; CATEGORY → category id;
       // PACKAGES → the packages list (null); URL → https link; NONE → not tappable (null).
+      // Top-of-Home package row ("Winter Health Offers"). Left out entirely when nothing is live (the app hides it).
+      ...(seasonal && seasonalItems.length ? { seasonalPackages: { title: seasonal.title, items: seasonalItems } } : {}),
+
       healthBanners: healthBanners.map((b) => ({ id: b.id, imageUrl: img(b.imageUrl), title: b.title, linkType: b.linkType, linkValue: b.linkValue })),
 
       categories: categories.slice(0, HOME_LIMITS.categories).map((c) => ({

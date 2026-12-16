@@ -1580,6 +1580,53 @@ export const adminHealthBannersApi = {
   remove: (id: string) => request<{ ok: boolean }>(`/admin/health-banners/${id}`, adminAuthed({ method: "DELETE" })),
 };
 
+// ---------- Seasonal packages (app Home top row) ----------
+
+export type AdminSeasonalItem = {
+  id: string;
+  packageId: string;
+  cardTitle: string | null;
+  imageUrl: string | null;
+  sortOrder: number;
+  package: { id: string; name: string; slug: string; imageUrl: string | null; status: "ACTIVE" | "INACTIVE" };
+};
+
+export type AdminSeasonalSection = {
+  id: string;
+  title: string;
+  startDate: string;
+  endDate: string;
+  cityIds: string[];
+  isActive: boolean;
+  sortOrder: number;
+  items: AdminSeasonalItem[];
+};
+
+export type SeasonalSectionInput = {
+  title: string;
+  startDate: string;
+  endDate: string;
+  cityIds: string[];
+  isActive: boolean;
+  items: { packageId: string; cardTitle: string | null }[];
+};
+
+export const adminSeasonalApi = {
+  list: () => request<AdminSeasonalSection[]>("/admin/seasonal-sections", adminAuthed()),
+  create: (dto: SeasonalSectionInput) =>
+    request<AdminSeasonalSection>("/admin/seasonal-sections", adminAuthed({ method: "POST", body: JSON.stringify(dto) })),
+  update: (id: string, dto: Partial<SeasonalSectionInput>) =>
+    request<AdminSeasonalSection>(`/admin/seasonal-sections/${id}`, adminAuthed({ method: "PATCH", body: JSON.stringify(dto) })),
+  setImage: (id: string, packageId: string, image: File) => {
+    const form = new FormData();
+    form.append("image", image);
+    return uploadRequest<AdminSeasonalItem>(`/admin/seasonal-sections/${id}/items/${packageId}/image`, "POST", form);
+  },
+  clearImage: (id: string, packageId: string) =>
+    request<{ ok: boolean }>(`/admin/seasonal-sections/${id}/items/${packageId}/image`, adminAuthed({ method: "DELETE" })),
+  remove: (id: string) => request<{ ok: boolean }>(`/admin/seasonal-sections/${id}`, adminAuthed({ method: "DELETE" })),
+};
+
 // ---------- Home visit requests ("send a phlebotomist") ----------
 
 export type HomeVisitStatus =
