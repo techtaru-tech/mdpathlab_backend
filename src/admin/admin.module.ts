@@ -18,6 +18,7 @@ import { AdminCollectionCentersController } from './admin-collection-centers.con
 import { AdminReportsController } from './admin-reports.controller.js';
 import { AdminOffersController } from './admin-offers.controller.js';
 import { AdminAppBannersController } from './admin-app-banners.controller.js';
+import { AdminHealthBannersController } from './admin-health-banners.controller.js';
 import { AdminSlotsController } from './admin-slots.controller.js';
 import { AdminSlotAvailabilityController } from './admin-slot-availability.controller.js';
 import { AdminCategoriesController } from './admin-categories.controller.js';
@@ -99,6 +100,7 @@ import { CollectionCentersModule } from '../collection-centers/collection-center
     AdminReportsController,
     AdminOffersController,
     AdminAppBannersController,
+    AdminHealthBannersController,
     AdminSlotsController,
     AdminSlotAvailabilityController,
     AdminCategoriesController,

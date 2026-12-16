@@ -4,10 +4,11 @@ import type { Request } from 'express';
 import { CatalogueService } from '../catalogue/catalogue.service.js';
 import { CouponsService } from '../coupons/coupons.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { liveHealthBannersWhere } from '../health-banners/health-banners.js';
 
 // How many entries each Home section returns. The app renders whatever it gets, so these are the
 // single place the numbers are decided.
-export const HOME_LIMITS = { banners: 5, categories: 16, popularPackages: 8, popularTests: 8, radiology: 8, offers: 5 } as const;
+export const HOME_LIMITS = { banners: 5, healthBanners: 10, categories: 16, popularPackages: 8, popularTests: 8, radiology: 8, offers: 5 } as const;
 
 type ItemType = 'PARAMETER' | 'PROFILE' | 'PACKAGE' | 'RADIOLOGY';
 
@@ -37,9 +38,14 @@ export class HomeController {
     const placeholder = process.env.HOME_PLACEHOLDER_IMAGE_URL ?? `${base}/uploads/placeholder.png`;
     const img = (url?: string | null) => (!url ? placeholder : /^https?:\/\//i.test(url) ? url : `${base}${url.startsWith('/') ? '' : '/'}${url}`);
 
-    const [serviceClosed, banners, categories, tests, packages, radiology, coupons, bookingCounts] = await Promise.all([
+    const [serviceClosed, banners, healthBanners, categories, tests, packages, radiology, coupons, bookingCounts] = await Promise.all([
       this.catalogue.isCityClosed(cityId),
       this.prisma.appBanner.findMany({ where: { status: 'ACTIVE' }, orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }], take: HOME_LIMITS.banners }),
+      this.prisma.healthBanner.findMany({
+        where: liveHealthBannersWhere(cityId),
+        orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+        take: HOME_LIMITS.healthBanners,
+      }),
       this.catalogue.listCategories(cityId),
       this.catalogue.listTests(cityId),
       this.catalogue.listPackages(cityId),
@@ -71,6 +77,11 @@ export class HomeController {
       serviceMessage: serviceClosed ? 'We are not serving this city right now. Please choose another city.' : null,
 
       banners: banners.map((b) => ({ id: b.id, imageUrl: img(b.imageUrl) })),
+
+      // Seasonal health slider: live today in this city, in admin's order. `[]` when none (the app hides the slider).
+      // linkType: PACKAGE / TEST → linkValue is the slug for GET /catalogue/items/:slug; CATEGORY → category id;
+      // PACKAGES → the packages list (null); URL → https link; NONE → not tappable (null).
+      healthBanners: healthBanners.map((b) => ({ id: b.id, imageUrl: img(b.imageUrl), title: b.title, linkType: b.linkType, linkValue: b.linkValue })),
 
       categories: categories.slice(0, HOME_LIMITS.categories).map((c) => ({
         id: c.id,

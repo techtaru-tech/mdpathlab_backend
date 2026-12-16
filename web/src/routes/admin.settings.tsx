@@ -4,6 +4,7 @@ import { BellRing, CreditCard, FileText, Globe, Image as ImageIcon, ImageOff, In
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { AppBannersPanel } from "@/components/admin/AppBannersPanel";
+import { HealthBannersPanel } from "@/components/admin/HealthBannersPanel";
 import { PageBannersPanel } from "@/components/admin/PageBannersPanel";
 import { BookingChargesPanel, MessageTemplatesPanel } from "@/components/admin/CommunicationSettings";
 import { ActionButton } from "@/components/ui-kit/ActionButton";
@@ -30,6 +31,7 @@ const tabs = [
   { id: "partners", label: "Doctors & Referrals", icon: Stethoscope },
   { id: "webBanners", label: "Website Banners", icon: ImageIcon },
   { id: "appBanners", label: "App Banners", icon: Smartphone },
+  { id: "healthBanners", label: "Health Banners", icon: Smartphone },
 ] as const;
 
 type TabId = (typeof tabs)[number]["id"];
@@ -519,6 +521,7 @@ function AdminSettingsPage() {
 
       {tab === "webBanners" ? <PageBannersPanel /> : null}
       {tab === "appBanners" ? <AppBannersPanel /> : null}
+      {tab === "healthBanners" ? <HealthBannersPanel /> : null}
 
       {tab === "partners" ? <PartnerSwitchesPanel /> : null}
       {tab === "receipts" ? <ReceiptSettingsPanel /> : null}

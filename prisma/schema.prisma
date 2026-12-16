@@ -2563,3 +2563,35 @@ model LabSettlementSetting {
 
   @@map("lab_settlement_settings")
 }
+
+// ---------- Health banners (customer app Home slider) ----------
+// Seasonal health-package banners above the app Home's quick-action cards (monsoon fever panel, winter Vitamin D…).
+// Each is one finished 2:1 design image; it shows only between startDate and endDate (India dates, both days
+// included) in the chosen cities (empty cityIds = every city). Separate from AppBanner (the hero carousel).
+
+enum HealthBannerLinkType {
+  PACKAGE // linkValue = package slug
+  TEST // linkValue = test slug (profile, parameter or radiology): GET /catalogue/items/:slug
+  CATEGORY // linkValue = category id
+  PACKAGES // the packages list; linkValue null
+  URL // linkValue = https link
+  NONE // not tappable; linkValue null
+}
+
+model HealthBanner {
+  id        String               @id @default(cuid())
+  imageUrl  String
+  title     String
+  linkType  HealthBannerLinkType @default(NONE)
+  linkValue String?
+  startDate DateTime             @db.Date
+  endDate   DateTime             @db.Date
+  cityIds   String[]             @default([])
+  sortOrder Int                  @default(0)
+  isActive  Boolean              @default(true)
+  createdAt DateTime             @default(now())
+  updatedAt DateTime             @updatedAt
+
+  @@index([isActive, startDate, endDate])
+  @@map("health_banners")
+}

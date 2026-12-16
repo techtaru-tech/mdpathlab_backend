@@ -1526,6 +1526,57 @@ export const adminAppBannersApi = {
   remove: (id: string) => request<{ ok: boolean }>(`/admin/app-banners/${id}`, adminAuthed({ method: "DELETE" })),
 };
 
+// ---------- Health banners (customer app Home slider) ----------
+
+export type HealthBannerLinkType = "PACKAGE" | "TEST" | "CATEGORY" | "PACKAGES" | "URL" | "NONE";
+
+export type AdminHealthBanner = {
+  id: string;
+  imageUrl: string;
+  title: string;
+  linkType: HealthBannerLinkType;
+  linkValue: string | null;
+  startDate: string;
+  endDate: string;
+  cityIds: string[];
+  sortOrder: number;
+  isActive: boolean;
+};
+
+export type HealthBannerInput = {
+  title: string;
+  linkType: HealthBannerLinkType;
+  linkValue: string;
+  startDate: string; // YYYY-MM-DD
+  endDate: string;
+  cityIds: string[];
+  isActive: boolean;
+};
+
+const healthBannerForm = (dto: Partial<HealthBannerInput>, image?: File | null) => {
+  const form = new FormData();
+  if (image) form.append("image", image);
+  if (dto.title !== undefined) form.append("title", dto.title);
+  if (dto.linkType !== undefined) form.append("linkType", dto.linkType);
+  if (dto.linkValue !== undefined) form.append("linkValue", dto.linkValue);
+  if (dto.startDate !== undefined) form.append("startDate", dto.startDate);
+  if (dto.endDate !== undefined) form.append("endDate", dto.endDate);
+  if (dto.cityIds !== undefined) form.append("cityIds", JSON.stringify(dto.cityIds));
+  if (dto.isActive !== undefined) form.append("isActive", String(dto.isActive));
+  return form;
+};
+
+export const adminHealthBannersApi = {
+  list: () => request<AdminHealthBanner[]>("/admin/health-banners", adminAuthed()),
+  create: (dto: HealthBannerInput, image: File) =>
+    uploadRequest<AdminHealthBanner>("/admin/health-banners", "POST", healthBannerForm(dto, image)),
+  update: (id: string, dto: Partial<HealthBannerInput>, image?: File | null) =>
+    uploadRequest<AdminHealthBanner>(`/admin/health-banners/${id}`, "PATCH", healthBannerForm(dto, image)),
+  reorder: (ids: string[]) =>
+    request<AdminHealthBanner[]>("/admin/health-banners/reorder", adminAuthed({ method: "POST", body: JSON.stringify({ ids }) })),
+  remove: (id: string) => request<{ ok: boolean }>(`/admin/health-banners/${id}`, adminAuthed({ method: "DELETE" })),
+};
+
 // ---------- Home visit requests ("send a phlebotomist") ----------
 
 export type HomeVisitStatus =
