@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { RichText } from "@/components/RichText";
 import { useEffect, useState } from "react";
+import { PriceSortSelect, sortByPrice, type PriceSort } from "@/components/PriceSortSelect";
 import { Check, FileText, Home, Sparkles, Timer, Users } from "lucide-react";
 import { ImageBanner } from "@/components/ui-kit/ImageBanner";
 import { usePageBanner } from "@/lib/page-banners";
@@ -26,7 +27,10 @@ const CARD_TESTS_SHOWN = 5;
 /** The package's own tests (as on the home page cards), else the admin's highlights; the first few and a count. */
 function cardTests(p: CardPkg): { shown: string[]; more: number } {
   const all = p.includedItems?.length ? p.includedItems : p.highlights;
-  return { shown: all.slice(0, CARD_TESTS_SHOWN), more: Math.max(0, all.length - CARD_TESTS_SHOWN) };
+  return {
+    shown: all.slice(0, CARD_TESTS_SHOWN),
+    more: Math.max(0, all.length - CARD_TESTS_SHOWN),
+  };
 }
 
 export const Route = createFileRoute("/packages/")({
@@ -69,8 +73,12 @@ function PackagesPage() {
   }, [city]);
 
   const [tab, setTab] = useState(tabs[0]);
-  const list = packages.filter((p) =>
-    tab === "Under ₹1500" ? p.price < 1500 : tab === "60+ parameters" ? p.parameters >= 60 : true,
+  const [sort, setSort] = useState<PriceSort>("");
+  const list = sortByPrice(
+    packages.filter((p) =>
+      tab === "Under ₹1500" ? p.price < 1500 : tab === "60+ parameters" ? p.parameters >= 60 : true,
+    ),
+    sort,
   );
 
   const packagesBanner = usePageBanner("packages");
@@ -91,21 +99,24 @@ function PackagesPage() {
 
       <section className="py-12 lg:py-16">
         <div className="container-page">
-          <div className="no-scrollbar flex gap-2 overflow-x-auto">
-            {tabs.map((t) => (
-              <button
-                key={t}
-                onClick={() => setTab(t)}
-                className={cn(
-                  "shrink-0 rounded-full px-5 py-2.5 text-sm font-bold transition-colors",
-                  tab === t
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-muted text-foreground/70 hover:text-primary",
-                )}
-              >
-                {t}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="no-scrollbar flex min-w-0 gap-2 overflow-x-auto">
+              {tabs.map((t) => (
+                <button
+                  key={t}
+                  onClick={() => setTab(t)}
+                  className={cn(
+                    "shrink-0 rounded-full px-5 py-2.5 text-sm font-bold transition-colors",
+                    tab === t
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-muted text-foreground/70 hover:text-primary",
+                  )}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+            <PriceSortSelect value={sort} onChange={setSort} />
           </div>
 
           <RevealGroup className="mt-10 grid gap-6 md:grid-cols-2 xl:grid-cols-4">

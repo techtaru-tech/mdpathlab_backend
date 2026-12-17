@@ -1,5 +1,7 @@
 import { useMemo, useEffect, useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { BookingViewBanner } from "@/components/BookingViewBanner";
+import { bookingsSearchSchema, matchesBookingView } from "@/lib/bookingViews";
 import { CalendarCheck, Clock, FileText, MapPin, Plus, Search, Upload, User } from "lucide-react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
@@ -19,7 +21,10 @@ import { assignmentAttention } from "@/lib/assignmentAttention";
 import { isCancellableStatus } from "@/lib/orderStatus";
 
 export const Route = createFileRoute("/admin/bookings/")({
-  head: () => ({ meta: [{ title: "Bookings — MD Path Lab Admin" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({
+    meta: [{ title: "Bookings — MD Path Lab Admin" }, { name: "robots", content: "noindex" }],
+  }),
+  validateSearch: bookingsSearchSchema,
   component: AdminBookingsPage,
 });
 
@@ -33,7 +38,10 @@ const STATUSES: AdminOrderStatus[] = [
   "CANCELLED",
 ];
 
-const statusTone: Record<AdminOrderStatus, "warning" | "success" | "primary" | "secondary" | "danger"> = {
+const statusTone: Record<
+  AdminOrderStatus,
+  "warning" | "success" | "primary" | "secondary" | "danger"
+> = {
   PENDING_PAYMENT: "warning",
   CONFIRMED: "success",
   PHLEBOTOMIST_ASSIGNED: "primary",
@@ -68,7 +76,9 @@ function BookingCardSkeleton() {
 function AdminBookingsPage() {
   const [orders, setOrders] = useState<AdminOrder[]>([]);
   const [phlebotomists, setPhlebotomists] = useState<AdminPhlebotomist[]>([]);
-  const [filter, setFilter] = useState<string>("");
+  const view = Route.useSearch();
+  const navigate = useNavigate({ from: "/admin/bookings/" });
+  const [filter, setFilter] = useState<string>(view.status ?? "");
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<string | null>(null);
@@ -98,7 +108,7 @@ function AdminBookingsPage() {
   }
 
   useEffect(() => {
-    load();
+    load(view.status);
     adminPhlebotomistsApi.list().then(setPhlebotomists);
   }, []);
 
@@ -107,7 +117,10 @@ function AdminBookingsPage() {
     // undone, so it asks for a reason and a confirmation like the booking page's Cancel button.
     let reason = "";
     if (status === "CANCELLED") {
-      reason = window.prompt(`Cancel booking ${order.orderNumber}?\n\nCancellation reason (required):`)?.trim() ?? "";
+      reason =
+        window
+          .prompt(`Cancel booking ${order.orderNumber}?\n\nCancellation reason (required):`)
+          ?.trim() ?? "";
       if (!reason) return;
       if (!window.confirm(`Cancel booking ${order.orderNumber}? This cannot be undone.`)) return;
     }
@@ -141,8 +154,12 @@ function AdminBookingsPage() {
       } catch (err) {
         // 409 = no conflict, but travel time couldn't be verified — same contract as the lab page.
         if (!(err instanceof AdminApiError) || err.status !== 409) throw err;
-        if (!window.confirm(`${err.message}\n\nAssign anyway after checking the route yourself?`)) return;
-        updated = await adminOrdersApi.updateStatus(order.id, { ...dto, confirmUnverifiedTravel: true });
+        if (!window.confirm(`${err.message}\n\nAssign anyway after checking the route yourself?`))
+          return;
+        updated = await adminOrdersApi.updateStatus(order.id, {
+          ...dto,
+          confirmUnverifiedTravel: true,
+        });
       }
       setOrders((prev) => prev.map((o) => (o.id === order.id ? updated : o)));
     } catch (err) {
@@ -157,7 +174,9 @@ function AdminBookingsPage() {
     setActionError("");
     try {
       const report = await adminReportsApi.upload(order.id, file);
-      setOrders((prev) => prev.map((o) => (o.id === order.id ? { ...o, reports: [...o.reports, report] } : o)));
+      setOrders((prev) =>
+        prev.map((o) => (o.id === order.id ? { ...o, reports: [...o.reports, report] } : o)),
+      );
     } catch (err) {
       setActionError(err instanceof AdminApiError ? err.message : "Couldn't upload report");
     } finally {
@@ -179,9 +198,10 @@ function AdminBookingsPage() {
   }
 
   const filtered = useMemo(() => {
-    if (!search.trim()) return orders;
+    const inView = orders.filter((o) => matchesBookingView(o, view, "admin"));
+    if (!search.trim()) return inView;
     const q = search.trim().toLowerCase();
-    return orders.filter((o) => {
+    return inView.filter((o) => {
       const haystack = [
         o.orderNumber,
         o.user.phone,
@@ -200,9 +220,13 @@ function AdminBookingsPage() {
         .toLowerCase();
       return haystack.includes(q);
     });
-  }, [orders, search]);
+  }, [orders, search, view]);
 
-  const { page, setPage, pageCount, paged, total } = usePagedList(filtered, PAGE_SIZE, `${search}|${filter}`);
+  const { page, setPage, pageCount, paged, total } = usePagedList(
+    filtered,
+    PAGE_SIZE,
+    `${search}|${filter}|${view.view}|${view.from}|${view.to}`,
+  );
 
   return (
     <AdminLayout activePath="/admin/bookings">
@@ -225,6 +249,10 @@ function AdminBookingsPage() {
               onChange={(e) => {
                 setFilter(e.target.value);
                 load(e.target.value);
+                void navigate({
+                  search: (prev) => ({ ...prev, status: e.target.value || undefined }),
+                  replace: true,
+                });
               }}
               className="h-11 rounded-xl border border-border bg-card px-3 text-sm font-semibold shadow-sm focus:outline-none"
             >
@@ -246,8 +274,21 @@ function AdminBookingsPage() {
       />
 
       {actionError ? (
-        <p className="mt-4 rounded-xl bg-destructive/10 p-4 text-sm font-semibold text-destructive">{actionError}</p>
+        <p className="mt-4 rounded-xl bg-destructive/10 p-4 text-sm font-semibold text-destructive">
+          {actionError}
+        </p>
       ) : null}
+
+      <BookingViewBanner
+        search={view}
+        count={filtered.length}
+        statusLabel={(st) => statusLabel[st as AdminOrderStatus] ?? st}
+        onClear={() => {
+          setFilter("");
+          load();
+          void navigate({ search: {}, replace: true });
+        }}
+      />
 
       <div className="mt-6 space-y-3">
         {loading ? (
@@ -265,7 +306,11 @@ function AdminBookingsPage() {
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Link to="/admin/bookings/$orderId" params={{ orderId: o.id }} className="text-sm font-extrabold hover:underline">
+                    <Link
+                      to="/admin/bookings/$orderId"
+                      params={{ orderId: o.id }}
+                      className="text-sm font-extrabold hover:underline"
+                    >
                       {o.orderNumber}
                     </Link>
                     <StatusBadge tone={statusTone[o.status]}>{statusLabel[o.status]}</StatusBadge>
@@ -277,7 +322,9 @@ function AdminBookingsPage() {
                       View details →
                     </Link>
                   </div>
-                  <p className="mt-1 truncate text-xs font-semibold text-foreground/80">{o.items.map((i) => i.itemName).join(", ")}</p>
+                  <p className="mt-1 truncate text-xs font-semibold text-foreground/80">
+                    {o.items.map((i) => i.itemName).join(", ")}
+                  </p>
                 </div>
                 <div className="text-right">
                   <p className="text-base font-extrabold text-primary tabular-nums">₹{o.total}</p>
@@ -317,7 +364,10 @@ function AdminBookingsPage() {
                   >
                     {STATUSES.filter(
                       // "Cancelled" is offered only while the booking can still be cancelled (before collection).
-                      (s) => s !== "CANCELLED" || o.status === "CANCELLED" || isCancellableStatus(o.status),
+                      (s) =>
+                        s !== "CANCELLED" ||
+                        o.status === "CANCELLED" ||
+                        isCancellableStatus(o.status),
                     ).map((s) => (
                       <option key={s} value={s}>
                         {statusLabel[s]}
@@ -332,7 +382,9 @@ function AdminBookingsPage() {
                   </span>
                   <select
                     value=""
-                    disabled={savingId === o.id || o.status === "CANCELLED" || o.collectionType === "CENTER"}
+                    disabled={
+                      savingId === o.id || o.status === "CANCELLED" || o.collectionType === "CENTER"
+                    }
                     onChange={(e) => handleAssign(o, e.target.value)}
                     className="h-9 w-full rounded-lg border border-border bg-muted px-2.5 text-xs font-semibold focus:outline-none disabled:opacity-60"
                   >
@@ -346,14 +398,21 @@ function AdminBookingsPage() {
                     {activePhlebotomists(o.address?.city).map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.user.name ?? p.user.phone} ({p.employeeCode})
-                        {p.coverageCity && o.address?.city && p.coverageCity === o.address.city ? " — same city" : ""}
+                        {p.coverageCity && o.address?.city && p.coverageCity === o.address.city
+                          ? " — same city"
+                          : ""}
                       </option>
                     ))}
                   </select>
                   {(() => {
                     const attention = assignmentAttention(o);
                     return attention ? (
-                      <p className={"mt-1 text-[11px] font-bold " + (attention.tone === "danger" ? "text-destructive" : "text-warning")}>
+                      <p
+                        className={
+                          "mt-1 text-[11px] font-bold " +
+                          (attention.tone === "danger" ? "text-destructive" : "text-warning")
+                        }
+                      >
                         {attention.label}
                       </p>
                     ) : null;
@@ -362,12 +421,22 @@ function AdminBookingsPage() {
               </div>
 
               <div className="mt-3 border-t border-dashed border-border pt-3">
-                <span className="mb-1.5 block text-[11px] font-bold tracking-wide text-muted-foreground uppercase">Reports</span>
+                <span className="mb-1.5 block text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
+                  Reports
+                </span>
                 <div className="flex flex-wrap items-center gap-2">
                   {o.reports.map((r) => (
-                    <div key={r.id} className="flex items-center gap-2 rounded-lg bg-muted px-2.5 py-1.5 text-xs font-semibold">
+                    <div
+                      key={r.id}
+                      className="flex items-center gap-2 rounded-lg bg-muted px-2.5 py-1.5 text-xs font-semibold"
+                    >
                       <FileText className="h-3.5 w-3.5 shrink-0 text-primary" />
-                      <a href={apiFileUrl(r.fileUrl)} target="_blank" rel="noreferrer" className="hover:underline">
+                      <a
+                        href={apiFileUrl(r.fileUrl)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="hover:underline"
+                      >
                         Report · {new Date(r.createdAt).toLocaleDateString("en-IN")}
                       </a>
                       {r.status === "APPROVED" ? (
@@ -406,7 +475,15 @@ function AdminBookingsPage() {
         )}
       </div>
 
-      {!loading ? <AdminPagination page={page} pageCount={pageCount} pageSize={PAGE_SIZE} total={total} onPageChange={setPage} /> : null}
+      {!loading ? (
+        <AdminPagination
+          page={page}
+          pageCount={pageCount}
+          pageSize={PAGE_SIZE}
+          total={total}
+          onPageChange={setPage}
+        />
+      ) : null}
     </AdminLayout>
   );
 }

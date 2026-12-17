@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { RichText } from "@/components/RichText";
 import { useEffect, useMemo, useState } from "react";
+import { PriceSortSelect, sortByPrice, type PriceSort } from "@/components/PriceSortSelect";
 import { z } from "zod";
 import { Clock, Droplets, Package, Search, Utensils, X } from "lucide-react";
 import { catalogueApi } from "@/lib/catalogue";
@@ -20,7 +21,10 @@ export const Route = createFileRoute("/tests/")({
   // plain /tests visit (neither chosen) still works exactly as before.
   validateSearch: z.object({ category: z.string().optional(), search: z.string().optional() }),
   loader: async () => {
-    const [tests, categories] = await Promise.all([catalogueApi.listTests(), catalogueApi.listCategories()]);
+    const [tests, categories] = await Promise.all([
+      catalogueApi.listTests(),
+      catalogueApi.listCategories(),
+    ]);
     return { tests, categories };
   },
   head: () => ({
@@ -44,6 +48,7 @@ function TestsPage() {
   const navigate = Route.useNavigate();
   const [query, setQuery] = useState(searchParam ?? "");
   const [filter, setFilter] = useState(filters[0]);
+  const [sort, setSort] = useState<PriceSort>("");
 
   // The homepage search bar navigates here with ?search=<query> — keep the input in sync if the
   // URL param changes (e.g. searching again from the header while already on this page).
@@ -90,25 +95,35 @@ function TestsPage() {
 
   const results = useMemo(() => {
     const filtered = allTests.filter((t) => {
-        const matchCategory = !categorySlug || t.category?.slug === categorySlug;
-        const matchFilter =
-          filter === "Same day"
-            ? t.reportsIn === "Same day"
-            : filter === "No fasting"
-              ? t.fasting === "Not required"
-              : filter === "Under ₹500"
-                ? t.price < 500
-                : true;
-        return matchCategory && matchFilter;
-      });
+      const matchCategory = !categorySlug || t.category?.slug === categorySlug;
+      const matchFilter =
+        filter === "Same day"
+          ? t.reportsIn === "Same day"
+          : filter === "No fasting"
+            ? t.fasting === "Not required"
+            : filter === "Under ₹500"
+              ? t.price < 500
+              : true;
+      return matchCategory && matchFilter;
+    });
     // Forgiving, ranked search (lib/search.ts): "vit d", "cbc", "sugar", "thyriod" all find the right tests.
-    return rankBySearch(filtered, query, (t) => ({ title: t.name, category: t.category?.name, extra: [...(t.parametersCovered ?? []), t.sampleType, t.tag] }));
-  }, [allTests, categorySlug, query, filter]);
+    return sortByPrice(
+      rankBySearch(filtered, query, (t) => ({
+        title: t.name,
+        category: t.category?.name,
+        extra: [...(t.parametersCovered ?? []), t.sampleType, t.tag],
+      })),
+      sort,
+    );
+  }, [allTests, categorySlug, query, filter, sort]);
 
   const matchingPackages = useMemo(
     () =>
       query.trim()
-        ? rankBySearch(allPackages, query, (p) => ({ title: p.name, extra: [p.subtitle, p.bestFor, ...(p.includedItems ?? []), ...p.highlights] })).slice(0, 4)
+        ? rankBySearch(allPackages, query, (p) => ({
+            title: p.name,
+            extra: [p.subtitle, p.bestFor, ...(p.includedItems ?? []), ...p.highlights],
+          })).slice(0, 4)
         : [],
     [allPackages, query],
   );
@@ -153,6 +168,7 @@ function TestsPage() {
                 </button>
               ))}
             </div>
+            <PriceSortSelect value={sort} onChange={setSort} />
           </div>
 
           {activeCategoryName ? (
@@ -190,7 +206,8 @@ function TestsPage() {
                         <RichText text={p.name} rich={p.nameRich} lightRest />
                       </span>
                       <span className="mt-0.5 block text-xs text-muted-foreground">
-                        {p.parameters} parameters · <span className="font-bold text-primary">₹{p.price}</span>
+                        {p.parameters} parameters ·{" "}
+                        <span className="font-bold text-primary">₹{p.price}</span>
                       </span>
                     </span>
                   </Link>
@@ -252,7 +269,9 @@ function TestsPage() {
 
           {results.length === 0 ? (
             <p className="mt-10 text-center text-sm text-muted-foreground">
-              {matchingPackages.length > 0 ? "No single test matched — see the packages above." : "No tests matched your search. Try a different keyword, e.g. CBC, sugar, thyroid, vitamin D."}
+              {matchingPackages.length > 0
+                ? "No single test matched — see the packages above."
+                : "No tests matched your search. Try a different keyword, e.g. CBC, sugar, thyroid, vitamin D."}
             </p>
           ) : null}
         </div>

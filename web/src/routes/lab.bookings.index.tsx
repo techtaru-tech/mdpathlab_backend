@@ -1,5 +1,7 @@
-import { useEffect, useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { BookingViewBanner } from "@/components/BookingViewBanner";
+import { bookingsSearchSchema, matchesBookingView } from "@/lib/bookingViews";
 import { CalendarCheck, CheckCircle2, Plus } from "lucide-react";
 import { BookForPatient } from "@/components/booking/BookForPatient";
 import { ActionButton } from "@/components/ui-kit/ActionButton";
@@ -31,6 +33,7 @@ export const Route = createFileRoute("/lab/bookings/")({
   head: () => ({
     meta: [{ title: "Bookings — Lab Dashboard" }, { name: "robots", content: "noindex" }],
   }),
+  validateSearch: bookingsSearchSchema,
   component: LabBookingsPage,
 });
 
@@ -55,7 +58,9 @@ function formatDate(iso: string | null) {
 function LabBookingsPage() {
   const [orders, setOrders] = useState<LabOrder[]>([]);
   const [phlebotomists, setPhlebotomists] = useState<LabPhlebotomist[]>([]);
-  const [statusFilter, setStatusFilter] = useState("");
+  const view = Route.useSearch();
+  const navigate = useNavigate({ from: "/lab/bookings/" });
+  const [statusFilter, setStatusFilter] = useState(view.status ?? "");
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [rowError, setRowError] = useState<{ id: string; message: string } | null>(null);
@@ -82,7 +87,7 @@ function LabBookingsPage() {
   }
 
   useEffect(() => {
-    load();
+    load(view.status);
     labPhlebotomistsApi.list().then(setPhlebotomists);
   }, []);
 
@@ -90,14 +95,20 @@ function LabBookingsPage() {
     // Cancelling is never a one-click dropdown change: ask for a reason and a confirmation first.
     let note = "";
     if (status === "CANCELLED") {
-      note = window.prompt(`Cancel booking ${order.orderNumber}?\n\nCancellation reason (required):`)?.trim() ?? "";
+      note =
+        window
+          .prompt(`Cancel booking ${order.orderNumber}?\n\nCancellation reason (required):`)
+          ?.trim() ?? "";
       if (!note) return;
       if (!window.confirm(`Cancel booking ${order.orderNumber}? This cannot be undone.`)) return;
     }
     setSavingId(order.id);
     setRowError(null);
     try {
-      const updated = await labOrdersApi.updateStatus(order.id, note ? { status, note } : { status });
+      const updated = await labOrdersApi.updateStatus(
+        order.id,
+        note ? { status, note } : { status },
+      );
       setOrders((prev) => prev.map((o) => (o.id === order.id ? updated : o)));
     } catch (err) {
       setRowError({
@@ -142,7 +153,15 @@ function LabBookingsPage() {
     }
   }
 
-  const { page, setPage, pageCount, paged, total } = usePagedList(orders, PAGE_SIZE, statusFilter);
+  const shownOrders = useMemo(
+    () => orders.filter((o) => matchesBookingView(o, view, "lab")),
+    [orders, view],
+  );
+  const { page, setPage, pageCount, paged, total } = usePagedList(
+    shownOrders,
+    PAGE_SIZE,
+    `${statusFilter}|${view.view}|${view.from}|${view.to}`,
+  );
 
   return (
     <LabLayout activePath="/lab/bookings">
@@ -161,6 +180,10 @@ function LabBookingsPage() {
               onChange={(e) => {
                 setStatusFilter(e.target.value);
                 load(e.target.value || undefined);
+                void navigate({
+                  search: (prev) => ({ ...prev, status: e.target.value || undefined }),
+                  replace: true,
+                });
               }}
               className="h-11 rounded-xl border border-border bg-card px-3 text-sm font-semibold shadow-sm focus:outline-none"
             >
@@ -215,6 +238,17 @@ function LabBookingsPage() {
         </div>
       ) : null}
 
+      <BookingViewBanner
+        search={view}
+        count={shownOrders.length}
+        statusLabel={(st) => ORDER_STATUS_META[st as LabOrder["status"]]?.label ?? st}
+        onClear={() => {
+          setStatusFilter("");
+          load();
+          void navigate({ search: {}, replace: true });
+        }}
+      />
+
       <div className="mt-6">
         <TableShell>
           <thead>
@@ -231,7 +265,11 @@ function LabBookingsPage() {
             {loading ? (
               <TableLoadingState colSpan={6} />
             ) : paged.length === 0 ? (
-              <TableEmptyState icon={CalendarCheck} message="No bookings yet." colSpan={6} />
+              <TableEmptyState
+                icon={CalendarCheck}
+                message={orders.length ? "No bookings match." : "No bookings yet."}
+                colSpan={6}
+              />
             ) : (
               paged.map((o) => (
                 <tr key={o.id} className="transition-colors hover:bg-muted/40">
@@ -309,7 +347,10 @@ function LabBookingsPage() {
                       ) : null}
                       {STATUS_OPTIONS.filter(
                         // "Cancelled" only while the booking can still be cancelled (before collection).
-                        (s) => s !== "CANCELLED" || o.status === "CANCELLED" || isCancellableStatus(o.status),
+                        (s) =>
+                          s !== "CANCELLED" ||
+                          o.status === "CANCELLED" ||
+                          isCancellableStatus(o.status),
                       ).map((s) => (
                         <option key={s} value={s}>
                           {ORDER_STATUS_META[s].label}
