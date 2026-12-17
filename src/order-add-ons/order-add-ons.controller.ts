@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { PhlebotomistAuthGuard } from '../auth/phlebotomist-auth.guard.js';
 import { RequestAddOnDto } from './dto/request-add-on.dto.js';
@@ -45,5 +45,17 @@ export class PhlebotomistOrderAddOnsController {
   @Post(':addOnId/cancel')
   cancel(@Req() req: any, @Param('orderId') orderId: string, @Param('addOnId') addOnId: string) {
     return this.addOns.cancelByPhlebotomist(req.phlebotomist.phlebotomistId, orderId, addOnId);
+  }
+}
+
+// Phlebotomist app → "Add tests": only what the booking's lab offers, at the booking city's price (?q= to search).
+@Controller('phlebotomist/orders/:orderId/addable-tests')
+@UseGuards(PhlebotomistAuthGuard)
+export class PhlebotomistAddableTestsController {
+  constructor(private readonly addOns: OrderAddOnsService) {}
+
+  @Get()
+  list(@Req() req: any, @Param('orderId') orderId: string, @Query('q') q?: string) {
+    return this.addOns.addableForPhlebotomist(req.phlebotomist.phlebotomistId, orderId, q);
   }
 }

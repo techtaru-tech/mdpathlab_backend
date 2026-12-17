@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
 import { LabsModule } from '../labs/labs.module.js';
+import { CatalogueModule } from '../catalogue/catalogue.module.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
 import { OrdersModule } from '../orders/orders.module.js';
 import { MailModule } from '../mail/mail.module.js';
@@ -12,7 +13,7 @@ import { LabAuthModule } from '../lab-auth/lab-auth.module.js';
 import { HomeVisitsService } from './home-visits.service.js';
 
 @Module({
-  imports: [AuthModule, LabAuthModule, LabsModule, NotificationsModule, OrdersModule, MailModule, SmsModule, WalletModule],
+  imports: [AuthModule, CatalogueModule, LabAuthModule, LabsModule, NotificationsModule, OrdersModule, MailModule, SmsModule, WalletModule],
   controllers: [HomeVisitsController, PhlebotomistHomeVisitsController, LabHomeVisitsController],
   providers: [HomeVisitsService],
   exports: [HomeVisitsService],

@@ -3,6 +3,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import type { HomeVisitStatus, HomeVisitWindow, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { LabsService } from '../labs/labs.service.js';
+import { CatalogueService } from '../catalogue/catalogue.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { OrdersService } from '../orders/orders.service.js';
 import { MailService } from '../mail/mail.service.js';
@@ -53,6 +54,7 @@ export class HomeVisitsService {
     private readonly mail: MailService,
     private readonly sms: SmsService,
     private readonly wallet: WalletService,
+    private readonly catalogue: CatalogueService,
   ) {}
 
   /**
@@ -622,6 +624,19 @@ export class HomeVisitsService {
     await this.requireOwnVisit(phlebotomistId, id);
     const { customer: _customer, ...visit } = await this.setStatus(id, status, { reason });
     return visit;
+  }
+
+  /**
+   * What the phlebotomist can add at this visit. The booking goes to a lab serving the visit's pincode that does
+   * every test in it, so the list is one such lab's tests: the lab the visit was routed to when it still serves the
+   * pincode, otherwise the first one that does. Prices are the visit city's.
+   */
+  async phlebotomistAddable(phlebotomistId: string, id: string, q?: string) {
+    const row = await this.requireOwnVisit(phlebotomistId, id);
+    const labs = await this.prisma.lab.findMany({ where: { status: 'ACTIVE', servicePincodes: { has: row.pincode } }, select: { id: true } });
+    const lab = labs.find((l) => l.id === row.labId) ?? labs[0];
+    if (!lab) return { items: [] };
+    return this.catalogue.addableItems({ labId: lab.id, city: row.city, q });
   }
 
   async phlebotomistAddItems(phlebotomistId: string, id: string, items: { itemType: 'PARAMETER' | 'PROFILE' | 'PACKAGE' | 'RADIOLOGY'; itemId: string }[]) {

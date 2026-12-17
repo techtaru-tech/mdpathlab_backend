@@ -142,6 +142,17 @@ export class OrderAddOnsService {
     return this.serialize(created);
   }
 
+  /** What this phlebotomist can add to the booking: only what its lab offers, at the booking city's price. */
+  async addableForPhlebotomist(phlebotomistId: string, orderId: string, q?: string) {
+    const order = await this.requireOwnOrder(phlebotomistId, orderId);
+    return this.catalogue.addableItems({
+      labId: order.labId,
+      city: order.address?.city ?? undefined,
+      exclude: order.items.map((i) => `${i.itemType}:${i.itemId}`),
+      q,
+    });
+  }
+
   async cancelByPhlebotomist(phlebotomistId: string, orderId: string, addOnId: string) {
     await this.requireOwnOrder(phlebotomistId, orderId);
     const claimed = await this.prisma.orderAddOn.updateMany({

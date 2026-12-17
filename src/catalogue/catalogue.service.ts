@@ -394,6 +394,37 @@ export class CatalogueService {
     });
   }
 
+  /**
+   * Tests and packages a phlebotomist can add to a booking / home visit: only what `labId` offers (any item when
+   * there is no lab), at the city's price, minus what the booking already has. `id` + `itemType` are exactly what
+   * the add APIs take, so nothing picked from this list is refused for "not offered by the lab".
+   */
+  async addableItems(opts: { labId: string | null; city?: string | undefined; exclude?: string[]; q?: string | undefined }) {
+    const [tests, packages, offered] = await Promise.all([
+      this.listTests(opts.city),
+      this.listPackages(opts.city),
+      opts.labId
+        ? this.prisma.labCatalogueItem.findMany({ where: { labId: opts.labId }, select: { itemType: true, itemId: true } })
+        : Promise.resolve(null),
+    ]);
+    const offeredKeys = offered ? new Set(offered.map((o) => `${o.itemType}:${o.itemId}`)) : null;
+    const skip = new Set(opts.exclude ?? []);
+    const rows = [
+      ...tests.map((t) => ({
+        id: t.id,
+        itemType: t.itemType as 'PARAMETER' | 'PROFILE',
+        name: t.name,
+        code: t.testCode ?? null,
+        price: t.price,
+        mrp: t.mrp,
+        parameterCount: t.displayParameterCount ?? (t.itemType === 'PARAMETER' ? 1 : 0),
+      })),
+      ...packages.map((p) => ({ id: p.id, itemType: 'PACKAGE' as const, name: p.name, code: null as string | null, price: p.price, mrp: p.mrp, parameterCount: p.parameterCount })),
+    ].filter((r) => (!offeredKeys || offeredKeys.has(`${r.itemType}:${r.id}`)) && !skip.has(`${r.itemType}:${r.id}`));
+    const found = opts.q?.trim() ? rankBySearch(rows, opts.q, (r) => ({ title: r.name, code: r.code })) : rows.sort((a, b) => a.name.localeCompare(b.name));
+    return { items: found.slice(0, 200).map(({ code: _code, ...r }) => r) };
+  }
+
   async listPackages(cityId?: string) {
     const [packages, cityPrices] = await Promise.all([
       this.prisma.package.findMany({

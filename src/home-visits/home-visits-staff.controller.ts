@@ -25,6 +25,12 @@ export class PhlebotomistHomeVisitsController {
     return this.homeVisits.phlebotomistList(req.phlebotomist.phlebotomistId, scope);
   }
 
+  // Tests / packages the phlebotomist can add at this visit (?q= to search).
+  @Get(':id/addable-tests')
+  addable(@Req() req: any, @Param('id') id: string, @Query('q') q?: string) {
+    return this.homeVisits.phlebotomistAddable(req.phlebotomist.phlebotomistId, id, q);
+  }
+
   @Get(':id')
   getOne(@Req() req: any, @Param('id') id: string) {
     return this.homeVisits.phlebotomistGet(req.phlebotomist.phlebotomistId, id);
