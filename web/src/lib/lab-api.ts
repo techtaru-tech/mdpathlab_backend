@@ -509,6 +509,14 @@ async function fetchLabPdf(path: string): Promise<Blob> {
   return res.blob();
 }
 
+/** Booking → patient's payment history (only this lab's bookings). */
+export const labPatientPaymentsApi: import("@/components/admin/PatientPayments").PatientPaymentsApi = {
+  forPatient: (patientId, page) =>
+    request(`/lab/patients/${patientId}/receipts?page=${page}&limit=20`, labAuthed()),
+  ...pdfActions((id, inline) => fetchLabPdf(`/lab/receipts/${id}/pdf${inline ? "?disposition=inline" : ""}`)),
+  bookingPath: "/lab/bookings/$orderId",
+};
+
 export const labReceiptsApi: import("@/components/admin/OrderReceipts").OrderReceiptsApi = {
   list: (orderId) => request(`/lab/orders/${orderId}/receipts`, labAuthed()),
   recordPayment: (orderId, mode, amount) =>

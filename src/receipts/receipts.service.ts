@@ -259,8 +259,9 @@ export class ReceiptsService {
   }
 
   /** The patient's payment history: every payment on every booking, newest first. */
-  async listForUser(userId: string, page = 1, limit = 20) {
-    const where = { userId };
+  /** `labId` given = only payments on that lab's bookings (lab portal). */
+  async listForUser(userId: string, page = 1, limit = 20, labId?: string) {
+    const where = { userId, ...(labId ? { order: { labId } } : {}) };
     const [items, total, sum] = await Promise.all([
       this.prisma.paymentReceipt.findMany({ where, orderBy: [{ paidAt: 'desc' }, { receiptNumber: 'desc' }], skip: (page - 1) * limit, take: limit, select: RECEIPT_SELECT }),
       this.prisma.paymentReceipt.count({ where }),

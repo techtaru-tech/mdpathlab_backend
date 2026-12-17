@@ -1,7 +1,8 @@
 import { OrderTubesList } from "@/components/OrderTubesList";
 import { useEffect, useState } from "react";
 import { OrderReceipts } from "@/components/admin/OrderReceipts";
-import { labReceiptsApi } from "@/lib/lab-api";
+import { labPatientPaymentsApi, labReceiptsApi } from "@/lib/lab-api";
+import { PatientPayments } from "@/components/admin/PatientPayments";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, Check, FileText, Upload } from "lucide-react";
 import { LabLayout } from "@/components/lab/LabLayout";
@@ -363,6 +364,12 @@ function LabBookingDetailPage() {
                 : "Go Green — digital report only"}
             </p>
             <OrderReceipts order={order} onPaymentRecorded={load} api={labReceiptsApi} />
+            <details className="mt-4 rounded-xl border border-border p-3">
+              <summary className="cursor-pointer text-sm font-bold">Patient's payment history</summary>
+              <div className="mt-2 overflow-x-auto">
+                <PatientPayments key={order.user.id} patientId={order.user.id} api={labPatientPaymentsApi} />
+              </div>
+            </details>
           </div>
 
           <div className="rounded-2xl border border-border bg-card p-6">

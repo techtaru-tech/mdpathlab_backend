@@ -256,6 +256,12 @@ export class LabReceiptsController {
     return this.receipts.collectionDue(id);
   }
 
+  /** A patient's payment history — only payments on this lab's bookings. */
+  @Get('patients/:id/receipts')
+  forPatient(@Req() req: any, @Param('id') id: string, @Query() q: PageQueryDto) {
+    return this.receipts.listForUser(id, q.page ?? 1, q.limit ?? 20, req.lab.labId);
+  }
+
   @Get('receipts/:id/pdf')
   async pdf(@Req() req: any, @Param('id') id: string, @Query() q: PdfQueryDto) {
     await this.ownReceipt(req, id);
