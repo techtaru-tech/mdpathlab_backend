@@ -199,7 +199,8 @@ export class SmsService {
     const contentId = this.config.get<string>(template.env);
     if (!this.isConfigured()) throw new SmsSendError('SMS gateway is not configured on the server');
     if (!contentId) throw new SmsSendError(`The receipt SMS template is not registered yet (${template.env} is not set)`);
-    const vars = [d.amount.toLocaleString('en-IN'), d.orderNumber, d.receiptNumber].map(fit);
+    // DLT {#num#}: digits only, no thousands comma.
+    const vars = [String(Math.round(d.amount)), d.orderNumber, d.receiptNumber].map(fit);
     let i = 0;
     const text = template.text.replace(/\{#var#\}/g, () => vars[i++] ?? '');
     await this.send(phone, text, contentId, this.config.get<string>('SMS_ORDER_SENDER_ID') || ORDER_SENDER_DEFAULT);
