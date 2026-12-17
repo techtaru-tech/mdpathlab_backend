@@ -84,4 +84,8 @@ export class UpsertProfileDto {
   @ValidateNested({ each: true })
   @Type(() => CityPriceDto)
   cityPrices?: CityPriceDto[];
+  // Sample tubes, e.g. [{ tubeType: "EDTA", quantity: 1 }] — checked and merged by parseTubesInput().
+  @IsOptional()
+  @IsArray()
+  tubes?: { tubeType: string; quantity: number }[];
 }

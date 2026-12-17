@@ -35,6 +35,7 @@ import { CareersModule } from './careers/careers.module.js';
 import { LabsModule } from './labs/labs.module.js';
 import { PincodeNotifyModule } from './pincode-notify/pincode-notify.module.js';
 import { HomeVisitsModule } from './home-visits/home-visits.module.js';
+import { OrderTubesModule } from './order-tubes/order-tubes.module.js';
 import { MailModule } from './mail/mail.module.js';
 import { LabAuthModule } from './lab-auth/lab-auth.module.js';
 import { LabModule } from './lab/lab.module.js';
@@ -84,6 +85,7 @@ import { ReceiptsModule } from './receipts/receipts.module.js';
     LabsModule,
     PincodeNotifyModule,
     HomeVisitsModule,
+    OrderTubesModule,
     MailModule,
     LabAuthModule,
     LabModule,

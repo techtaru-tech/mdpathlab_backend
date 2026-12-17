@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { BookingViewBanner } from "@/components/BookingViewBanner";
 import { bookingsSearchSchema, matchesBookingView } from "@/lib/bookingViews";
-import { CalendarCheck, CheckCircle2, Plus } from "lucide-react";
+import { CalendarCheck, CheckCircle2, Plus, ScanLine } from "lucide-react";
 import { BookForPatient } from "@/components/booking/BookForPatient";
 import { ActionButton } from "@/components/ui-kit/ActionButton";
 import { LabLayout } from "@/components/lab/LabLayout";
@@ -61,6 +61,22 @@ function LabBookingsPage() {
   const view = Route.useSearch();
   const navigate = useNavigate({ from: "/lab/bookings/" });
   const [statusFilter, setStatusFilter] = useState(view.status ?? "");
+  const [tubeLabel, setTubeLabel] = useState("");
+  const [tubeError, setTubeError] = useState("");
+
+  // A scanned tube barcode → that booking's page.
+  async function findTube(e: React.FormEvent) {
+    e.preventDefault();
+    const label = tubeLabel.trim();
+    if (!label) return;
+    setTubeError("");
+    try {
+      const { order } = await labOrdersApi.tubeByLabel(label);
+      void navigate({ to: "/lab/bookings/$orderId", params: { orderId: order.id } });
+    } catch {
+      setTubeError(`No booking of your lab has a tube labelled "${label}"`);
+    }
+  }
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [rowError, setRowError] = useState<{ id: string; message: string } | null>(null);
@@ -170,6 +186,16 @@ function LabBookingsPage() {
         description={`${orders.length} booking${orders.length === 1 ? "" : "s"} assigned to your lab`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <form onSubmit={findTube} className="flex h-11 items-center gap-2 rounded-xl border border-border bg-card px-3 shadow-sm">
+              <ScanLine className="h-4 w-4 shrink-0 text-primary" />
+              <input
+                value={tubeLabel}
+                onChange={(e) => setTubeLabel(e.target.value)}
+                placeholder="Scan tube label…"
+                aria-label="Find a booking by tube label"
+                className="w-36 bg-transparent text-sm focus:outline-none"
+              />
+            </form>
             {!creating ? (
               <ActionButton variant="navy" onClick={openCreate}>
                 <Plus className="h-4 w-4" /> Create booking
@@ -237,6 +263,8 @@ function LabBookingsPage() {
           />
         </div>
       ) : null}
+
+      {tubeError ? <p className="mt-4 rounded-xl bg-destructive/10 p-3 text-sm font-semibold text-destructive">{tubeError}</p> : null}
 
       <BookingViewBanner
         search={view}

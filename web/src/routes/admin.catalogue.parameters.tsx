@@ -1,3 +1,4 @@
+import { TubesEditor } from "@/components/admin/TubesEditor";
 import { useEffect, useState } from "react";
 import { BoldInput } from "@/components/admin/BoldInput";
 import { createFileRoute } from "@tanstack/react-router";
@@ -85,6 +86,7 @@ function AdminParametersPage() {
     commission.begin(p.id);
     setForm({
       name: p.nameRich ?? p.name,
+      tubes: p.tubes ?? [],
       code: p.code ?? "",
       slug: p.slug,
       categoryId: p.categoryId ?? "",
@@ -247,6 +249,7 @@ function AdminParametersPage() {
             <span>Short description (optional) <span className="font-normal text-muted-foreground">(select words + Ctrl+B = bold on website)</span></span>
             <BoldInput value={form.shortDescription ?? ""} onChange={(v) => setForm((f) => ({ ...f, shortDescription: v }))} placeholder="Short description (optional)" />
           </label>
+          <TubesEditor value={form.tubes ?? []} onChange={(v) => setForm((f) => ({ ...f, tubes: v }))} emptyHint="None set — the phlebotomist adds tubes by hand." />
           <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
             MRP (₹)
             <input

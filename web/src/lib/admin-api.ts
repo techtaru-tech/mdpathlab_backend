@@ -389,6 +389,9 @@ export type AdminEditBookingInput = {
 };
 
 export const adminOrdersApi = {
+  tubes: (id: string) => request<import("@/components/OrderTubesList").OrderTubesResponse>(`/admin/orders/${id}/tubes`, adminAuthed()),
+  tubeByLabel: (label: string) =>
+    request<{ order: { id: string; orderNumber: string; status: string } }>(`/admin/tubes/${encodeURIComponent(label)}`, adminAuthed()),
   referrers: () => request<import("@/components/booking/ReferrerPicker").Referrer[]>("/admin/orders/referrers", adminAuthed()),
   list: (status?: string) => request<AdminOrder[]>(`/admin/orders${status ? `?status=${status}` : ""}`, adminAuthed()),
   get: (id: string) => request<AdminOrder>(`/admin/orders/${id}`, adminAuthed()),
@@ -928,6 +931,7 @@ export const adminCategoriesApi = {
 export type CityPriceRow = { cityId: string; mrp: number; price: number };
 
 export type AdminParameter = {
+  tubes?: { tubeType: string; quantity: number }[] | undefined;
   id: string;
   name: string;
   nameRich?: string | null;
@@ -952,6 +956,7 @@ export type AdminParameter = {
 };
 
 export type ParameterFormDto = {
+  tubes?: { tubeType: string; quantity: number }[] | undefined;
   name: string;
   code?: string | null | undefined;
   slug?: string | undefined;
@@ -1025,6 +1030,7 @@ export const adminParametersApi = {
 export type AdminProfileParameter = { parameterId: string; parameter: AdminParameter };
 
 export type AdminTest = {
+  tubes?: { tubeType: string; quantity: number }[] | undefined;
   id: string;
   testCode: string;
   name: string;
@@ -1049,6 +1055,7 @@ export type AdminTest = {
 };
 
 export type TestFormDto = {
+  tubes?: { tubeType: string; quantity: number }[] | undefined;
   testCode: string;
   name: string;
   slug?: string | undefined;
@@ -1133,6 +1140,7 @@ export const adminRadiologyApi = {
 export type AdminPackageItem = { itemType: "PARAMETER" | "PROFILE"; parameter: AdminParameter | null; profile: AdminTest | null };
 
 export type AdminPackage = {
+  tubes?: { tubeType: string; quantity: number }[] | undefined;
   id: string;
   name: string;
   nameRich?: string | null;
@@ -1156,6 +1164,7 @@ export type AdminPackage = {
 };
 
 export type PackageFormDto = {
+  tubes?: { tubeType: string; quantity: number }[] | undefined;
   name: string;
   slug?: string | undefined;
   subtitle?: string | null | undefined;

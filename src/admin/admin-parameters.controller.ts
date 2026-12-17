@@ -1,5 +1,6 @@
 import { BadRequestException, Body, Controller, Delete, Get, Param, Patch, Post, Query, Res, UseGuards, UseInterceptors, UploadedFile } from '@nestjs/common';
 import { splitRichFields } from '../common/rich-text.js';
+import { parseTubesInput } from '../order-tubes/tubes.js';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
 import type { Response } from 'express';
@@ -75,6 +76,7 @@ export class AdminParametersController {
   @Post()
   async create(@Body() dto: UpsertParameterDto) {
     splitRichFields(dto, RICH);
+    if (dto.tubes !== undefined) dto.tubes = parseTubesInput(dto.tubes);
     this.validation.assertPricing(dto.mrp, dto.price);
     await this.validation.assertCategoryExists(dto.categoryId);
     await this.validation.assertCityPrices(dto.cityPrices);
@@ -96,6 +98,7 @@ export class AdminParametersController {
   @Patch(':id')
   async update(@Param('id') id: string, @Body() dto: UpsertParameterDto) {
     splitRichFields(dto, RICH);
+    if (dto.tubes !== undefined) dto.tubes = parseTubesInput(dto.tubes);
     this.validation.assertPricing(dto.mrp, dto.price);
     await this.validation.assertCategoryExists(dto.categoryId);
     await this.validation.assertCityPrices(dto.cityPrices);

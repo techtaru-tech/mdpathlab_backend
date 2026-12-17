@@ -146,6 +146,9 @@ export type AvailablePhlebotomist = {
 };
 
 export const labOrdersApi = {
+  tubes: (id: string) => request<import("@/components/OrderTubesList").OrderTubesResponse>(`/lab/orders/${id}/tubes`, labAuthed()),
+  tubeByLabel: (label: string) =>
+    request<{ order: { id: string; orderNumber: string; status: string } }>(`/lab/tubes/${encodeURIComponent(label)}`, labAuthed()),
   list: (status?: string) =>
     request<LabOrder[]>(`/lab/orders${status ? `?status=${status}` : ""}`, labAuthed()),
   get: (id: string) => request<LabOrder>(`/lab/orders/${id}`, labAuthed()),

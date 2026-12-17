@@ -279,6 +279,9 @@ model Parameter {
   packageItems    PackageItem[]
   labResultValues LabResultValue[]
 
+  // Sample tubes this item needs, e.g. [{"tubeType":"EDTA","quantity":1}] (admin → catalogue). Seeds a booking's tubes.
+  tubes Json @default("[]")
+
   @@map("parameters")
 }
 
@@ -319,6 +322,9 @@ model Profile {
 
   parameters   ProfileParameter[]
   packageItems PackageItem[]
+
+  // Sample tubes this item needs, e.g. [{"tubeType":"EDTA","quantity":1}] (admin → catalogue). Seeds a booking's tubes.
+  tubes Json @default("[]")
 
   @@map("profiles")
 }
@@ -367,26 +373,26 @@ model ProfileParameter {
 
 // A health package bundling profiles and/or parameters (e.g. Full Body Checkup).
 model Package {
-  id                    String          @id @default(cuid())
+  id                    String                @id @default(cuid())
   seasonalItems         SeasonalSectionItem[]
   name                  String
   // Same text with **bold** marks from admin (Ctrl+B) for the website; null = no bold. The plain field stays mark-free.
   nameRich              String?
-  slug                  String          @unique
+  slug                  String                @unique
   imageUrl              String?
   subtitle              String?
   subtitleRich          String?
   mrp                   Int
   price                 Int
   reportTimeHours       Int
-  fastingRequired       Boolean         @default(false)
+  fastingRequired       Boolean               @default(false)
   fastingHours          Int?
   bestFor               String?
   badge                 String?
   // Marketing bullet points shown on cards/detail pages — admin-curated, not derived from `items`.
-  highlights            String[]        @default([])
-  isFeatured            Boolean         @default(false)
-  status                CatalogueStatus @default(ACTIVE)
+  highlights            String[]              @default([])
+  isFeatured            Boolean               @default(false)
+  status                CatalogueStatus       @default(ACTIVE)
   // Placeholder count shown until real included-item data lands (client's Test/Package CSV) and
   // `items` below is properly populated — never fabricate PackageItem links to guess at this.
   displayParameterCount Int?
@@ -394,11 +400,14 @@ model Package {
   // package with no category just never appears there (it still shows everywhere else it always
   // has, e.g. /packages).
   categoryId            String?
-  category              Category?       @relation(fields: [categoryId], references: [id])
-  createdAt             DateTime        @default(now())
-  updatedAt             DateTime        @updatedAt
+  category              Category?             @relation(fields: [categoryId], references: [id])
+  createdAt             DateTime              @default(now())
+  updatedAt             DateTime              @updatedAt
 
   items PackageItem[]
+
+  // Its own tube list; empty = the tubes of the tests in it, same tube types merged.
+  tubes Json @default("[]")
 
   @@map("packages")
 }
@@ -1088,6 +1097,8 @@ model Order {
   // Photos the phlebotomist takes of the collected samples, for admin verification.
   samplePhotos          OrderSamplePhoto[]
 
+  tubes OrderTube[]
+
   @@map("orders")
 }
 
@@ -1149,6 +1160,10 @@ model OrderItem {
   // The commission rate this line had when it was booked (written by the commission job, not the booking path).
   commissionRate OrderItemCommissionRate?
 
+  // When this line's default tubes were added to the booking (once; a tube the phlebotomist removes stays removed).
+  tubesSeededAt DateTime?
+  tubes         OrderTubeItem[]
+
   @@map("order_items")
 }
 
@@ -1180,6 +1195,35 @@ model OrderSample {
   collectedAt DateTime?
 
   @@map("order_samples")
+}
+
+// A sample tube of a booking: one tube can serve several tests (CBC + HbA1c in one EDTA) and one package needs
+// several tubes. The phlebotomist app fills these in (type, count, barcode label) and marks each collected; the
+// lab matches a received tube by its label. Replaces the per-test OrderSample (kept for old app versions).
+model OrderTube {
+  id          String          @id @default(cuid())
+  orderId     String
+  order       Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  tubeType    String
+  quantity    Int             @default(1)
+  label       String?         @unique
+  collectedAt DateTime?
+  createdAt   DateTime        @default(now())
+  items       OrderTubeItem[]
+
+  @@index([orderId])
+  @@map("order_tubes")
+}
+
+model OrderTubeItem {
+  tubeId      String
+  tube        OrderTube @relation(fields: [tubeId], references: [id], onDelete: Cascade)
+  orderItemId String
+  orderItem   OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+
+  @@id([tubeId, orderItemId])
+  @@index([orderItemId])
+  @@map("order_tube_items")
 }
 
 model OrderStatusLog {
@@ -2631,18 +2675,18 @@ model SeasonalSection {
 }
 
 model SeasonalSectionItem {
-  id        String          @id @default(cuid())
-  sectionId String
-  section   SeasonalSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
-  packageId String
-  package   Package         @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  id           String          @id @default(cuid())
+  sectionId    String
+  section      SeasonalSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  packageId    String
+  package      Package         @relation(fields: [packageId], references: [id], onDelete: Cascade)
   // Card's bold first line (e.g. "Heart"); null = the package's name.
   cardTitle    String?
   // Card's lighter second line (e.g. "Health"); null = the app shows the test count.
   cardSubtitle String?
   // The card's picture (transparent PNG, ~200x200); null = the package's image.
-  imageUrl  String?
-  sortOrder Int             @default(0)
+  imageUrl     String?
+  sortOrder    Int             @default(0)
 
   @@unique([sectionId, packageId])
   @@map("seasonal_section_items")

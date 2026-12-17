@@ -11,6 +11,7 @@ import { NotificationsService } from '../notifications/notifications.service.js'
 import { todayIstDateString } from '../common/ist-time.js';
 import { toPhlebotomistStatusLabel } from './phlebotomist-status.js';
 import { ReceiptsService } from '../receipts/receipts.service.js';
+import { OrderTubesService } from '../order-tubes/order-tubes.service.js';
 
 const ASSIGNMENT_LIST_SELECT = {
   id: true,
@@ -55,6 +56,7 @@ export class PhlebotomistOrdersService {
     private readonly templates: MessageTemplatesService,
     private readonly collectionQr: CollectionQrService,
     private readonly receipts: ReceiptsService,
+    private readonly tubes: OrderTubesService,
   ) {}
 
   /**
@@ -212,12 +214,10 @@ export class PhlebotomistOrdersService {
     if (!order.collectionOtpVerifiedAt) {
       throw new BadRequestException('Verify the patient’s code before marking the sample collected');
     }
-    const items = await this.prisma.orderItem.findMany({ where: { orderId }, include: { sample: true } });
-    const incomplete = items.filter((i) => !i.sample?.collectedAt);
+    // Every test needs at least one collected tube (an old app's per-test "collected" tick also counts).
+    const incomplete = await this.tubes.uncollectedLines(orderId);
     if (incomplete.length > 0) {
-      throw new BadRequestException(
-        `Mark every required sample collected first — missing: ${incomplete.map((i) => i.itemName).join(', ')}`,
-      );
+      throw new BadRequestException(`Mark a collected tube for every test first — missing: ${incomplete.join(', ')}`);
     }
 
     const updated = await this.prisma.order.update({

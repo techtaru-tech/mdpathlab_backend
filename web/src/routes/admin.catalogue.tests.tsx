@@ -1,3 +1,4 @@
+import { TubesEditor } from "@/components/admin/TubesEditor";
 import { useEffect, useMemo, useState } from "react";
 import { BoldInput } from "@/components/admin/BoldInput";
 import { rankBySearch } from "@/lib/search";
@@ -96,6 +97,7 @@ function AdminTestsPage() {
     setForm({
       testCode: t.testCode,
       name: t.nameRich ?? t.name,
+      tubes: t.tubes ?? [],
       slug: t.slug,
       categoryId: t.categoryId ?? "",
       shortDescription: t.shortDescriptionRich ?? t.shortDescription ?? "",
@@ -269,6 +271,7 @@ function AdminTestsPage() {
               className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none font-normal text-foreground"
             />
           </label>
+          <TubesEditor value={form.tubes ?? []} onChange={(v) => setForm((f) => ({ ...f, tubes: v }))} emptyHint="None set — the phlebotomist adds tubes by hand. Set e.g. EDTA × 1 for CBC." />
           <label className="grid gap-1 text-xs font-semibold text-muted-foreground sm:col-span-2">
             <span>Short description (optional) <span className="font-normal text-muted-foreground">(select words + Ctrl+B = bold on website)</span></span>
             <BoldInput value={form.shortDescription ?? ""} onChange={(v) => setForm((f) => ({ ...f, shortDescription: v }))} placeholder="Short description (optional)" />

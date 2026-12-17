@@ -1,3 +1,4 @@
+import { OrderTubesList } from "@/components/OrderTubesList";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
@@ -440,22 +441,8 @@ function AdminBookingDetailPage() {
                 <Field label="Handed over to lab" value={formatDate(order.handedOverAt ?? null)} />
                 <Field label="Received at lab" value={formatDate(order.sampleReceivedAt ?? null)} />
               </div>
-              {order.items.some((i) => i.sample) ? (
-                <div className="mt-4 space-y-1.5">
-                  <p className="text-[11px] font-bold tracking-wide text-muted-foreground uppercase">Tubes</p>
-                  {order.items
-                    .filter((i) => i.sample)
-                    .map((i) => (
-                      <div key={i.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted px-3 py-2 text-xs">
-                        <span className="font-semibold">{i.itemName}</span>
-                        <span className="text-muted-foreground">
-                          {[i.sample!.tubeType, i.sample!.quantity, i.sample!.label].filter(Boolean).join(" · ") || "—"}
-                          {i.sample!.collectedAt ? ` · collected ${formatDate(i.sample!.collectedAt)}` : ""}
-                        </span>
-                      </div>
-                    ))}
-                </div>
-              ) : null}
+              <p className="mt-4 text-[11px] font-bold tracking-wide text-muted-foreground uppercase">Tubes</p>
+              <OrderTubesList load={() => adminOrdersApi.tubes(order.id)} />
               <p className="mt-4 text-[11px] font-bold tracking-wide text-muted-foreground uppercase">Sample photos</p>
               {order.samplePhotos && order.samplePhotos.length > 0 ? (
                 <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4">

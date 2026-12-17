@@ -1,3 +1,4 @@
+import { TubesEditor } from "@/components/admin/TubesEditor";
 import { useEffect, useMemo, useState } from "react";
 import { BoldInput } from "@/components/admin/BoldInput";
 import { rankBySearch } from "@/lib/search";
@@ -105,6 +106,7 @@ function AdminPackagesPage() {
     setEditingId(p.id);
     setForm({
       name: p.nameRich ?? p.name,
+      tubes: p.tubes ?? [],
       slug: p.slug,
       subtitle: p.subtitleRich ?? p.subtitle ?? "",
       mrp: p.mrp,
@@ -267,6 +269,7 @@ function AdminPackagesPage() {
             <span>Subtitle (optional) <span className="font-normal text-muted-foreground">(select words + Ctrl+B = bold on website)</span></span>
             <BoldInput value={form.subtitle ?? ""} onChange={(v) => setForm((f) => ({ ...f, subtitle: v }))} placeholder="Subtitle (optional)" />
           </label>
+          <TubesEditor value={form.tubes ?? []} onChange={(v) => setForm((f) => ({ ...f, tubes: v }))} emptyHint="Empty = the tubes of the tests in this package (same tube types merged). Set tubes here only to override that." />
           <label className="grid gap-1 text-xs font-semibold text-muted-foreground sm:col-span-2">
             Category
             <select

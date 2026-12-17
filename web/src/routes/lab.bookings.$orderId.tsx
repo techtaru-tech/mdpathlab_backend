@@ -1,3 +1,4 @@
+import { OrderTubesList } from "@/components/OrderTubesList";
 import { useEffect, useState } from "react";
 import { OrderReceipts } from "@/components/admin/OrderReceipts";
 import { labReceiptsApi } from "@/lib/lab-api";
@@ -403,6 +404,13 @@ function LabBookingDetailPage() {
                   Mark "Sample Received"
                 </ActionButton>
               )}
+            </div>
+          ) : null}
+
+          {order.collectionType === "HOME" ? (
+            <div className="rounded-2xl border border-border bg-card p-6">
+              <h2 className="text-sm font-extrabold tracking-wide text-muted-foreground uppercase">Sample tubes</h2>
+              <OrderTubesList load={() => labOrdersApi.tubes(order.id)} />
             </div>
           ) : null}
 
