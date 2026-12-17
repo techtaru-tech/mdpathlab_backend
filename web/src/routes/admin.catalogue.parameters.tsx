@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BOLD_HINT, onBoldShortcut } from "@/lib/rich-text";
+import { BoldInput } from "@/components/admin/BoldInput";
 import { createFileRoute } from "@tanstack/react-router";
 import { Beaker, Plus, Search } from "lucide-react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
@@ -216,14 +216,7 @@ function AdminParametersPage() {
         <div className="mt-4 grid gap-3 rounded-2xl border border-border bg-card p-5 shadow-sm sm:grid-cols-2">
           <label className="grid gap-1 text-xs font-semibold text-muted-foreground sm:col-span-2">
             <span>Parameter name <span className="font-normal text-muted-foreground">(select words + Ctrl+B = bold on website)</span></span>
-            <input
-              value={form.name}
-              onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-              onKeyDown={(e) => onBoldShortcut(e, (v) => setForm((f) => ({ ...f, name: v })))}
-              title={BOLD_HINT}
-              placeholder="Name (e.g. Haemoglobin)"
-              className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none font-normal text-foreground"
-            />
+            <BoldInput value={form.name} onChange={(v) => setForm((f) => ({ ...f, name: v }))} placeholder="Name (e.g. Haemoglobin)" />
           </label>
           <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
             Code (optional)
@@ -252,14 +245,7 @@ function AdminParametersPage() {
           </label>
           <label className="grid gap-1 text-xs font-semibold text-muted-foreground sm:col-span-2">
             <span>Short description (optional) <span className="font-normal text-muted-foreground">(select words + Ctrl+B = bold on website)</span></span>
-            <input
-              value={form.shortDescription ?? ""}
-              onChange={(e) => setForm((f) => ({ ...f, shortDescription: e.target.value }))}
-              onKeyDown={(e) => onBoldShortcut(e, (v) => setForm((f) => ({ ...f, shortDescription: v })))}
-              title={BOLD_HINT}
-              placeholder="Short description (optional)"
-              className="h-11 rounded-lg border border-border bg-muted px-3 text-sm focus:outline-none font-normal text-foreground"
-            />
+            <BoldInput value={form.shortDescription ?? ""} onChange={(v) => setForm((f) => ({ ...f, shortDescription: v }))} placeholder="Short description (optional)" />
           </label>
           <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
             MRP (₹)
