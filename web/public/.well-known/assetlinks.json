@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.mdpathlab.mdpathlab",
+      "sha256_cert_fingerprints": [
+        "69:F3:AB:0D:22:F3:C2:BD:27:4D:72:62:39:C6:B9:B6:12:BB:3F:D6:92:46:A0:BB:BF:8B:42:87:4C:AA:FC:BE"
+      ]
+    }
+  }
+]
