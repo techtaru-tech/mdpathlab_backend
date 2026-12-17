@@ -106,6 +106,22 @@ function TestDetail() {
               </p>
             </div>
 
+            {test.parametersCovered?.length ? (
+              <div className="surface-card p-7">
+                <h2 className="text-xl font-extrabold">
+                  Parameters included <span className="text-primary">({test.parametersCovered.length})</span>
+                </h2>
+                <ul className="mt-5 grid gap-3 text-sm sm:grid-cols-2">
+                  {test.parametersCovered.map((p, i) => (
+                    <li key={`${p}-${i}`} className="flex items-start gap-3 font-semibold text-foreground">
+                      <BadgeCheck className="mt-0.5 h-4.5 w-4.5 shrink-0 text-success" />
+                      {p}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+
             <div className="surface-card p-7">
               <h2 className="text-xl font-extrabold">Preparation & sample</h2>
               <ul className="mt-5 space-y-3 text-sm text-muted-foreground">
