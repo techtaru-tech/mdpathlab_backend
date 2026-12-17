@@ -44,6 +44,70 @@ export class ReferralsService {
 
   // ---------------------------------------------------------------- public / patient
 
+  // ---------------------------------------------------------------- app install hand-off
+
+  /**
+   * The /r/:code page on a phone, right before it opens the store. Records the click (for the same-IP fallback)
+   * and returns the store links; the Play link carries the code + click id as its install referrer.
+   */
+  async recordInstallClick(rawCode: string, source: 'LINK' | 'QR', platform: 'android' | 'ios', ip: string | undefined) {
+    const code = normalizeReferralCode(rawCode);
+    const valid = code ? await this.prisma.referralCode.findUnique({ where: { code }, select: { id: true } }) : null;
+    const settings = await this.prisma.siteSetting.findFirst({ select: { playStoreUrl: true, appStoreUrl: true } });
+    if (!code || !valid) return { valid: false as const, playStoreUrl: settings?.playStoreUrl ?? null, appStoreUrl: settings?.appStoreUrl ?? null };
+    const click = await this.prisma.referralInstallClick.create({ data: { code, source, platform, ipHash: this.ipHash(ip) } });
+    const token = `mdref=${code}&src=${source === 'QR' ? 'qr' : 'link'}&t=${click.id}`;
+    let playStoreUrl = settings?.playStoreUrl ?? null;
+    if (playStoreUrl) {
+      const u = new URL(playStoreUrl);
+      u.searchParams.set('referrer', token);
+      playStoreUrl = u.toString();
+    }
+    return { valid: true as const, token: click.id, clipboardText: `MDREF:${code}:${click.id}`, playStoreUrl, appStoreUrl: settings?.appStoreUrl ?? null };
+  }
+
+  /**
+   * Called by the app once after the first login. Finds the referral from (1) the Play install referrer, (2) the
+   * iOS clipboard text, or (3) an unclaimed click from the same IP + platform in the last 24h — then runs the normal
+   * claim, so every rule (one lifetime referral, self-referral, existing customer…) still applies.
+   */
+  async claimInstall(userId: string, input: { installReferrer?: string; clipboard?: string; platform?: 'android' | 'ios' }, ip: string | undefined) {
+    const parse = (text: string | undefined) => {
+      if (!text) return null;
+      const decoded = (() => { try { return decodeURIComponent(text); } catch { return text; } })();
+      const code = /MD[23456789ABCDEFGHJKMNPQRSTVWXYZ]{8}/.exec(decoded.toUpperCase())?.[0];
+      if (!code) return null;
+      const token = /(?:[?&]t=|MDREF:[A-Z0-9]+:)([a-z0-9]{20,40})/i.exec(decoded)?.[1] ?? null;
+      const src: 'QR' | 'LINK' = /src=qr/i.test(decoded) ? 'QR' : 'LINK';
+      return { code, token, src };
+    };
+    let found = parse(input.installReferrer) ?? parse(input.clipboard);
+    let clickId: string | null = null;
+    if (found?.token) {
+      const click = await this.prisma.referralInstallClick.findUnique({ where: { id: found.token } });
+      if (click && click.code === found.code && !click.claimedAt) {
+        clickId = click.id;
+        found = { ...found, src: click.source === 'QR' ? 'QR' : 'LINK' };
+      }
+    }
+    if (!found) {
+      const ipHash = this.ipHash(ip);
+      if (!ipHash) return { status: 'NONE' as const };
+      const click = await this.prisma.referralInstallClick.findFirst({
+        where: { ipHash, claimedAt: null, createdAt: { gte: new Date(Date.now() - 24 * 3600_000) }, ...(input.platform ? { platform: input.platform } : {}) },
+        orderBy: { createdAt: 'desc' },
+      });
+      if (!click) return { status: 'NONE' as const };
+      clickId = click.id;
+      found = { code: click.code, token: click.id, src: click.source === 'QR' ? 'QR' : 'LINK' };
+    }
+    const res = await this.claim(userId, found.code, found.src, undefined, ip);
+    if (clickId) {
+      await this.prisma.referralInstallClick.updateMany({ where: { id: clickId, claimedAt: null }, data: { claimedAt: new Date(), claimedByUserId: userId } });
+    }
+    return res;
+  }
+
   /** What the /r/:code page shows. Every failure looks the same, so codes cannot be probed for partner status. */
   async lookup(rawCode: string) {
     const code = normalizeReferralCode(rawCode);

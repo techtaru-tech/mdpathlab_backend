@@ -5,7 +5,7 @@ import { PartnersEnabledGuard } from '../partners/partners-feature.js';
 import { PartnerAuthGuard, type PartnerTokenPayload } from '../partners/partner-auth.guard.js';
 import { ReferralsEnabledGuard } from './referrals-feature.js';
 import { ReferralsService } from './referrals.service.js';
-import { ClaimReferralDto } from './dto/referral.dto.js';
+import { ClaimInstallDto, ClaimReferralDto, ReferralClickDto } from './dto/referral.dto.js';
 
 /** What the /r/:code page asks. Public; every failure looks the same. 404 while referrals are switched off. */
 @Controller('referrals')
@@ -17,6 +17,13 @@ export class ReferralsPublicController {
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
   lookup(@Param('code') code: string) {
     return this.referrals.lookup(code);
+  }
+
+  /** Phone opened the link: record it and get the store links (Play link carries the install referrer). */
+  @Post(':code/click')
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  click(@Param('code') code: string, @Body() dto: ReferralClickDto, @Req() req: { ip?: string }) {
+    return this.referrals.recordInstallClick(code, dto.source ?? 'LINK', dto.platform, req.ip);
   }
 }
 
@@ -35,6 +42,13 @@ export class PatientReferralController {
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   claim(@Req() req: { user: { sub: string }; ip?: string }, @Body() dto: ClaimReferralDto) {
     return this.referrals.claim(req.user.sub, dto.code, dto.source ?? 'LINK', dto.capturedAt, req.ip);
+  }
+
+  /** App, once after first login: link the referral the person came in with (install referrer / clipboard / IP). */
+  @Post('claim-install')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  claimInstall(@Req() req: { user: { sub: string }; ip?: string }, @Body() dto: ClaimInstallDto) {
+    return this.referrals.claimInstall(req.user.sub, dto, req.ip);
   }
 }
 

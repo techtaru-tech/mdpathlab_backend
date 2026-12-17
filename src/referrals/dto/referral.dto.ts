@@ -52,3 +52,30 @@ export class SetReferralEnabledDto {
   @IsBoolean()
   enabled!: boolean;
 }
+
+/** The /r/:code page on a phone, just before it opens the store. */
+export class ReferralClickDto {
+  @IsOptional()
+  @IsIn(['LINK', 'QR'])
+  source?: 'LINK' | 'QR';
+
+  @IsIn(['android', 'ios'])
+  platform!: 'android' | 'ios';
+}
+
+/** The app, right after the first login: whatever it found (Play install referrer string / iOS clipboard text). */
+export class ClaimInstallDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  installReferrer?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  clipboard?: string;
+
+  @IsOptional()
+  @IsIn(['android', 'ios'])
+  platform?: 'android' | 'ios';
+}

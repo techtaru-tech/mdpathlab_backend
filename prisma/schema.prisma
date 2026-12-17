@@ -2715,3 +2715,19 @@ model HomeTheme {
   @@index([isActive, startDate, endDate])
   @@map("home_themes")
 }
+
+/// A referral link / QR opened on a phone, just before we sent the person to the Play Store / App Store. The app
+/// claims it after install (Play install-referrer token, iOS clipboard token, or same-IP fallback within 24h).
+model ReferralInstallClick {
+  id              String    @id @default(cuid())
+  code            String
+  source          String
+  platform        String
+  ipHash          String?
+  claimedAt       DateTime?
+  claimedByUserId String?
+  createdAt       DateTime  @default(now())
+
+  @@index([ipHash, platform, createdAt])
+  @@map("referral_install_clicks")
+}

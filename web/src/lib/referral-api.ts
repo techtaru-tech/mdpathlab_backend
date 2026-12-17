@@ -38,6 +38,11 @@ export const referralApi = {
       { method: "POST", body: JSON.stringify({ code, source, ...(capturedAt ? { capturedAt } : {}) }) },
       true,
     ),
+  click: (code: string, source: "LINK" | "QR", platform: "android" | "ios") =>
+    request<
+      | { valid: true; token: string; clipboardText: string; playStoreUrl: string | null; appStoreUrl: string | null }
+      | { valid: false; playStoreUrl: string | null; appStoreUrl: string | null }
+    >(`/referrals/${encodeURIComponent(code)}/click`, { method: "POST", body: JSON.stringify({ source, platform }) }),
   mine: () =>
     request<{ referral: { partner: ReferralPartnerPublic; boundAt: string; status: "ACTIVE" | "DISPUTED" } | null }>("/me/referral", {}, true),
 };
@@ -80,3 +85,12 @@ export const pendingReferral = {
 };
 
 export const partnerTitle = (p: ReferralPartnerPublic) => p.displayName || (p.type === "CLINIC" ? "your clinic" : "your doctor");
+
+/** Which phone store this browser should go to, if any. */
+export function mobilePlatform(): "android" | "ios" | null {
+  if (typeof navigator === "undefined") return null;
+  const ua = navigator.userAgent;
+  if (/android/i.test(ua)) return "android";
+  if (/iphone|ipad|ipod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return "ios";
+  return null;
+}

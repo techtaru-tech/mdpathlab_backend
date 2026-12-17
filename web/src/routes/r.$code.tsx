@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { z } from "zod";
-import { Check, Stethoscope } from "lucide-react";
+import { Check, Smartphone, Stethoscope } from "lucide-react";
 import { ActionButton } from "@/components/ui-kit/ActionButton";
 import { useAuthed } from "@/lib/useAuthed";
-import { ReferralApiError, partnerTitle, pendingReferral, referralApi, type ClaimStatus, type ReferralLookup } from "@/lib/referral-api";
+import { ReferralApiError, mobilePlatform, partnerTitle, pendingReferral, referralApi, type ClaimStatus, type ReferralLookup } from "@/lib/referral-api";
 
 // A doctor's / clinic's referral link. Not logged in: remember the code and send the person through the normal
 // login (its existing `redirect` brings them back here). Logged in: ask them to confirm the link.
@@ -30,6 +30,43 @@ function ReferralLandingPage() {
   const [claiming, setClaiming] = useState(false);
   const [result, setResult] = useState<ClaimStatus | null>(null);
   const [error, setError] = useState("");
+  const [platform] = useState(() => mobilePlatform());
+  const [store, setStore] = useState<{ url: string | null; clipboardText?: string | undefined } | null>(null);
+  const [opening, setOpening] = useState(false);
+  const source = src === "qr" ? "QR" : "LINK";
+
+  // On a phone: record the click and get the store link (Play link carries the referral as install referrer).
+  useEffect(() => {
+    if (!platform || !info?.valid) return;
+    referralApi
+      .click(code, source, platform)
+      .then((res) => {
+        const url = platform === "android" ? res.playStoreUrl : res.appStoreUrl;
+        setStore({ url, clipboardText: res.valid ? res.clipboardText : undefined });
+        // Android: nothing to copy, so go straight to the Play Store (once per tab).
+        const key = `mdref-redirected:${code}`;
+        if (platform === "android" && url && isAuthed !== true && !sessionStorage.getItem(key)) {
+          sessionStorage.setItem(key, "1");
+          window.location.href = url;
+        }
+      })
+      .catch(() => setStore({ url: null }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [platform, info?.valid, code]);
+
+  async function openStore() {
+    if (!store?.url) return;
+    setOpening(true);
+    // iOS has no install referrer: the app reads this from the clipboard on first open.
+    if (store.clipboardText) {
+      try {
+        await navigator.clipboard.writeText(store.clipboardText);
+      } catch {
+        /* the app falls back to matching this click */
+      }
+    }
+    window.location.href = store.url;
+  }
 
   useEffect(() => {
     referralApi
@@ -97,6 +134,19 @@ function ReferralLandingPage() {
               <p className="mt-4 text-[11px] font-bold tracking-wide text-muted-foreground uppercase">You've been referred by</p>
               <h1 className="mt-1 text-2xl font-extrabold">{partnerTitle(partner)}</h1>
               {partner.city ? <p className="text-sm text-muted-foreground">{partner.city}</p> : null}
+
+              {platform && store?.url ? (
+                <>
+                  <p className="mt-5 text-sm text-muted-foreground">
+                    Download the MD Path Labs app and sign in — your referral is linked automatically, then book your test.
+                  </p>
+                  <ActionButton variant="primary" size="lg" className="mt-6 w-full" onClick={openStore} disabled={opening}>
+                    <Smartphone className="mr-2 h-4 w-4" />
+                    {platform === "android" ? "Get it on Google Play" : "Download on the App Store"}
+                  </ActionButton>
+                  <p className="mt-4 text-xs text-muted-foreground">or continue on the website</p>
+                </>
+              ) : null}
 
               {isAuthed === false ? (
                 <>
