@@ -1,3 +1,5 @@
+import { gatewayGet } from './gateway-ca';
+jest.mock('./gateway-ca', () => ({ gatewayGet: jest.fn() }));
 import { SmsSendError, SmsService } from './sms.service';
 
 const CONFIG = {
@@ -14,8 +16,8 @@ function makeService(overrides: Record<string, string | undefined> = {}) {
 }
 
 function mockProvider(body: unknown) {
-  const fetchMock = jest.fn().mockResolvedValue({ json: () => Promise.resolve(body) });
-  global.fetch = fetchMock as never;
+  const fetchMock = gatewayGet as jest.Mock;
+  fetchMock.mockReset().mockResolvedValue(JSON.stringify(body));
   return fetchMock;
 }
 
@@ -55,7 +57,7 @@ describe('SmsService', () => {
   });
 
   it('reports an unreachable gateway without leaking the password in the error', async () => {
-    global.fetch = jest.fn().mockRejectedValue(new Error('ECONNRESET')) as never;
+    (gatewayGet as jest.Mock).mockReset().mockRejectedValue(new Error('ECONNRESET'));
     const err = await makeService().sendOtp('9876543210', '1').catch((e) => e);
     expect(err).toBeInstanceOf(SmsSendError);
     expect(err.message).toBe('SMS gateway unreachable');

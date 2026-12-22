@@ -1,3 +1,4 @@
+import { gatewayGet } from './gateway-ca';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -95,6 +96,7 @@ type ProviderResponse = { transactionId?: number; state?: string; statusCode?: n
  * Disabled — isConfigured() false — until the API username/password are set, so local development
  * keeps working without a gateway.
  */
+
 @Injectable()
 export class SmsService {
   private readonly logger = new Logger(SmsService.name);
@@ -254,8 +256,7 @@ export class SmsService {
 
     let body: ProviderResponse;
     try {
-      const res = await fetch(`${base}/fe/api/v1/send?${params.toString()}`, { signal: AbortSignal.timeout(10_000) });
-      body = (await res.json()) as ProviderResponse;
+      body = JSON.parse(await gatewayGet(`${base}/fe/api/v1/send?${params.toString()}`, 10_000)) as ProviderResponse;
     } catch (err) {
       // Never log the request URL — it carries the API password.
       this.logger.error(`SMS request failed for ${to.slice(0, -4)}XXXX: ${(err as Error).message}`);
