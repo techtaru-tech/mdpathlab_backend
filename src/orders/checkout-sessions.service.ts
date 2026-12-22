@@ -231,6 +231,9 @@ export class CheckoutSessionsService implements OnModuleInit, OnModuleDestroy {
         const fresh = await tx.checkoutSession.findUniqueOrThrow({ where: { id: session.id } });
         if (fresh.status === 'COMPLETED' && fresh.orderId) return { done: fresh.orderId };
         if (fresh.status === 'REFUNDED') return { refunded: true as const };
+        // The account was deleted while this payment was open: no booking, the payment is refunded below.
+        const owner = await tx.user.findUnique({ where: { id: session.userId }, select: { deletedAt: true } });
+        if (!owner || owner.deletedAt) throw new BadRequestException('Your account was deleted before this payment completed.');
 
         const order = await this.orders.createOrderInTx(tx, session.userId, {
           ...snap.booking,

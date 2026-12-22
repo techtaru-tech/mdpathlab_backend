@@ -50,7 +50,8 @@ export class AccountDeletionService {
     const assignedVisits = profileId ? await this.openAssignedVisits(profileId) : 0;
     const b = { ...(await this.blockers(userId)), assignedVisits };
     return {
-      canDelete: !staff && b.openBookings.length === 0 && b.openHomeVisits === 0 && !b.paymentInProgress && assignedVisits === 0,
+      // An unfinished checkout doesn't block: it is closed on delete, and if that payment still goes through it is refunded.
+      canDelete: !staff && b.openBookings.length === 0 && b.openHomeVisits === 0 && assignedVisits === 0,
       reason: this.reason(staff, b),
       walletBalance: user.walletBalance,
       ...b,
@@ -74,7 +75,6 @@ export class AccountDeletionService {
       return `You have a booking that is still in progress (${list}). Cancel it, or wait until its report is ready, then delete your account.`;
     }
     if (b.openHomeVisits) return 'You have a home visit that is still open. Cancel it, or wait until it is completed, then delete your account.';
-    if (b.paymentInProgress) return 'A payment is in progress on your account. Please try again in a few minutes.';
     return null;
   }
 
@@ -123,6 +123,9 @@ export class AccountDeletionService {
       });
       await tx.checkoutSession.updateMany({ where: { userId }, data: { snapshot: {} } });
       await tx.emailLog.updateMany({ where: { userId }, data: { toEmail: REMOVED } });
+
+      // Unfinished checkouts close too; a payment that still completes on one is refunded (see CheckoutSessionsService.complete).
+      await tx.checkoutSession.updateMany({ where: { userId, status: 'PENDING' }, data: { status: 'EXPIRED', failureReason: 'Account deleted' } });
 
       // The phlebotomist login on this number closes with the account.
       await tx.phlebotomist.updateMany({ where: { userId, deletedAt: null }, data: { deletedAt: now, status: 'INACTIVE' } });
