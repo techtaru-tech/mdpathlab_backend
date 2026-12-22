@@ -40,23 +40,35 @@ export class AccountDeletionService {
   }
 
   async check(userId: string) {
-    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { role: true, walletBalance: true, phlebotomist: { select: { deletedAt: true } } } });
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { role: true, walletBalance: true, phlebotomist: { select: { id: true, deletedAt: true } } } });
     if (!user) throw new NotFoundException('Account not found');
-    // A phlebotomist (staff) account is closed by support, even when the same number is also a customer.
-    // A deleted phlebotomist profile no longer counts: that person can close their own customer account.
-    const activeProfile = Boolean(user.phlebotomist && !user.phlebotomist.deletedAt);
-    const staff = activeProfile || (user.role !== 'PATIENT' && !user.phlebotomist);
-    const b = await this.blockers(userId);
+    // Admin/lab staff logins (no phlebotomist profile, non-patient role) are closed by support.
+    const staff = user.role !== 'PATIENT' && !user.phlebotomist;
+    // A phlebotomist can delete their account too (their phlebo login goes with it), but not while visits
+    // are still assigned to them — those samples need the collector on record.
+    const profileId = user.phlebotomist && !user.phlebotomist.deletedAt ? user.phlebotomist.id : null;
+    const assignedVisits = profileId ? await this.openAssignedVisits(profileId) : 0;
+    const b = { ...(await this.blockers(userId)), assignedVisits };
     return {
-      canDelete: !staff && b.openBookings.length === 0 && b.openHomeVisits === 0 && !b.paymentInProgress,
+      canDelete: !staff && b.openBookings.length === 0 && b.openHomeVisits === 0 && !b.paymentInProgress && assignedVisits === 0,
       reason: this.reason(staff, b),
       walletBalance: user.walletBalance,
       ...b,
     };
   }
 
-  private reason(staff: boolean, b: Awaited<ReturnType<AccountDeletionService['blockers']>>): string | null {
+  /** Bookings and home visits still assigned to this phlebotomist and not yet finished. */
+  private async openAssignedVisits(phlebotomistId: string) {
+    const [orders, visits] = await Promise.all([
+      this.prisma.order.count({ where: { phlebotomistId, status: { in: ['PHLEBOTOMIST_ASSIGNED', 'SAMPLE_COLLECTED'] } } }),
+      this.prisma.homeCollectionRequest.count({ where: { phlebotomistId, status: { in: [...OPEN_HOME_VISIT_STATUSES] } } }),
+    ]);
+    return orders + visits;
+  }
+
+  private reason(staff: boolean, b: Awaited<ReturnType<AccountDeletionService['blockers']>> & { assignedVisits: number }): string | null {
     if (staff) return 'This account is used by MD Path Lab staff — please contact support to close it';
+    if (b.assignedVisits) return 'You have sample collections still assigned to you as a phlebotomist. Finish them or ask the lab to reassign them, then delete your account.';
     if (b.openBookings.length) {
       const list = b.openBookings.map((o) => o.orderNumber).join(', ');
       return `You have a booking that is still in progress (${list}). Cancel it, or wait until its report is ready, then delete your account.`;
@@ -111,6 +123,9 @@ export class AccountDeletionService {
       });
       await tx.checkoutSession.updateMany({ where: { userId }, data: { snapshot: {} } });
       await tx.emailLog.updateMany({ where: { userId }, data: { toEmail: REMOVED } });
+
+      // The phlebotomist login on this number closes with the account.
+      await tx.phlebotomist.updateMany({ where: { userId, deletedAt: null }, data: { deletedAt: now, status: 'INACTIVE' } });
 
       await tx.user.update({
         where: { id: userId },
