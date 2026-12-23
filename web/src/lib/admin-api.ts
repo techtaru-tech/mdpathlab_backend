@@ -542,6 +542,8 @@ export const adminReportsApi = {
   },
 
   approve: (reportId: string) => request<AdminReport>(`/admin/reports/${reportId}/approve`, adminAuthed({ method: "POST" })),
+  withdraw: (reportId: string, reason: string) =>
+    request<{ withdrawn: true }>(`/admin/reports/${reportId}/withdraw`, adminAuthed({ method: "POST", body: JSON.stringify({ reason }) })),
   generate: (orderId: string) => request<AdminReport>(`/admin/orders/${orderId}/reports/generate`, adminAuthed({ method: "POST" })),
 };
 

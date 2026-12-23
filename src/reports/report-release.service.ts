@@ -1,4 +1,6 @@
-import { BadRequestException, Injectable, Module, NotFoundException } from '@nestjs/common';
+import { unlink } from 'fs/promises';
+import { join } from 'path';
+import { BadRequestException, Injectable, Logger, Module, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
@@ -15,6 +17,8 @@ import { SmsService } from '../sms/sms.service.js';
  */
 @Injectable()
 export class ReportReleaseService {
+  private readonly logger = new Logger(ReportReleaseService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
@@ -68,6 +72,53 @@ export class ReportReleaseService {
     void this.mail.reportReady(order.userId, { orderNumber: order.orderNumber, orderId: order.id, reportId, ...(title ? { reportTitle: title } : {}) });
     void this.sms.orderSms(order.id, 'reportReady');
     return updated;
+  }
+
+  /**
+   * Takes back a report that was released by mistake (wrong patient, wrong values...). The report and its file are
+   * removed, so the patient can no longer open or download it; the booking's timeline keeps a note of who withdrew
+   * it and why. If no released report is left the booking goes back to IN_LAB until the corrected one is uploaded.
+   * The patient is told (app/website notification) that the report was withdrawn and a corrected one will follow.
+   */
+  async withdraw(reportId: string, by: 'ADMIN' | 'LAB', reason: string, labId?: string) {
+    const report = await this.prisma.report.findUnique({ where: { id: reportId }, include: { order: true } });
+    if (!report || (labId && report.order.labId !== labId)) throw new NotFoundException('Report not found');
+    if (report.status !== 'APPROVED') throw new BadRequestException('This report has not been released to the patient — remove it instead');
+    const order = report.order;
+    const why = reason.trim().slice(0, 300);
+    const label = report.title?.trim() ? `Report "${report.title.trim()}"` : 'Report';
+
+    await this.prisma.$transaction(async (tx) => {
+      const removed = await tx.report.deleteMany({ where: { id: reportId, status: 'APPROVED' } });
+      if (removed.count !== 1) throw new BadRequestException('This report was already withdrawn');
+      const left = await tx.report.count({ where: { orderId: order.id, status: 'APPROVED' } });
+      const backToLab = left === 0 && order.status === 'REPORT_READY';
+      await tx.order.update({
+        where: { id: order.id },
+        data: {
+          ...(backToLab ? { status: 'IN_LAB' } : {}),
+          statusLogs: {
+            create: {
+              status: backToLab ? 'IN_LAB' : order.status,
+              note: `${label} withdrawn by ${by === 'LAB' ? 'the lab' : 'admin'}: ${why}`,
+              changedBy: by,
+            },
+          },
+        },
+      });
+    });
+
+    if (report.fileUrl?.startsWith('/uploads/reports/')) {
+      await unlink(join(process.cwd(), 'uploads', 'reports', report.fileUrl.slice('/uploads/reports/'.length))).catch(() => undefined);
+    }
+    this.logger.log(`Report ${reportId} of order ${order.orderNumber} withdrawn by ${by}`);
+
+    await this.notifications.notifyUser(order.userId, {
+      title: 'Your report has been withdrawn',
+      body: `Order ${order.orderNumber} — the report we shared had an error and has been withdrawn. A corrected report will be shared with you soon.`,
+      data: { type: 'ORDER_STATUS', event: 'REPORT_WITHDRAWN', orderId: order.id, status: order.status },
+    });
+    return { withdrawn: true };
   }
 }
 

@@ -10,6 +10,7 @@ import { LabAuthGuard } from '../lab-auth/lab-auth.guard.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { ReportReleaseService } from '../reports/report-release.service.js';
+import { WithdrawReportDto } from '../reports/withdraw-report.dto.js';
 import { cleanReportTitle } from '../reports/report-title.js';
 
 const REPORTS_DIR = join(process.cwd(), 'uploads', 'reports');
@@ -112,6 +113,16 @@ export class LabReportsController {
       body: `Order ${order.orderNumber} — the lab uploaded the report and it has been sent to the patient.`,
       data: { type: 'LAB_REPORT_UPLOADED', orderId },
     });
+    return this.reports(orderId);
+  }
+
+  // Takes back a report already released to the patient (sent by mistake). The patient is notified.
+  @Post(':reportId/withdraw')
+  async withdraw(@Req() req: LabRequest, @Param('orderId') orderId: string, @Param('reportId') reportId: string, @Body() dto: WithdrawReportDto) {
+    await this.ownedOrder(req.lab.labId, orderId);
+    const report = await this.prisma.report.findFirst({ where: { id: reportId, orderId }, select: { id: true } });
+    if (!report) throw new NotFoundException('Report not found');
+    await this.release.withdraw(reportId, 'LAB', dto.reason, req.lab.labId);
     return this.reports(orderId);
   }
 

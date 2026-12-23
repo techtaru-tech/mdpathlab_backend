@@ -17,6 +17,7 @@ import { diskStorage } from 'multer';
 import { AdminAuthGuard } from './admin-auth.guard.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ReportReleaseService } from '../reports/report-release.service.js';
+import { WithdrawReportDto } from '../reports/withdraw-report.dto.js';
 import { cleanReportTitle } from '../reports/report-title.js';
 import { ReportGeneratorService } from './report-generator.service.js';
 
@@ -78,6 +79,12 @@ export class AdminReportsController {
   }
 
   // Release to the patient (also what a lab's upload does straight away — see ReportReleaseService).
+  // Takes back a released report (sent by mistake). The patient is notified; the reason goes on the booking timeline.
+  @Post('reports/:reportId/withdraw')
+  withdraw(@Param('reportId') reportId: string, @Body() dto: WithdrawReportDto) {
+    return this.release.withdraw(reportId, 'ADMIN', dto.reason);
+  }
+
   @Post('reports/:reportId/approve')
   approve(@Param('reportId') reportId: string) {
     return this.release.release(reportId, 'ADMIN');

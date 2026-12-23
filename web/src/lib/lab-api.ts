@@ -274,6 +274,11 @@ export const labReportsApi = {
       `/lab/orders/${orderId}/reports/${reportId}`,
       labAuthed({ method: "DELETE" }),
     ),
+  withdraw: (orderId: string, reportId: string, reason: string) =>
+    request<LabReport[]>(
+      `/lab/orders/${orderId}/reports/${reportId}/withdraw`,
+      labAuthed({ method: "POST", body: JSON.stringify({ reason }) }),
+    ),
 };
 
 export type LabResultRow = {

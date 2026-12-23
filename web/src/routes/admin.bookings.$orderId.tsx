@@ -174,6 +174,25 @@ function AdminBookingDetailPage() {
     }
   }
 
+  async function handleWithdrawReport(reportId: string) {
+    const reason = window.prompt("Why is this report being withdrawn? The patient will be told it had an error and a corrected report will follow. They will no longer be able to open it.");
+    if (reason === null) return;
+    if (reason.trim().length < 3) {
+      setActionError("Please enter a reason (at least 3 characters)");
+      return;
+    }
+    setSavingReport(true);
+    setActionError("");
+    try {
+      await adminReportsApi.withdraw(reportId, reason.trim());
+      load();
+    } catch (err) {
+      setActionError(err instanceof AdminApiError ? err.message : "Couldn't withdraw the report");
+    } finally {
+      setSavingReport(false);
+    }
+  }
+
   async function handleCancel() {
     if (!order || !cancelReason.trim()) return;
     if (!window.confirm(`Cancel booking ${order.orderNumber}? This cannot be undone.`)) return;
@@ -520,7 +539,18 @@ function AdminBookingDetailPage() {
                     </a>
                     {r.uploadedBy?.endsWith(" (lab)") ? <span className="font-normal text-muted-foreground">from lab</span> : null}
                     {r.status === "APPROVED" ? (
-                      <StatusBadge tone="success">Approved</StatusBadge>
+                      <>
+                        <StatusBadge tone="success">Approved</StatusBadge>
+                        <button
+                          type="button"
+                          disabled={savingReport}
+                          onClick={() => handleWithdrawReport(r.id)}
+                          title="Take this report back from the patient (sent by mistake). The patient is notified."
+                          className="rounded-full bg-destructive/10 px-2 py-0.5 text-[10px] font-bold text-destructive hover:bg-destructive/20"
+                        >
+                          Withdraw
+                        </button>
+                      </>
                     ) : (
                       <button
                         type="button"

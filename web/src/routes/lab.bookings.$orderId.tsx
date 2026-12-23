@@ -96,11 +96,30 @@ function ReportsCard({ order, onChanged }: { order: LabOrder; onChanged: (report
     }
   }
 
+  async function withdraw(reportId: string) {
+    const reason = window.prompt("Why is this report being withdrawn? The patient will be told it had an error and a corrected report will follow. They will no longer be able to open it.");
+    if (reason === null) return;
+    if (reason.trim().length < 3) {
+      setMessage({ ok: false, text: "Please enter a reason (at least 3 characters)" });
+      return;
+    }
+    setBusy(true);
+    setMessage(null);
+    try {
+      onChanged(await labReportsApi.withdraw(order.id, reportId, reason.trim()));
+      setMessage({ ok: true, text: "Report withdrawn — the patient has been notified. Upload the corrected report." });
+    } catch (err) {
+      setMessage({ ok: false, text: err instanceof LabApiError ? err.message : "Couldn't withdraw the report" });
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="rounded-2xl border border-border bg-card p-6">
       <h2 className="text-sm font-extrabold tracking-wide text-muted-foreground uppercase">Report</h2>
       <p className="mt-1 text-xs text-muted-foreground">
-        Upload the final report as a PDF (up to 15 MB). It is sent to the patient straight away, with an SMS, email and app notification. Please check the file before uploading — a sent report can only be replaced by uploading a corrected one.
+        Upload the final report as a PDF (up to 15 MB). It is sent to the patient straight away, with an SMS, email and app notification. Please check the file before uploading — if a sent report is wrong, use Withdraw — the patient is told and can no longer open it — then upload the corrected one.
       </p>
 
       {order.reports.length > 0 ? (
@@ -124,6 +143,11 @@ function ReportsCard({ order, onChanged }: { order: LabOrder; onChanged: (report
                 </span>
                 <span className="flex items-center gap-2">
                   <StatusBadge tone={r.status === "APPROVED" ? "success" : "warning"}>{r.status === "APPROVED" ? "Sent to patient" : "Waiting for review"}</StatusBadge>
+                  {r.status === "APPROVED" ? (
+                    <button type="button" onClick={() => withdraw(r.id)} disabled={busy} className="text-xs font-bold text-destructive hover:underline">
+                      Withdraw
+                    </button>
+                  ) : null}
                   {mine && r.status !== "APPROVED" ? (
                     <button type="button" onClick={() => remove(r.id)} disabled={busy} className="text-xs font-bold text-destructive hover:underline">
                       Remove
