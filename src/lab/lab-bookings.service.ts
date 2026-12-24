@@ -34,11 +34,13 @@ export class LabBookingsService {
   async ownCentre(labId: string) {
     const c = await this.prisma.collectionCenter.findUnique({
       where: { labId },
-      select: { id: true, name: true, address: true, phone: true, lat: true, lng: true, status: true },
+      select: { id: true, name: true, address: true, phone: true, lat: true, lng: true, status: true, lab: { select: { status: true } } },
     });
-    if (!c || c.status !== 'ACTIVE') return [];
-    const { status: _s, ...centre } = c;
-    return [{ ...centre, distanceKm: null, inYourArea: true }];
+    // The lab's own centre, even if it isn't listed for customers yet (no address on the lab) — the lab is booking a
+    // walk-in at its own premises. Only an inactive lab has none.
+    if (!c || c.lab?.status !== 'ACTIVE') return [];
+    const { status: _s, lab: _l, ...centre } = c;
+    return [{ ...centre, address: centre.address || 'At your lab', distanceKm: null, inYourArea: true }];
   }
 
   /** Step 1: an OTP to the patient's mobile (the same message the patient gets to log in). */

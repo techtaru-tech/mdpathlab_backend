@@ -287,7 +287,10 @@ export class OrdersService {
         where: { id: collectionCenterId },
         select: { status: true, lab: { select: { id: true, name: true, status: true, catalogueItems: { select: { itemType: true, itemId: true } } } } },
       });
-      if (!centre || centre.status !== 'ACTIVE') throw new BadRequestException('This collection centre is not available — please choose another');
+      // A lab booking a walk-in at its own centre from its portal may do so even while that centre isn't listed for
+      // customers (e.g. the lab's address isn't filled in yet).
+      const ownLabCentre = Boolean(extras.labId && centre?.lab?.id === extras.labId);
+      if (!centre || (centre.status !== 'ACTIVE' && !ownLabCentre)) throw new BadRequestException('This collection centre is not available — please choose another');
       if (centre.lab) {
         if (centre.lab.status !== 'ACTIVE') throw new BadRequestException('This collection centre is not available — please choose another');
         const offered = new Set(centre.lab.catalogueItems.map((ci) => `${ci.itemType}:${ci.itemId}`));
