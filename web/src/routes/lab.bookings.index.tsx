@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { BookingViewBanner } from "@/components/BookingViewBanner";
 import { bookingsSearchSchema, matchesBookingView } from "@/lib/bookingViews";
-import { CalendarCheck, CheckCircle2, Plus, ScanLine } from "lucide-react";
+import { CalendarCheck, CheckCircle2, Plus, ScanLine, Search } from "lucide-react";
 import { BookForPatient } from "@/components/booking/BookForPatient";
 import { ActionButton } from "@/components/ui-kit/ActionButton";
 import { LabLayout } from "@/components/lab/LabLayout";
@@ -61,6 +61,7 @@ function LabBookingsPage() {
   const view = Route.useSearch();
   const navigate = useNavigate({ from: "/lab/bookings/" });
   const [statusFilter, setStatusFilter] = useState(view.status ?? "");
+  const [search, setSearch] = useState("");
   const [tubeLabel, setTubeLabel] = useState("");
   const [tubeError, setTubeError] = useState("");
 
@@ -169,23 +170,54 @@ function LabBookingsPage() {
     }
   }
 
-  const shownOrders = useMemo(
-    () => orders.filter((o) => matchesBookingView(o, view, "lab")),
-    [orders, view],
-  );
+  const shownOrders = useMemo(() => {
+    const inView = orders.filter((o) => matchesBookingView(o, view, "lab"));
+    const q = search.trim().toLowerCase();
+    if (!q) return inView;
+    return inView.filter((o) =>
+      [
+        o.orderNumber,
+        o.user.phone,
+        o.user.name,
+        o.address?.line1,
+        o.address?.city,
+        o.address?.pincode,
+        o.slot?.label,
+        o.phlebotomist?.user.name,
+        o.phlebotomist?.user.phone,
+        o.paymentMethod,
+        o.paymentStatus,
+        ...o.items.map((i) => i.itemName),
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+        .includes(q),
+    );
+  }, [orders, view, search]);
   const { page, setPage, pageCount, paged, total } = usePagedList(
     shownOrders,
     PAGE_SIZE,
-    `${statusFilter}|${view.view}|${view.from}|${view.to}`,
+    `${search}|${statusFilter}|${view.view}|${view.from}|${view.to}`,
   );
 
   return (
     <LabLayout activePath="/lab/bookings">
       <AdminPageHeader
         title="Bookings"
-        description={`${orders.length} booking${orders.length === 1 ? "" : "s"} assigned to your lab`}
+        description={search.trim() ? `${shownOrders.length} of ${orders.length} bookings` : `${orders.length} booking${orders.length === 1 ? "" : "s"} assigned to your lab`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <div className="flex h-11 items-center gap-2 rounded-xl border border-border bg-card px-3 shadow-sm">
+              <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Order #, phone, name, address, test, phlebotomist…"
+                aria-label="Search bookings"
+                className="w-44 bg-transparent text-sm focus:outline-none sm:w-64"
+              />
+            </div>
             <form onSubmit={findTube} className="flex h-11 items-center gap-2 rounded-xl border border-border bg-card px-3 shadow-sm">
               <ScanLine className="h-4 w-4 shrink-0 text-primary" />
               <input
