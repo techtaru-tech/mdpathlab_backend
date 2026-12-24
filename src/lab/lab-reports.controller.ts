@@ -105,12 +105,21 @@ export class LabReportsController {
       await unlink(file.path).catch(() => undefined);
       throw err;
     }
-    // Released straight away: the booking becomes REPORT_READY and the patient is notified (app, email, SMS).
-    await this.release.release(reportId, 'LAB');
+    // Not sent yet: the lab checks the file, then uses "Approve & release" (same as admin).
+    return this.reports(orderId);
+  }
+
+  // Sends an uploaded report to the patient: booking becomes REPORT_READY, patient notified (app, email, SMS).
+  @Post(':reportId/approve')
+  async approve(@Req() req: LabRequest, @Param('orderId') orderId: string, @Param('reportId') reportId: string) {
     const order = await this.ownedOrder(req.lab.labId, orderId);
+    const report = await this.prisma.report.findFirst({ where: { id: reportId, orderId }, select: { status: true } });
+    if (!report) throw new NotFoundException('Report not found');
+    if (report.status === 'APPROVED') throw new BadRequestException('This report has already been sent to the patient');
+    await this.release.release(reportId, 'LAB');
     void this.notifications.notifyAdmins({
       title: 'Lab released a report',
-      body: `Order ${order.orderNumber} — the lab uploaded the report and it has been sent to the patient.`,
+      body: `Order ${order.orderNumber} — the lab approved the report and it has been sent to the patient.`,
       data: { type: 'LAB_REPORT_UPLOADED', orderId },
     });
     return this.reports(orderId);

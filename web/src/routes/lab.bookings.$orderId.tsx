@@ -41,7 +41,7 @@ function formatDate(iso: string | null) {
   return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 }
 
-// The lab uploads the final report PDF and it goes to the patient straight away (booking → Report ready).
+// The lab uploads the final report PDF, checks it, then Approve & release sends it to the patient (booking → Report ready).
 function ReportsCard({ order, onChanged }: { order: LabOrder; onChanged: (reports: LabReport[]) => void }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
@@ -74,7 +74,7 @@ function ReportsCard({ order, onChanged }: { order: LabOrder; onChanged: (report
       setTitle("");
       setMessage({
         ok: true,
-        text: `${named ? `"${named}"` : "Report"} uploaded and sent to the patient — they have been notified by SMS, email and the app.`,
+        text: `${named ? `"${named}"` : "Report"} uploaded. Open it to check, then press Approve & release to send it to the patient.`,
       });
     } catch (err) {
       setMessage({ ok: false, text: err instanceof LabApiError ? err.message : "Couldn't upload the report" });
@@ -91,6 +91,20 @@ function ReportsCard({ order, onChanged }: { order: LabOrder; onChanged: (report
       onChanged(await labReportsApi.remove(order.id, reportId));
     } catch (err) {
       setMessage({ ok: false, text: err instanceof LabApiError ? err.message : "Couldn't remove the report" });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function approve(reportId: string) {
+    if (!window.confirm("Send this report to the patient now? They get an SMS, email and app notification.")) return;
+    setBusy(true);
+    setMessage(null);
+    try {
+      onChanged(await labReportsApi.approve(order.id, reportId));
+      setMessage({ ok: true, text: "Report sent to the patient." });
+    } catch (err) {
+      setMessage({ ok: false, text: err instanceof LabApiError ? err.message : "Couldn't release the report" });
     } finally {
       setBusy(false);
     }
@@ -119,7 +133,7 @@ function ReportsCard({ order, onChanged }: { order: LabOrder; onChanged: (report
     <div className="rounded-2xl border border-border bg-card p-6">
       <h2 className="text-sm font-extrabold tracking-wide text-muted-foreground uppercase">Report</h2>
       <p className="mt-1 text-xs text-muted-foreground">
-        Upload the final report as a PDF (up to 15 MB). It is sent to the patient straight away, with an SMS, email and app notification. Please check the file before uploading — if a sent report is wrong, use Withdraw — the patient is told and can no longer open it — then upload the corrected one.
+        Upload the final report as a PDF (up to 15 MB), open it to check, then use Approve &amp; release — that sends it to the patient with an SMS, email and app notification. Please check the file before uploading — if a sent report is wrong, use Withdraw — the patient is told and can no longer open it — then upload the corrected one.
       </p>
 
       {order.reports.length > 0 ? (
@@ -142,10 +156,20 @@ function ReportsCard({ order, onChanged }: { order: LabOrder; onChanged: (report
                   <span className="text-xs font-normal text-muted-foreground">{mine ? "uploaded by your lab" : "added by MD Path Lab"}</span>
                 </span>
                 <span className="flex items-center gap-2">
-                  <StatusBadge tone={r.status === "APPROVED" ? "success" : "warning"}>{r.status === "APPROVED" ? "Sent to patient" : "Waiting for review"}</StatusBadge>
+                  <StatusBadge tone={r.status === "APPROVED" ? "success" : "warning"}>{r.status === "APPROVED" ? "Sent to patient" : "Not sent yet"}</StatusBadge>
                   {r.status === "APPROVED" ? (
                     <button type="button" onClick={() => withdraw(r.id)} disabled={busy} className="text-xs font-bold text-destructive hover:underline">
                       Withdraw
+                    </button>
+                  ) : null}
+                  {r.status !== "APPROVED" ? (
+                    <button
+                      type="button"
+                      onClick={() => approve(r.id)}
+                      disabled={busy}
+                      className="rounded-full bg-warning/15 px-2.5 py-0.5 text-xs font-bold text-warning hover:bg-warning/25"
+                    >
+                      Approve &amp; release
                     </button>
                   ) : null}
                   {mine && r.status !== "APPROVED" ? (

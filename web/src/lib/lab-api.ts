@@ -274,6 +274,8 @@ export const labReportsApi = {
       `/lab/orders/${orderId}/reports/${reportId}`,
       labAuthed({ method: "DELETE" }),
     ),
+  approve: (orderId: string, reportId: string) =>
+    request<LabReport[]>(`/lab/orders/${orderId}/reports/${reportId}/approve`, labAuthed({ method: "POST" })),
   withdraw: (orderId: string, reportId: string, reason: string) =>
     request<LabReport[]>(
       `/lab/orders/${orderId}/reports/${reportId}/withdraw`,
